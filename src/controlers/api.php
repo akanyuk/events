@@ -55,7 +55,7 @@ switch ($path) {
             'iss' => rtrim(NFW::i()->absolute_path, '/'),
             'aud' => 'stream',
             'sub' => (int) $user['id'],
-            'realname' => $user['realname'] !== '' ? $user['realname'] : $user['username'],
+            'realname' => trim((string) $user['realname']) !== '' ? trim((string) $user['realname']) : $user['username'],
             'iat' => time(),
             'exp' => time() + $ttl,
             'jti' => bin2hex(random_bytes(8)),
