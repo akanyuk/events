@@ -25,6 +25,8 @@ return array(
     'main_domain' => 'events.local',
     // Local override of the 'sso' block: the merge is shallow, so every key is repeated
     'sso' => array(
+        // In production chat_secret must be 32 random bytes, e.g.
+        // bin2hex(random_bytes(32)); this placeholder is dev-only.
         'chat_secret' => 'dev-secret-change-me',
         'chat_origins' => array('https://stream.retroscene.org', 'http://localhost:8080'),
         'jwt_ttl' => 300,

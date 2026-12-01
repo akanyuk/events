@@ -18,9 +18,17 @@ if (strpos($path, 'api/v2') !== false) {
 switch ($path) {
     case '/api/sso/identity':
         $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-        $allowedOrigins = NFW::i()->cfg['sso']['chat_origins'];
-        $secret = NFW::i()->cfg['sso']['chat_secret'];
-        $ttl = (int) NFW::i()->cfg['sso']['jwt_ttl'];
+        // Defensive reads mirroring sso.php: a partial local override must fail
+        // closed (403/503), never raise a TypeError or a 500.
+        $allowedOrigins = isset(NFW::i()->cfg['sso']['chat_origins']) && is_array(NFW::i()->cfg['sso']['chat_origins'])
+            ? NFW::i()->cfg['sso']['chat_origins']
+            : array();
+        $secret = isset(NFW::i()->cfg['sso']['chat_secret']) && is_string(NFW::i()->cfg['sso']['chat_secret'])
+            ? NFW::i()->cfg['sso']['chat_secret']
+            : '';
+        $ttl = isset(NFW::i()->cfg['sso']['jwt_ttl']) && is_numeric(NFW::i()->cfg['sso']['jwt_ttl'])
+            ? (int) NFW::i()->cfg['sso']['jwt_ttl']
+            : 300;
 
         if ($secret === '') {
             NFWX::i()->jsonError(503, 'SSO is not configured');
