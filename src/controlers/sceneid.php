@@ -61,7 +61,7 @@ if (NFW::i()->db->num_rows($result)) {
     $CUsers = new users();
     $CUsers->cookie_update(NFW::i()->user);
     logs::write(LOGS_KIND_LOGIN_SCENEID);
-    header("Location: /");
+    header("Location: " . sceneid_sso_return_url());
     exit;
 }
 
@@ -105,8 +105,32 @@ NFW::i()->user['id'] = NFW::i()->db->insert_id();
 $CUsers = new users();
 $CUsers->cookie_update(NFW::i()->user);
 logs::write(LOGS_KIND_REGISTER_SCENEID);
-header("Location: /");
+header("Location: " . sceneid_sso_return_url());
 exit;
+
+/**
+ * Where to go after a successful SceneID login: the URL stashed by /sso,
+ * re-validated against the configured chat origins, or the site root.
+ */
+function sceneid_sso_return_url(): string {
+    if (!isset($_SESSION['sso_return_url']) || !is_string($_SESSION['sso_return_url'])) {
+        return '/';
+    }
+
+    $returnUrl = $_SESSION['sso_return_url'];
+    unset($_SESSION['sso_return_url']);
+
+    require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
+
+    $origins = isset(NFW::i()->cfg['sso']['chat_origins']) && is_array(NFW::i()->cfg['sso']['chat_origins'])
+        ? NFW::i()->cfg['sso']['chat_origins']
+        : array();
+    if (!$origins) {
+        return '/';
+    }
+
+    return chat_sso_return_url($returnUrl, $origins);
+}
 
 function userExists(string $username) {
     $query = [
