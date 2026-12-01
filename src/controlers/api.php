@@ -1,11 +1,14 @@
 <?php
 
-if (isset($_SERVER['HTTP_ORIGIN'])) {
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+// The SSO endpoint has its own allowlist and must never echo back a foreign Origin
+if ($path !== '/api/sso/identity' && isset($_SERVER['HTTP_ORIGIN'])) {
     header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
     header('Access-Control-Allow-Credentials: true');
 }
 
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 
 if (strpos($path, 'api/v2') !== false) {
     require(SRC_ROOT . "/helpers/api_v2.inc.php");
@@ -13,6 +16,60 @@ if (strpos($path, 'api/v2') !== false) {
 }
 
 switch ($path) {
+    case '/api/sso/identity':
+        $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+        $allowedOrigins = NFW::i()->cfg['sso']['chat_origins'];
+        $secret = NFW::i()->cfg['sso']['chat_secret'];
+        $ttl = (int) NFW::i()->cfg['sso']['jwt_ttl'];
+
+        if ($secret === '') {
+            NFWX::i()->jsonError(503, 'SSO is not configured');
+        }
+
+        if (!chat_sso_origin_allowed($origin, $allowedOrigins)) {
+            NFWX::i()->jsonError(403, 'Origin not allowed');
+        }
+
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Access-Control-Allow-Credentials: true');
+        header('Access-Control-Allow-Methods: GET, OPTIONS');
+        header('Access-Control-Allow-Headers: Accept, Content-Type');
+        header('Vary: Origin');
+        header('Cache-Control: no-store');
+
+        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+            http_response_code(204);
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            NFWX::i()->jsonError(405, 'Method not allowed');
+        }
+
+        $user = NFW::i()->user;
+        if (!chat_sso_user_allowed($user, (int) NFW::i()->cfg['users_group_id_unverified'])) {
+            NFWX::i()->jsonError(401, 'Not logged in');
+        }
+
+        $claims = array(
+            'iss' => rtrim(NFW::i()->absolute_path, '/'),
+            'aud' => 'stream',
+            'sub' => (int) $user['id'],
+            'realname' => $user['realname'] !== '' ? $user['realname'] : $user['username'],
+            'iat' => time(),
+            'exp' => time() + $ttl,
+            'jti' => bin2hex(random_bytes(8)),
+        );
+
+        NFWX::i()->jsonSuccess(array(
+            'token' => chat_sso_sign($claims, $secret),
+            'expires' => $ttl,
+            'user' => array(
+                'id' => $claims['sub'],
+                'realname' => $claims['realname'],
+            ),
+        ));
+        break;
     case '/api/events/upcoming-current':
         $CEvents = new events();
 

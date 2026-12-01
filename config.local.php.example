@@ -23,6 +23,12 @@ return array(
     ),
     'set_language_by_geoip' => false,
     'main_domain' => 'events.local',
+    // Local override of the 'sso' block: the merge is shallow, so every key is repeated
+    'sso' => array(
+        'chat_secret' => 'dev-secret-change-me',
+        'chat_origins' => array('https://stream.retroscene.org', 'http://localhost:8080'),
+        'jwt_ttl' => 300,
+    ),
     'dbg' => array(
         'actualDate' => '2022/05/10 11:00', // Emulate date. Format: Y/m/d H:i
         'userId' => -1,
