@@ -1,0 +1,182 @@
+# Repository Guidelines
+
+## Project Overview
+
+`events.retroscene.org` — платформа проведения демопати: приём работ, модерация, голосование (системы `avg`, `iqm`, `sum`), подсчёт мест, публикация результатов, генерация release-архивов, расписание, live-voting, комментарии, кабинет автора, админка и API.
+
+Стек: **PHP 7.4 + MySQL (MyISAM)** на самописном фреймворке **NFW** (`vendor/akanyuk/nfw`), расширенном классом **`NFWX`** (`src/nfw_extended.php`). Namespace'ов и Composer-автозагрузки прикладного кода нет. Два UI-стека: публичка — Bootstrap 5.3.3 (Bootswatch Cosmo), админка — Bootstrap 3 + Font Awesome 5. JS/CSS-сборки нет; ассеты «публикуются» в рантайме средствами NFW.
+
+## Architecture & Data Flow
+
+**Boot** (`public_html/index.php`):
+
+```php
+require '../vendor/autoload.php';
+@include '../debug.php';                       // error_reporting + константы NFW_*
+$config = include(SRC_ROOT . '/configs/config.php');
+if (file_exists('../config.local.php')) {
+    $config = array_merge($config, include('../config.local.php')); // НЕГЛУБОКИЙ merge
+}
+$config['include_paths'] = [SRC_ROOT . '/', NFW_ROOT . '/'];  // src перекрывает vendor
+require SRC_ROOT . '/nfw_extended.php';
+NFWX::run($config);
+```
+
+`NFWX::__construct()` догружает все настройки из БД (`settings`) в свойства объекта, применяет subdomain-alias redirect, блокирует `is_blocked` и вычисляет `actual_date` (эмулируется через `cfg['dbg']['actualDate']` + `dbg.userId`).
+
+**Маршрутизация** (`vendor/akanyuk/nfw/NFW.php:207-247`): первый сегмент URL ищется как `controlers/<segment>.php` в `include_paths` (сначала `src/`, затем `vendor/akanyuk/nfw/`); если файла нет — `main`. nginx отдаёт все не-статические запросы в `index.php` через `try_files $uri /index.php$is_args$args`.
+
+| URL | Обработчик |
+|---|---|
+| `/` | `controlers/main.php` → CMS-страница `pages::loadPage()` → `main.tpl` |
+| `/<event>[/<compo>[/<workId>]]` | `controlers/main.php` |
+| `/events`, `/works/search?q=`, `/comments/all` | одноимённые контроллеры |
+| `/cabinet/works_add`, `/cabinet/works_list`, `/cabinet/works_view` | `controlers/cabinet.php` |
+| `/admin/<module>?action=<action>` | `controlers/admin.php` |
+| `/api/...`, `/api/v2/...`, `/internal_api?action=...` | JSON/XML API |
+| `/users/*`, `/upload/<event>/<compo>`, `/sceneid`, `/timeline/<event>`, `/live_voting/<event>` | служебные контроллеры |
+
+**Контроллеры — процедурные скрипты** (не классы). HTML-контроллер собирает `$page = ['path'=>..., 'title'=>..., 'content'=>...]`, делает `NFW::i()->assign('page', $page); NFW::i()->display('main.tpl')`; `display()` сам завершает запрос (`exit`). `NFW::stop()` используют для 404, error-page и JSON — он тоже делает `exit`, код после него не выполняется.
+
+**Модули** — классы в `src/modules/<lowercase>.php`, автозагрузка по имени класса (`NFW::autoload()`). Наследуют:
+- `active_record` — сущность с БД; таблица по умолчанию = имя класса, переопределяется `$this->db_table` в конструкторе (`users_ext` → `users`, `works_media` → `media`);
+- `base_module` — сервис без своей таблицы;
+- вендорные `users` (расширяется в `users_ext`), `media` (`works_media`), `logs` (`view_logs`), а также `email`, `permissions`, `settings`, `profile`.
+
+**Действия** (`base_module::action()`): `?action=update_status` → метод `action<Controler><ActionCamel>`; для админки это `actionAdminUpdateStatus`, для публичного контроллера — `action<Controler><...>`. Метод обычно возвращает HTML действия (JSON-действия завершают запрос через `stop()`); шаблон ищется как `src/templates/<Class>/<controller>/<action>.tpl`, затем `src/templates/<Class>/<action>.tpl`, затем у родительского класса.
+
+**Данные**: полноценного ORM нет. Метаданные полей — `$attributes` (тип, `required`, `maxlength`, `options`, `default`) для валидации и автоформ; выборки, JOIN'ы и агрегаты пишутся вручную в `getRecords()` / `load()`.
+
+```php
+$query = [
+    'SELECT' => 'w.*, c.title AS competition_title',
+    'FROM'   => 'works AS w',
+    'JOINS'  => [['INNER JOIN' => 'competitions AS c', 'ON' => 'w.competition_id=c.id']],
+    'WHERE'  => 'w.id=' . intval($id),
+];
+$result = NFW::i()->db->query_build($query);
+$row = NFW::i()->db->fetch_assoc($result);
+```
+
+Prepared statements отсутствуют: подставляйте `intval()` для чисел и `NFW::i()->db->escape()` для строк. Сериализованные массивы (`events.options`, `works.media_info`, `settings.values`) хранятся как `base64_encode(serialize(...))` — используйте `NFW::serializeArray()` / `unserializeArray()`.
+
+**Доменная цепочка**: `events` 1─N `competitions_groups` / `competitions`; `competitions` 1─N `works`; `works` 1─N `votes`, `works_comments`, `works_activity`, `works_links`; `votekeys` → `votes`; полиморфные `media(owner_class, owner_id)`; `users` ↔ `permissions` через `users_role`. В `works` нет `event_id` — событие берётся через `competitions.event_id`.
+
+**Шаблоны** — обычный PHP в `.tpl`, без шаблонизатора. Публичный layout `src/templates/main.tpl`, админский — `src/templates/admin.tpl`; партиалы начинаются с `_`. Контроллер/`renderAction()` передаёт переменные через `NFW::i()->assign()`; пользовательские данные в шаблонах экранируйте через `htmlspecialchars()`.
+
+**Ассеты**: `NFW::registerResource('<bundle>')` копирует `src/resources/**` и `vendor/akanyuk/nfw/resources/**` в `public_html/assets/**`; `NFW::assets('main/logo.gif')` возвращает URL. В `renderPage()` зарегистрированные CSS/JS склеиваются в единые `<md5>.css` / `<md5>.js`; при `NFW_SEPARATED_RESOURCES` (в `debug.php`) конкатенация и минификация отключаются. Правьте исходники в `src/resources/`, а не в `public_html/assets/`.
+
+**Права**: `permissions(role, module, action)` + `users_role(user_id, role)`; роль может назначаться группе-пользователю (`users.is_group=1`). `NFWX::checkPermissions()` добавляет правила для авторов работ и менеджеров событий (`events_managers`, `events::getManaged()`). Меню админки фильтруется по `perm => 'module,action'` в `src/configs/admin_top_menu.php`. Аутентификация — cookie, JSON-логин `?action=login`, OAuth SceneID.
+
+## Key Directories
+
+| Путь | Назначение |
+|---|---|
+| `public_html/index.php` | Единственная точка входа, сборка конфигурации |
+| `src/controlers/` | Процедурные контроллеры (`main`, `admin`, `cabinet`, `api`, ...). **Внимание: каталог с одной `l`** |
+| `src/modules/` | Доменные классы и бизнес-логика; имя файла = имя класса |
+| `src/templates/` | `.tpl` по схеме `<Class>/<controller|main|admin|cabinet>/<action>.tpl`; `*.js.tpl` — JS/JSON-фрагменты (часто для DataTables) |
+| `src/configs/` | `config.php`, `admin_top_menu.php`, константы видов логов |
+| `src/functions/` | Глобальные функции, регистрируемые `NFW::registerFunction()` |
+| `src/helpers/` | `api_v2.inc.php`, `sceneid3.inc.php`, `subdomain_alias.inc.php` |
+| `src/hooks/` | Event-specific хуки: `src/hooks/<eventAlias>/<hookName>.php` |
+| `src/lang/{English,Russian}/` | Массивы переводов (`main.php`, `users.php`, ...) |
+| `src/resources/` | Исходники CSS/JS/иконок проекта (копируются в `public_html/assets`) |
+| `public_html/` | Docroot; `assets`, `cache`, `files`, `media`, `vendor` — генерируемые |
+| `var/` | `images_cache`, `protected_media`, `SxGeo*.dat` (генерируемые) |
+| `tests/`, `migration/`, `docker/` | Тесты, ручные SQL-миграции, nginx/PHP-образы |
+| `vendor/akanyuk/nfw/` | Фреймворк: `NFW.php`, `modules/`, `dblayer/`, `controlers/`, `resources/` |
+
+## Development Commands
+
+Первичная установка:
+
+```bash
+cp .env.example .env
+composer install
+composer run-script post-update-cmd   # публикация BS5/иконок/SxGeo; при наличии lock install этот hook не запускает
+make up                               # docker compose up --build -d
+sh restore_db empty.sql               # схема + демо-данные (admin/admin)
+cp config.local.php.example config.local.php
+cp debug.php.example debug.php        # опционально
+```
+
+`config.local.php` обязателен для локального запуска: базовый конфиг использует драйвер `db.type=mysql`, которому нужен удалённый из PHP 7 ext-mysql; в примере выбран `mysqli`.
+
+Повседневные команды:
+
+```bash
+make up
+make down
+docker compose ps
+docker compose logs -f nginx php mysql
+docker compose exec php sh
+docker compose exec mysql mysql -uroot -proot events
+sh restore_db path/to/migration.sql   # ручная миграция (runner'а нет)
+docker compose down -v                # УДАЛИТ volume с БД
+```
+
+Composer-скрипты выполняются **на хосте** (в PHP-контейнере composer отсутствует) и требуют `wget`, `unzip`, `sed`, `cp`, `rm`.
+
+## Code Conventions & Common Patterns
+
+- **PHP 7.4**, без namespace'ов и strict types. Классы модулей — `snake_case` в нижнем регистре, совпадают с именем файла (`works_media.php` → `class works_media`); классы-хелперы могут быть CamelCase (`apiV2`, `SceneID3`). Свойства — легаси `var`, местами типизированные.
+- **Как добавить фичу**: контроллер (если нужен новый URL) → модуль в `src/modules/` → `action<Controler><Action>()` → шаблон `src/templates/<Class>/<controller>/<action>.tpl` → при необходимости `perm` в `admin_top_menu.php` и запись в `permissions`.
+- **Модель**: объявляйте поля в `$attributes` с `type`/`desc`/`required`/`maxlength`; не пишите SQL для базового CRUD — используйте `load()`, `save()`, `delete()`, `formatAttributes()`. Сложные выборки — в `getRecords()`.
+- **Формы и валидация**: типичный вызов — `$errors = $this->validate();` (проверяет `$this->record` по `$this->attributes`); ошибки также доступны в `$this->errors`. Выводите их рядом с полем. Ошибка уровня модуля — `$this->error($message)`.
+- **Выборки возвращают разное**: `works::getRecords()` по умолчанию → `[records, total, filtered]` (при `skip_pagination` — просто массив), `events::getRecords()` / `pages::getRecords()` → массив. Всегда смотрите реализацию конкретного модуля.
+- **JSON**: новый код — `NFWX::jsonSuccess($data)` / `NFWX::jsonError(int $errorCode, $req = [], $generalMsg = '')`; legacy `NFW::renderJSON()` оборачивает ответ в `<textarea>`, если запрос не XHR. Оба хелпера завершают запрос через `NFW::stop()` (`exit`).
+- **Завершение запроса**: для 404, error-page и JSON используйте `NFW::stop()` (например, `NFW::i()->stop(404)`), а не `exit`; `display()` завершает обычную страницу сам.
+- **Шаблоны**: пользовательские данные экранируйте через `htmlspecialchars()`; не добавляйте бизнес-логику в layout; сложные блоки — в партиалы `_*.tpl`; передавайте данные через `assign()` или `renderAction([...], 'action')`.
+- **JS**: сборки нет. Легаси-код — jQuery 1.12 + ES5, новый — `const`/`let`, `fetch`, `async/await`; ES-модулей нет, прикладные хелперы глобальные (`gSuccessToast`, `UpdateHeaderUnread`), IIFE встречаются только в вендорных плагинах. AJAX-URL собирайте через `$Module->formatURL('action')` или `NFW::i()->base_path`.
+- **CSS**: обычный CSS без препроцессоров; один файл на область, секционные комментарии; тёмная тема — `[data-bs-theme="dark"]`; языковая видимость — `html[lang="ru"] ...`.
+- **i18n**: строки — массивы в `src/lang/<Language>/*.php` с ключами-фразами (`'cabinet add work'`); в коде `$lang = NFW::i()->getLang('main')`. Новые строки добавляйте в оба языка.
+- **Расширение под событие**: используйте `NFWX::hook($name, $eventAlias, $params)` и файл `src/hooks/<eventAlias>/<name>.php` вместо правки общих шаблонов.
+- **Стиль комментариев**: модуль — `/** @desc ... */` перед классом; шаблон — `/** @var array $page */`; в конфигах допустимы русские комментарии. Коммиты — по-английски, короткие, без Conventional Commits; рабочая ветка `develop`, PR в `master`.
+- **Не редактируйте** `public_html/assets`, `public_html/vendor`, `public_html/{cache,files,media}`, `var/{images_cache,protected_media,SxGeo*}` — это генерируемые каталоги (gitignored).
+- **Кэш ассетов**: после правки `src/resources/**` удалите соответствующий файл/папку в `public_html/assets` — обычные ресурсы перезаписываются только при разнице mtime > 1 часа, а `copy`-бандлы (`ckeditor`, `dataTables`) — только когда файла ещё нет.
+- `current_controler` влияет и на имя action-метода, и на путь шаблона; в `controlers/events.php` его намеренно переключают на `main`, чтобы найти `templates/events/main/*.tpl`.
+
+## Important Files
+
+| Файл | Роль |
+|---|---|
+| `public_html/index.php` | Bootstrap, константы, `include_paths`, `NFWX::run()` |
+| `src/nfw_extended.php` | `NFWX`: настройки из БД, права, JSON-хелперы, `hook()`, `paginate()`, subdomain aliases |
+| `vendor/akanyuk/nfw/NFW.php` | Роутинг, `assets()`, `registerResource()`, `renderPage()`, `findTemplatePath()`, i18n |
+| `vendor/akanyuk/nfw/modules/base_module.php` | `action()`, `formatURL()`, `renderAction()`, `validate()` |
+| `vendor/akanyuk/nfw/modules/active_record.php` | CRUD, метаданные `$attributes` |
+| `src/controlers/admin.php` | Диспетчеризация `/admin/<module>?action=` |
+| `src/modules/works.php`, `competitions.php`, `events.php`, `vote.php` | Ключевая доменная логика |
+| `src/modules/works_media.php` | Release-zip, ZX-конвертация, ID3/DIZ |
+| `src/configs/config.php`, `src/configs/admin_top_menu.php` | Конфигурация, меню и права |
+| `src/templates/main.tpl`, `admin.tpl` | Layout'ы публички и админки |
+| `empty.sql` | Схема + seed (admin/admin, роли `dm-000.base`, `dm-100.admin`) |
+| `migration/{latest,archive}.sql` | Ручные миграции (runner'а нет) |
+| `docker-compose.yml`, `docker/php/Dockerfile`, `docker/nginx/config/nginx.conf` | Окружение |
+| `tests/subdomain_alias_test.php` | Единственный автотест |
+
+## Runtime/Tooling Preferences
+
+- **PHP 7.4-fpm** зафиксирован в `docker/php/Dockerfile`; локальный PHP может быть новее (тест проходит и на 8.x), но код пишите совместимо с 7.4. Нужны расширения: `gd`, `zip`, `mbstring`, `iconv`, `json`, `dom`, `simplexml`, `libxml`, `apcu`, `mysqli`/`pdo_mysql`.
+- **Composer — только на хосте**; `composer.lock` в `.gitignore`. `post-update-cmd` публикует Bootstrap 5 + тему Cosmo в `public_html/vendor/bootstrap5`, копирует иконки и скачивает SxGeo в `var/`.
+- **Порты**: приложение `http://localhost/` и `https://localhost/` (self-signed, может быть просрочен), Adminer `http://localhost:8081` (server `mysql`, `root`/`root`, БД `events`), Maildev `http://localhost:1080` (SMTP `maildev:25`), MySQL `127.0.0.1:3306`, eventslides2 `:84` (каталог в репозиторий не входит).
+- **Запись обязательна** для PHP-FPM: `public_html/{assets,cache,files,media}`, `var/images_cache`, `var/protected_media`.
+- `live_voting` хранит состояние в **APCu** — без расширения функция не работает.
+- `.env`, `config.local.php`, `debug.php`, `vendor/`, `composer.lock` и все сгенерированные каталоги не коммитятся.
+
+## Testing & QA
+
+Автоматизированной suite и CI **нет**: ни PHPUnit, ни `phpunit.xml`, ни `make test`, ни `.github/`. Контроль качества — ручной.
+
+```bash
+php tests/subdomain_alias_test.php                 # 21 assertion, exit code 0/1
+docker compose exec -T php php /opt/www/tests/subdomain_alias_test.php
+php -l path/to/file.php                            # для linter.php применим только этот синтаксис-чек
+```
+
+- Новые тесты: `tests/<snake_case>_test.php`, plain PHP, собственный `assert_same($name, $expected, $actual)` со строгим `===`, TAP-подобный вывод `ok - ...` / `not ok - ...`, итог и `exit($failures ? 1 : 0)`. БД и bootstrap не подключайте — тестируйте чистые функции/хелперы.
+- `linter.php` — не тест и не standalone-раннер, а список вызовов `actionAdmin*`/iframe-хелперов для статического анализа IDE; запускать его бессмысленно (нет bootstrap, многие методы завершаются `stop()`/`exit`).
+- Ручная проверка: `/admin` (admin/admin), `http://localhost/api_test` для API, демо-данные из `empty.sql`.
+- Известный дрейф схемы: `empty.sql` отстаёт от кода по `timeline` (нет `uid`, есть `place` вместо `location`), а `migration/latest.sql` содержит синтаксическую ошибку (запятая перед `WHERE`). Учитывайте это при работе с timeline и миграциями.
+- Перед завершением правки PHP минимум прогоняйте `php -l` затронутых файлов и релевантный `tests/*_test.php`; изменения в шаблонах проверяйте в браузере, так как покрытия нет.
