@@ -1,2 +1,6 @@
 #! /bin/sh
-docker compose exec -T mysql mysql -uroot -proot events < "$@"
+# The local mysql image does not implement MariaDB's UCA 14.0.0 collations
+# (utf8mb3_uca1400_* / utf8mb4_uca1400_*), so dumps from MariaDB 10.10+ fail
+# with "Unknown collation". Map them to the closest built-in general_ci.
+sed -E 's/(COLLATE[= ])([a-z0-9]+)_uca1400_[a-z0-9_]+/\1\2_general_ci/g' "$@" \
+  | docker compose exec -T mysql mysql -uroot -proot events
