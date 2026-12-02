@@ -90,4 +90,12 @@ return array(
         "clientSecret" => "",
         "redirectURI" => "",
     ),
+
+    // SSO handoff to the stream chat: tokens are signed with `chat_secret`
+    // and only accepted from `chat_origins`
+    'sso' => array(
+        'chat_secret' => '',
+        'chat_origins' => array('https://stream.retroscene.org'),
+        'jwt_ttl' => 300,
+    ),
 );

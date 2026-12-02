@@ -1,11 +1,14 @@
 <?php
 
-if (isset($_SERVER['HTTP_ORIGIN'])) {
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+// The SSO endpoint has its own allowlist and must never echo back a foreign Origin
+if ($path !== '/api/sso/identity' && isset($_SERVER['HTTP_ORIGIN'])) {
     header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
     header('Access-Control-Allow-Credentials: true');
 }
 
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 
 if (strpos($path, 'api/v2') !== false) {
     require(SRC_ROOT . "/helpers/api_v2.inc.php");
@@ -13,6 +16,68 @@ if (strpos($path, 'api/v2') !== false) {
 }
 
 switch ($path) {
+    case '/api/sso/identity':
+        $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+        // Defensive reads mirroring sso.php: a partial local override must fail
+        // closed (403/503), never raise a TypeError or a 500.
+        $allowedOrigins = isset(NFW::i()->cfg['sso']['chat_origins']) && is_array(NFW::i()->cfg['sso']['chat_origins'])
+            ? NFW::i()->cfg['sso']['chat_origins']
+            : array();
+        $secret = isset(NFW::i()->cfg['sso']['chat_secret']) && is_string(NFW::i()->cfg['sso']['chat_secret'])
+            ? NFW::i()->cfg['sso']['chat_secret']
+            : '';
+        $ttl = isset(NFW::i()->cfg['sso']['jwt_ttl']) && is_numeric(NFW::i()->cfg['sso']['jwt_ttl'])
+            ? (int) NFW::i()->cfg['sso']['jwt_ttl']
+            : 300;
+
+        if ($secret === '') {
+            NFWX::i()->jsonError(503, 'SSO is not configured');
+        }
+
+        if (!chat_sso_origin_allowed($origin, $allowedOrigins)) {
+            NFWX::i()->jsonError(403, 'Origin not allowed');
+        }
+
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Access-Control-Allow-Credentials: true');
+        header('Access-Control-Allow-Methods: GET, OPTIONS');
+        header('Access-Control-Allow-Headers: Accept, Content-Type');
+        header('Vary: Origin');
+        header('Cache-Control: no-store');
+
+        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+            http_response_code(204);
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            NFWX::i()->jsonError(405, 'Method not allowed');
+        }
+
+        $user = NFW::i()->user;
+        if (!chat_sso_user_allowed($user, (int) NFW::i()->cfg['users_group_id_unverified'])) {
+            NFWX::i()->jsonError(401, 'Not logged in');
+        }
+
+        $claims = array(
+            'iss' => rtrim(NFW::i()->absolute_path, '/'),
+            'aud' => 'stream',
+            'sub' => (int) $user['id'],
+            'realname' => trim((string) $user['realname']) !== '' ? trim((string) $user['realname']) : $user['username'],
+            'iat' => time(),
+            'exp' => time() + $ttl,
+            'jti' => bin2hex(random_bytes(8)),
+        );
+
+        NFWX::i()->jsonSuccess(array(
+            'token' => chat_sso_sign($claims, $secret),
+            'expires' => $ttl,
+            'user' => array(
+                'id' => $claims['sub'],
+                'realname' => $claims['realname'],
+            ),
+        ));
+        break;
     case '/api/events/upcoming-current':
         $CEvents = new events();
 
