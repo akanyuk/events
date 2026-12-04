@@ -311,6 +311,11 @@ class vote extends active_record {
     }
 
     public function addLiveVoteByRegisteredUser(int $workID, $vote): bool {
+        if (NFW::i()->user['is_guest']) {
+            $this->error('Authorization required', __FILE__, __LINE__);
+            return false;
+        }
+
         return $this->addLiveVoteForUser(
             NFW::i()->user,
             $workID,
