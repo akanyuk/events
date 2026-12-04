@@ -76,10 +76,9 @@ function live_voting_stream_vote_value($value, array $options): ?int {
  * Returns the public, read-only part of a live voting state.
  *
  * Works are ordered by position and id and reduced to the fields the stream
- * frontend may display. Authors missing from the state are taken from
- * $authors (keyed by work id) when available.
+ * frontend may display. The author is deliberately not exposed.
  */
-function live_voting_stream_public_state(array $state, array $authors = array()): array {
+function live_voting_stream_public_state(array $state): array {
     $source = isset($state['works']) && is_array($state['works']) ? $state['works'] : array();
 
     $works = array();
@@ -91,14 +90,6 @@ function live_voting_stream_public_state(array $state, array $authors = array())
         $id = isset($work['id']) ? (int) $work['id'] : 0;
         if ($id <= 0) {
             continue;
-        }
-
-        if (array_key_exists('author', $work)) {
-            $author = is_scalar($work['author']) ? (string) $work['author'] : '';
-        } elseif (isset($authors[$id]) && is_scalar($authors[$id])) {
-            $author = (string) $authors[$id];
-        } else {
-            $author = '';
         }
 
         $rawOptions = isset($work['voting_options']) && is_array($work['voting_options'])
@@ -114,7 +105,7 @@ function live_voting_stream_public_state(array $state, array $authors = array())
         $works[] = array(
             'id' => $id,
             'title' => isset($work['title']) && is_scalar($work['title']) ? (string) $work['title'] : '',
-            'author' => $author,
+            'startedAt' => isset($work['started_at']) ? (int) $work['started_at'] : 0,
             'competitionTitle' => isset($work['competition_title']) && is_scalar($work['competition_title'])
                 ? (string) $work['competition_title'] : '',
             'position' => isset($work['position']) ? (int) $work['position'] : 0,

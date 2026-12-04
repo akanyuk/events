@@ -33,38 +33,10 @@ class live_voting extends active_record {
     }
 
     /**
-     * Returns the public part of the stored state, loading authors that were
-     * not captured when the work was started from the `works` table.
+     * Returns the public part of the stored state.
      */
     public static function PublicState(int $eventID, array $state): array {
-        $works = isset($state['works']) && is_array($state['works']) ? $state['works'] : [];
-
-        $missing = [];
-        foreach ($works as $work) {
-            if (!is_array($work) || !isset($work['id']) || array_key_exists('author', $work)) {
-                continue;
-            }
-
-            $id = (int) $work['id'];
-            if ($id > 0) {
-                $missing[$id] = $id;
-            }
-        }
-
-        $authors = [];
-        if ($missing) {
-            if ($result = NFW::i()->db->query_build([
-                'SELECT' => 'id, author',
-                'FROM' => 'works',
-                'WHERE' => 'id IN (' . implode(',', $missing) . ')',
-            ])) {
-                while ($row = NFW::i()->db->fetch_assoc($result)) {
-                    $authors[(int) $row['id']] = (string) $row['author'];
-                }
-            }
-        }
-
-        return live_voting_stream_public_state($state, $authors);
+        return live_voting_stream_public_state($state);
     }
 
     function actionAdminAdmin() {
@@ -188,7 +160,7 @@ class live_voting extends active_record {
                     'id' => $CWorks->record['id'],
                     'position' => intval($_POST['position']),
                     'title' => $CWorks->record['title'],
-                    'author' => $CWorks->record['author'],
+                    'started_at' => time(),
                     'competition_title' => $CWorks->record['competition_title'],
                     'screenshot' => $CWorks->record['screenshot'] ? cache_media($CWorks->record['screenshot'], 640, 0) : '',
                     'voting_options' => $CEvents->votingOptions(),

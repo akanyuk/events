@@ -53,18 +53,20 @@ assert_same('malformed verify', false, live_voting_stream_verify('not-json',
 $state = [
     'works' => [
         2 => ['id'=>2,'position'=>2,'title'=>'B','competition_title'=>'Demo',
-              'competition_id'=>5,'screenshot'=>'https://e/2.png','voting_options'=>[1,10]],
+              'competition_id'=>5,'screenshot'=>'https://e/2.png','voting_options'=>[1,10],
+              'started_at'=>200],
         1 => ['id'=>1,'position'=>1,'title'=>'A','competition_title'=>'Demo',
-              'competition_id'=>5,'screenshot'=>'','voting_options'=>[1,10]],
+              'competition_id'=>5,'screenshot'=>'','voting_options'=>[1,10],
+              'started_at'=>100],
     ],
     'comingAnnounce' => ['title'=>'Coming Up','description'=>'Demo'],
 ];
-$public = live_voting_stream_public_state($state, [2 => 'Author B']);
+$public = live_voting_stream_public_state($state);
 assert_same('open', true, $public['open']);
 assert_same('category', 'Demo', $public['category']);
 assert_same('first work id', 1, $public['works'][0]['id']);
-assert_same('author fallback', 'Author B', $public['works'][1]['author']);
-assert_same('second author empty', '', $public['works'][0]['author']);
+assert_same('startedAt second', 200, $public['works'][1]['startedAt']);
+assert_same('startedAt first', 100, $public['works'][0]['startedAt']);
 assert_same('options', [1, 10], $public['works'][0]['options']);
 assert_same('coming', 'Coming Up', $public['coming']['title']);
 assert_same('empty state closed', false, live_voting_stream_public_state([])['open']);
