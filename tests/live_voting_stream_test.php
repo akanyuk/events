@@ -49,6 +49,26 @@ assert_same('body roundtrip', '{"action":"state","alias":"demo","ts":1}', live_v
 assert_same('bad body', null, live_voting_stream_body(['bad'=>NAN]));
 assert_same('malformed verify', false, live_voting_stream_verify('not-json',
     live_voting_stream_sign('not-json', 'test-secret'), 'test-secret', 1760000000));
+
+$state = [
+    'works' => [
+        2 => ['id'=>2,'position'=>2,'title'=>'B','competition_title'=>'Demo',
+              'competition_id'=>5,'screenshot'=>'https://e/2.png','voting_options'=>[1,10]],
+        1 => ['id'=>1,'position'=>1,'title'=>'A','competition_title'=>'Demo',
+              'competition_id'=>5,'screenshot'=>'','voting_options'=>[1,10]],
+    ],
+    'comingAnnounce' => ['title'=>'Coming Up','description'=>'Demo'],
+];
+$public = live_voting_stream_public_state($state, [2 => 'Author B']);
+assert_same('open', true, $public['open']);
+assert_same('category', 'Demo', $public['category']);
+assert_same('first work id', 1, $public['works'][0]['id']);
+assert_same('author fallback', 'Author B', $public['works'][1]['author']);
+assert_same('second author empty', '', $public['works'][0]['author']);
+assert_same('options', [1, 10], $public['works'][0]['options']);
+assert_same('coming', 'Coming Up', $public['coming']['title']);
+assert_same('empty state closed', false, live_voting_stream_public_state([])['open']);
+
 assert_same('ip valid', '203.0.113.9', live_voting_stream_client_ip('203.0.113.9'));
 assert_same('ip invalid', '', live_voting_stream_client_ip('not-an-ip'));
 assert_same('ua truncated', 512, strlen(live_voting_stream_user_agent(str_repeat('a', 600))));
