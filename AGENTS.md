@@ -68,6 +68,21 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 **Права**: `permissions(role, module, action)` + `users_role(user_id, role)`; роль может назначаться группе-пользователю (`users.is_group=1`). `NFWX::checkPermissions()` добавляет правила для авторов работ и менеджеров событий (`events_managers`, `events::getManaged()`). Меню админки фильтруется по `perm => 'module,action'` в `src/configs/admin_top_menu.php`. Аутентификация — cookie, JSON-логин `?action=login`, OAuth SceneID.
 
+## Live voting stream API
+
+`POST /api/stream/live-voting` — подписанный server-to-server endpoint для stream-фронтенда. Браузерные запросы к нему не принимаются: любой непустой `Origin` получает `403`, а метод кроме `POST` — `405`; ответы идут с `Cache-Control: no-store`. Тело — JSON не больше 8192 байт, обязательно с `action`, `alias` и целочисленным `ts`.
+
+- Подпись: `X-Stream-Signature` = HMAC-SHA256 от `"stream-live-voting\n" . <raw body>` с ключом `sso.chat_secret`. Проверка — `live_voting_stream_verify()`: `hash_equals`, нижний регистр hex и `abs(now - ts) <= 300` (TTL включительно). Пустой `chat_secret` даёт `503` до проверки подписи; отсутствующая или неверная подпись — `403`.
+- `alias` проверяется как `^[a-z0-9_-]{1,32}$`, затем событие ищется через `events::loadByAlias()`; неизвестный алиас — `404`.
+- Действия:
+  - `state` — публичное состояние `live_voting::PublicState()`: `open`, `category`, `coming`, `end`, `works[]` (`id`, `title`, `author`, `competitionTitle`, `position`, `screenshot`, `options`). Внутренние поля (competition id, author email и т.п.) не отдаются; работы сортируются по `position`, затем `id`.
+  - `myVotes` — `{ok: true, voted: {workID: value}}` для текущего пользователя; пустой набор работ даёт `{}` без SQL `IN ()`.
+  - `vote` — `{workID, vote}`; `vote: 0` снимает голос, иначе значение должно входить в `events::votingOptions()`. Успех — `{ok: true, voted: {workID: value}}`, отклонение — `400`.
+- Для `myVotes` и `vote` нужен `uid > 0`: пользователь загружается из `users`, проверяется `chat_sso_user_allowed()` (гость, заблокированный, групповой и неподтверждённый аккаунт получают `401`). `vote` дополнительно требует, чтобы работа принадлежала этому событию; запись идёт через `vote::addLiveVoteForUser()` — `votekey` создаётся/находится по email, старый голос за ту же работу удаляется, новый пишется с `username`, `poster_ip` и `useragent`.
+- `client_ip` и `user_agent` приходят из stream (реальный адрес зрителя, а не адрес stream-сервера): IP валидируется `FILTER_VALIDATE_IP`, UA очищается от управляющих символов, обрезается до 512 байт и тримится; невалидный IP заменяется пустой строкой (в `doVote()` затем используется адрес запроса).
+- Состояние голосования (`live_voting::GetState()`) лежит в APCu (`live-voting-storage-key<eventID>`, TTL 1 час) и наполняется админкой events; `live_voting::IsAllowed()` разрешает голос только для работы из этого состояния. Без APCu голосование не работает.
+- Тесты: `php tests/live_voting_stream_test.php` (подпись, TTL-границы, разбор голоса, публичная проекция) и `bash tests/live_voting_stream_api_test.sh` (endpoint через `php -S`; без БД или при отсутствии события `the_event` печатает `skip` и выходит с кодом 0).
+
 ## Key Directories
 
 | Путь | Назначение |
@@ -147,6 +162,9 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `vendor/akanyuk/nfw/modules/base_module.php` | `action()`, `formatURL()`, `renderAction()`, `validate()` |
 | `vendor/akanyuk/nfw/modules/active_record.php` | CRUD, метаданные `$attributes` |
 | `src/controlers/admin.php` | Диспетчеризация `/admin/<module>?action=` |
+| `src/controlers/api.php` | JSON/XML API: SSO, `POST /api/stream/live-voting`, публичные выборки |
+| `src/helpers/live_voting_stream.inc.php` | Подпись/проверка запросов stream, публичная проекция состояния, санитизация IP/UA |
+| `src/modules/live_voting.php` | Состояние LIVE-голосования в APCu, `PublicState()`, `IsAllowed()` |
 | `src/modules/works.php`, `competitions.php`, `events.php`, `vote.php` | Ключевая доменная логика |
 | `src/modules/works_media.php` | Release-zip, ZX-конвертация, ID3/DIZ |
 | `src/configs/config.php`, `src/configs/admin_top_menu.php` | Конфигурация, меню и права |
@@ -154,7 +172,9 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `empty.sql` | Схема + seed (admin/admin, роли `dm-000.base`, `dm-100.admin`) |
 | `migration/{latest,archive}.sql` | Ручные миграции (runner'а нет) |
 | `docker-compose.yml`, `docker/php/Dockerfile`, `docker/nginx/config/nginx.conf` | Окружение |
-| `tests/subdomain_alias_test.php` | Единственный автотест |
+| `tests/live_voting_stream_test.php` | TAP-тест подписи, TTL и публичной проекции live-voting |
+| `tests/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
+| `tests/subdomain_alias_test.php` | Тест subdomain aliases |
 
 ## Runtime/Tooling Preferences
 
@@ -171,6 +191,9 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 
 ```bash
 php tests/subdomain_alias_test.php                 # 21 assertion, exit code 0/1
+php tests/live_voting_stream_test.php              # подпись, TTL, голос, публичная проекция
+bash tests/live_voting_stream_api_test.sh          # endpoint; без БД/события — skip, код 0
+EVENTS_API_TEST_URL=http://localhost bash tests/live_voting_stream_api_test.sh  # против запущенного стенда
 docker compose exec -T php php /opt/www/tests/subdomain_alias_test.php
 php -l path/to/file.php                            # для linter.php применим только этот синтаксис-чек
 ```
