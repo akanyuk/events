@@ -33,10 +33,18 @@ assert_same('verify expired', false, live_voting_stream_verify($body,
     live_voting_stream_sign($body, 'test-secret'), 'test-secret', 1760000301));
 assert_same('verify wrong secret', false, live_voting_stream_verify($body,
     live_voting_stream_sign($body, 'other'), 'test-secret', 1760000000));
+assert_same('verify ttl boundary inclusive', true, live_voting_stream_verify($body,
+    live_voting_stream_sign($body, 'test-secret'), 'test-secret', 1760000300));
+assert_same('verify empty signature', false, live_voting_stream_verify($body, '', 'test-secret', 1760000000));
+assert_same('verify uppercase signature', false, live_voting_stream_verify($body,
+    strtoupper(live_voting_stream_sign($body, 'test-secret')), 'test-secret', 1760000000));
 assert_same('vote in options', 7, live_voting_stream_vote_value('7', [1, 10, '7']));
+assert_same('vote integer input', 7, live_voting_stream_vote_value(7, [7]));
 assert_same('vote clear', 0, live_voting_stream_vote_value('0', [1, 10]));
 assert_same('vote outside options', null, live_voting_stream_vote_value('11', [1, 10]));
 assert_same('vote non-integer', null, live_voting_stream_vote_value('7.5', [7]));
+assert_same('vote trailing newline', null, live_voting_stream_vote_value("7\n", [7]));
+assert_same('vote clear trailing newline', null, live_voting_stream_vote_value("0\n", [0, 7]));
 assert_same('body roundtrip', '{"action":"state","alias":"demo","ts":1}', live_voting_stream_body(['action'=>'state','alias'=>'demo','ts'=>1]));
 assert_same('bad body', null, live_voting_stream_body(['bad'=>NAN]));
 assert_same('malformed verify', false, live_voting_stream_verify('not-json',

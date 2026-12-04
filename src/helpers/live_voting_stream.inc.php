@@ -58,7 +58,7 @@ function live_voting_stream_body(array $payload): ?string {
 function live_voting_stream_vote_value($value, array $options): ?int {
     if (is_int($value)) {
         $vote = $value;
-    } elseif (is_string($value) && preg_match('/^(?:0|-?[1-9][0-9]*)$/', $value) === 1) {
+    } elseif (is_string($value) && preg_match('/\A(?:0|-?[1-9][0-9]*)\z/', $value) === 1) {
         $vote = (int) $value;
     } else {
         return null;
