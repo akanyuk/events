@@ -2,13 +2,16 @@
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-// The SSO endpoint has its own allowlist and must never echo back a foreign Origin
-if ($path !== '/api/sso/identity' && isset($_SERVER['HTTP_ORIGIN'])) {
+// The SSO endpoint has its own allowlist and must never echo back a foreign
+// Origin. The stream-to-events endpoint is server-to-server only, so it must
+// not answer CORS preflights or reflect an Origin either.
+if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && isset($_SERVER['HTTP_ORIGIN'])) {
     header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
     header('Access-Control-Allow-Credentials: true');
 }
 
 require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
+require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
 
 if (strpos($path, 'api/v2') !== false) {
     require(SRC_ROOT . "/helpers/api_v2.inc.php");
@@ -232,6 +235,143 @@ switch ($path) {
         }
 
         apiSuccess($dom, array($Filtered, $Fetched, $Works));
+        break;
+    case '/api/stream/live-voting':
+        // Signed server-to-server endpoint consumed by the stream frontend.
+        // Deliberately accepts no browser requests: a foreign Origin is always
+        // rejected, and the response must never be cached or echoed back.
+        header('Cache-Control: no-store');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            NFWX::i()->jsonError(405, 'Method not allowed');
+        }
+
+        if (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== '') {
+            NFWX::i()->jsonError(403, 'Origin not allowed');
+        }
+
+        // Defensive reads: a partial local override must fail closed (503)
+        // rather than raise a warning and sign with an empty key.
+        $secret = isset(NFW::i()->cfg['sso']['chat_secret']) && is_string(NFW::i()->cfg['sso']['chat_secret'])
+            ? NFW::i()->cfg['sso']['chat_secret']
+            : '';
+        if ($secret === '') {
+            NFWX::i()->jsonError(503, 'SSO is not configured');
+        }
+
+        $signature = isset($_SERVER['HTTP_X_STREAM_SIGNATURE']) && is_string($_SERVER['HTTP_X_STREAM_SIGNATURE'])
+            ? trim($_SERVER['HTTP_X_STREAM_SIGNATURE'])
+            : '';
+        if ($signature === '') {
+            NFWX::i()->jsonError(403, 'Signature required');
+        }
+
+        $body = file_get_contents('php://input', false, null, 0, 8192);
+        if (!is_string($body) || $body === '') {
+            NFWX::i()->jsonError(400, 'Invalid request body');
+        }
+
+        $decoded = json_decode($body);
+        if (!$decoded instanceof stdClass) {
+            NFWX::i()->jsonError(400, 'Invalid request body');
+        }
+        $payload = (array) $decoded;
+
+        // Validates the HMAC with hash_equals and the integer `ts` within ±300 s.
+        if (!live_voting_stream_verify($body, $signature, $secret, time())) {
+            NFWX::i()->jsonError(403, 'Invalid signature');
+        }
+
+        $action = isset($payload['action']) && is_string($payload['action']) ? $payload['action'] : '';
+        if (!in_array($action, array('state', 'myVotes', 'vote'), true)) {
+            NFWX::i()->jsonError(400, 'Unknown action');
+        }
+
+        $alias = isset($payload['alias']) && is_string($payload['alias']) ? $payload['alias'] : '';
+        if (preg_match('/\A[a-z0-9_-]{1,32}\z/', $alias) !== 1) {
+            NFWX::i()->jsonError(400, 'Invalid alias');
+        }
+
+        $CEvents = new events();
+        if (!$CEvents->loadByAlias($alias) || empty($CEvents->record['id'])) {
+            NFWX::i()->jsonError(404, 'Event not found');
+        }
+        $eventID = (int) $CEvents->record['id'];
+
+        if ($action === 'state') {
+            NFWX::i()->jsonSuccess(live_voting::PublicState($eventID, live_voting::GetState($eventID)));
+        }
+
+        // `myVotes` and `vote` operate on behalf of a specific events user.
+        $uid = isset($payload['uid']) && is_int($payload['uid']) ? $payload['uid'] : 0;
+        if ($uid <= 0) {
+            NFWX::i()->jsonError(401, 'Authorization required');
+        }
+
+        $CUser = new users($uid);
+        $userRecord = isset($CUser->record) && is_array($CUser->record) ? $CUser->record : array();
+        $unverifiedGroupId = isset(NFW::i()->cfg['users_group_id_unverified']) && is_numeric(NFW::i()->cfg['users_group_id_unverified'])
+            ? (int) NFW::i()->cfg['users_group_id_unverified']
+            : 0;
+        if (empty($userRecord['id']) || !chat_sso_user_allowed($userRecord, $unverifiedGroupId)) {
+            NFWX::i()->jsonError(401, 'Authorization required');
+        }
+
+        $state = live_voting::GetState($eventID);
+        $workIDs = array();
+        if (isset($state['works']) && is_array($state['works'])) {
+            foreach ($state['works'] as $work) {
+                if (is_array($work) && isset($work['id']) && (int) $work['id'] > 0) {
+                    $workIDs[] = (int) $work['id'];
+                }
+            }
+        }
+
+        if ($action === 'myVotes') {
+            // Never run `IN ()`: an empty active set means no votes to report.
+            if (!$workIDs) {
+                NFWX::i()->jsonSuccess(array('ok' => true, 'voted' => new stdClass()));
+            }
+
+            $votekey = votekey::findOrCreateVotekey($eventID, (string) ($userRecord['email'] ?? ''));
+            if ($votekey->error) {
+                NFWX::i()->jsonError(500, 'Unable to load votes');
+            }
+
+            $CVote = new vote();
+            $voted = $CVote->getWorksVotes($workIDs, $votekey);
+            $voted = is_array($voted) ? array_map('intval', $voted) : array();
+            NFWX::i()->jsonSuccess(array('ok' => true, 'voted' => (object) $voted));
+        }
+
+        // action === 'vote'
+        $workID = isset($payload['workID']) && is_numeric($payload['workID']) ? (int) $payload['workID'] : 0;
+        if ($workID <= 0) {
+            NFWX::i()->jsonError(400, 'Invalid work');
+        }
+
+        $CWorks = new works($workID);
+        if (empty($CWorks->record['id']) || (int) $CWorks->record['event_id'] !== $eventID) {
+            NFWX::i()->jsonError(400, 'Invalid work');
+        }
+
+        $voteValue = live_voting_stream_vote_value(
+            isset($payload['vote']) ? $payload['vote'] : null,
+            $CEvents->votingOptions()
+        );
+        if ($voteValue === null) {
+            NFWX::i()->jsonError(400, 'Invalid vote');
+        }
+
+        $clientIp = live_voting_stream_client_ip(isset($payload['client_ip']) ? $payload['client_ip'] : '');
+        $userAgent = live_voting_stream_user_agent(isset($payload['user_agent']) ? $payload['user_agent'] : '');
+
+        $CVote = new vote();
+        if (!$CVote->addLiveVoteForUser($userRecord, $workID, $voteValue, $clientIp, $userAgent)) {
+            NFWX::i()->jsonError(400, 'Vote rejected');
+        }
+
+        NFWX::i()->jsonSuccess(array('ok' => true, 'voted' => (object) array($workID => $voteValue)));
         break;
     default:
         apiError(400, NFW::i()->lang['Errors']['Bad_request']);
