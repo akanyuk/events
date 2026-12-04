@@ -3,6 +3,8 @@
  * @desc Votes, voting results.
  */
 
+require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
+
 class vote extends active_record {
     static $action_aliases = array(
         'admin' => array(
@@ -85,7 +87,19 @@ class vote extends active_record {
         return [$records, $totalRecords, $numFiltered];
     }
 
-    private function doVote(int $workID, $eventID, votekey $votekey, int $vote, array $voteVariants, string $username): bool {
+    private function doVote(int $workID, $eventID, votekey $votekey, int $vote, array $voteVariants, string $username, string $clientIp = '', string $userAgent = ''): bool {
+        $vote = intval($vote);
+
+        $clientIp = live_voting_stream_client_ip($clientIp);
+        if ($clientIp === '') {
+            $clientIp = live_voting_stream_client_ip(logs::get_remote_address());
+        }
+
+        $userAgent = live_voting_stream_user_agent($userAgent);
+        if ($userAgent === '') {
+            $userAgent = live_voting_stream_user_agent($_SERVER['HTTP_USER_AGENT'] ?? '');
+        }
+
         // Prune old vote with same votekey
         if (!NFW::i()->db->query_build(array('DELETE' => 'votes', 'WHERE' => 'votekey_id=' . $votekey->id . ' AND work_id=' . $workID))) {
             $this->error('Unable to delete old votes', __FILE__, __LINE__, NFW::i()->db->error());
@@ -97,7 +111,7 @@ class vote extends active_record {
             if (!NFW::i()->db->query_build(array(
                 'INSERT' => '`event_id`, `work_id`, `votekey_id`, `vote`, `username`, `useragent`, `poster_ip`, `posted`',
                 'INTO' => 'votes',
-                'VALUES' => $eventID . ', ' . $workID . ', ' . $votekey->id . ', ' . $vote . ', \'' . NFW::i()->db->escape($username) . '\', \'' . NFW::i()->db->escape($_SERVER['HTTP_USER_AGENT'] ?? '') . '\', \'' . logs::get_remote_address() . '\', ' . time()
+                'VALUES' => $eventID . ', ' . $workID . ', ' . $votekey->id . ', ' . $vote . ', \'' . NFW::i()->db->escape($username) . '\', \'' . NFW::i()->db->escape($userAgent) . '\', \'' . NFW::i()->db->escape($clientIp) . '\', ' . time()
             ))) {
                 $this->error('Unable to insert new vote', __FILE__, __LINE__, NFW::i()->db->error());
                 return false;
@@ -297,7 +311,17 @@ class vote extends active_record {
     }
 
     public function addLiveVoteByRegisteredUser(int $workID, $vote): bool {
-        if (NFW::i()->user['is_guest']) {
+        return $this->addLiveVoteForUser(
+            NFW::i()->user,
+            $workID,
+            intval($vote),
+            $_SERVER['REMOTE_ADDR'] ?? '',
+            $_SERVER['HTTP_USER_AGENT'] ?? ''
+        );
+    }
+
+    public function addLiveVoteForUser(array $user, int $workID, int $vote, string $clientIp, string $userAgent): bool {
+        if (empty($user['email']) || !empty($user['is_guest'])) {
             $this->error('Authorization required', __FILE__, __LINE__);
             return false;
         }
@@ -319,13 +343,22 @@ class vote extends active_record {
             return false;
         }
 
-        $votekey = votekey::findOrCreateVotekey($CEvents->record['id'], NFW::i()->user['email']);
+        $votekey = votekey::findOrCreateVotekey($CEvents->record['id'], $user['email']);
         if ($votekey->error) {
             $this->error('Find or create votekey failed: ' . $votekey->last_msg, __FILE__, __LINE__);
             return false;
         }
 
-        return $this->doVote($CWorks->record['id'], $CEvents->record['id'], $votekey, $vote, $CEvents->votingOptions(), NFW::i()->user['username']);
+        return $this->doVote(
+            $CWorks->record['id'],
+            $CEvents->record['id'],
+            $votekey,
+            intval($vote),
+            $CEvents->votingOptions(),
+            (string) ($user['username'] ?? ''),
+            $clientIp,
+            $userAgent
+        );
     }
 
     function actionAdminAdmin() {
