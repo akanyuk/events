@@ -314,14 +314,14 @@ class vote extends active_record {
         return $this->addLiveVoteForUser(
             NFW::i()->user,
             $workID,
-            intval($vote),
+            $vote,
             $_SERVER['REMOTE_ADDR'] ?? '',
             $_SERVER['HTTP_USER_AGENT'] ?? ''
         );
     }
 
     public function addLiveVoteForUser(array $user, int $workID, int $vote, string $clientIp, string $userAgent): bool {
-        if (empty($user['email']) || !empty($user['is_guest'])) {
+        if (!empty($user['is_guest'])) {
             $this->error('Authorization required', __FILE__, __LINE__);
             return false;
         }
@@ -353,7 +353,7 @@ class vote extends active_record {
             $CWorks->record['id'],
             $CEvents->record['id'],
             $votekey,
-            intval($vote),
+            $vote,
             $CEvents->votingOptions(),
             (string) ($user['username'] ?? ''),
             $clientIp,
