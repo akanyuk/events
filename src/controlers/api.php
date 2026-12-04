@@ -335,11 +335,14 @@ switch ($path) {
 
             $votekey = votekey::findOrCreateVotekey($eventID, (string) ($userRecord['email'] ?? ''));
             if ($votekey->error) {
-                NFWX::i()->jsonError(500, 'Unable to load votes');
+                NFWX::i()->jsonError(503, 'Unable to load votes');
             }
 
             $CVote = new vote();
             $voted = $CVote->getWorksVotes($workIDs, $votekey);
+            if ($CVote->error) {
+                NFWX::i()->jsonError(503, 'Unable to load votes');
+            }
             $voted = is_array($voted) ? array_map('intval', $voted) : array();
             NFWX::i()->jsonSuccess(array('ok' => true, 'voted' => (object) $voted));
         }
