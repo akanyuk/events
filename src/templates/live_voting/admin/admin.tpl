@@ -65,18 +65,20 @@ NFW::i()->breadcrumb_status = ob_get_clean();
             background-color: #66B996;
         }
 
-        .live-voting-work {
+        .live-voting-work-inner {
             position: relative;
+            display: block;
         }
 
         .live-voting-current-toggle {
             position: absolute;
-            top: 24px;
+            top: 8px;
             right: 8px;
             z-index: 2;
             display: none;
             align-items: center;
             justify-content: center;
+            box-sizing: border-box;
             width: 32px;
             height: 32px;
             padding: 0;
@@ -94,12 +96,27 @@ NFW::i()->breadcrumb_status = ob_get_clean();
         }
 
         .live-voting-thumbnail.live-voting-current {
-            border: 2px solid #ffd166;
+            border-color: #ffd166;
+            box-shadow: inset 0 0 0 2px #ffd166;
         }
 
         .live-voting-current-toggle.is-current {
             color: #ffd166;
             background: #000;
+        }
+
+        .live-voting-current-label {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 2;
+            margin: 0;
+            padding: 2px 6px;
+            background: #ffd166;
+            color: #000;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1.4;
         }
     </style>
 
@@ -151,23 +168,26 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
                 <?php foreach ($compo['works'] as $k => $r): ?>
                     <div class="col-lg-2 col-md-3 col-sm-4 col-xs-6 live-voting-work">
-                        <a href="#" title="Start live voting for this work"
-                           data-role="start-live-voting"
-                           data-work-id="<?php echo $r['id'] ?>"
-                           data-position="<?php echo $k + 1 ?>"
-                           class="thumbnail live-voting-thumbnail">
-                            <div class="img-container">
-                                <?php echo $r['screenshot'] ? '<img class="media-object" alt="" src="' . cache_media($r['screenshot'], 0, 128) . '" />' : previewHTML($compo['works_type']) ?>
-                            </div>
-                            <div class="caption">
-                                <p style="font-weight: bold;"><?php echo $k + 1 . '. ' . htmlspecialchars($r['title']) ?></p>
-                                <p>by <?php echo htmlspecialchars($r['author']) ?></p>
-                                <p class="live-voting-current-label" hidden>CURRENT</p>
-                            </div>
-                        </a>
-                        <button type="button" class="live-voting-current-toggle"
-                                data-role="set-current" data-work-id="<?php echo $r['id'] ?>"
-                                aria-label="Make current"><span aria-hidden="true">★</span></button>
+                        <div class="live-voting-work-inner">
+                            <a href="#" title="Start live voting for this work"
+                               data-role="start-live-voting"
+                               data-work-id="<?php echo $r['id'] ?>"
+                               data-position="<?php echo $k + 1 ?>"
+                               class="thumbnail live-voting-thumbnail">
+                                <div class="img-container">
+                                    <?php echo $r['screenshot'] ? '<img class="media-object" alt="" src="' . cache_media($r['screenshot'], 0, 128) . '" />' : previewHTML($compo['works_type']) ?>
+                                </div>
+                                <div class="caption">
+                                    <p style="font-weight: bold;"><?php echo $k + 1 . '. ' . htmlspecialchars($r['title']) ?></p>
+                                    <p>by <?php echo htmlspecialchars($r['author']) ?></p>
+                                </div>
+                            </a>
+                            <button type="button" class="live-voting-current-toggle"
+                                    data-role="set-current" data-work-id="<?php echo $r['id'] ?>"
+                                    title="Current"
+                                    aria-label="Make current"><span aria-hidden="true">★</span></button>
+                            <p class="live-voting-current-label" hidden>CURRENT</p>
+                        </div>
                     </div>
                 <?php endforeach; ?>
 
@@ -320,7 +340,10 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
         function updateByState(state) {
             $('[data-role="start-live-voting"]').removeClass('live-voting-opened');
-            $('[data-role="set-current"]').removeClass('is-current');
+            $('[data-role="set-current"]').removeClass('is-current').attr({
+                'title': 'Make current',
+                'aria-label': 'Make current',
+            });
             $('[data-role="start-live-voting"].live-voting-thumbnail').removeClass('live-voting-current');
             $('.live-voting-current-label').attr('hidden', 'hidden');
 
@@ -343,8 +366,10 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
                 if (currentTile.length) {
                     currentTile.addClass('live-voting-current');
-                    currentTile.find('.live-voting-current-label').removeAttr('hidden');
-                    $('[data-role="set-current"][data-work-id="' + currentWorkID + '"]').addClass('is-current');
+                    currentTile.siblings('.live-voting-current-label').removeAttr('hidden');
+                    $('[data-role="set-current"][data-work-id="' + currentWorkID + '"]')
+                        .addClass('is-current')
+                        .attr({'title': 'Current', 'aria-label': 'Clear current'});
                 }
             }
         }
