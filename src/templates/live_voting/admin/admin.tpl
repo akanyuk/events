@@ -104,20 +104,6 @@ NFW::i()->breadcrumb_status = ob_get_clean();
             color: #ffd166;
             background: #000;
         }
-
-        .live-voting-current-label {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            z-index: 2;
-            margin: 0;
-            padding: 2px 6px;
-            background: #ffd166;
-            color: #000;
-            font-size: 12px;
-            font-weight: bold;
-            line-height: 1.4;
-        }
     </style>
 
     <div class="collapse" id="collapseHelp">
@@ -125,8 +111,8 @@ NFW::i()->breadcrumb_status = ob_get_clean();
             <p><span class="live-voting-opened">&nbsp;&nbsp;&nbsp;&nbsp;</span> Works that participated in the live
                 voting session for the current competition. Multiply allowed.</p>
             <p>A work with open live voting is marked as the current one with the star button on its tile. The
-                current work gets a gold border and the CURRENT caption. Click the filled star to clear the current
-                work; live voting for that work stays open.</p>
+                current work gets a gold border and a filled star with the title "Current". Click the filled star to
+                clear the current work; live voting for that work stays open.</p>
             <p>Pipeline: announce COMING UP, start live voting for works, star the work being presented, then
                 announce COMPO END.</p>
             <p>If you change the competition and start live voting, then all previously started voting in the previous
@@ -186,7 +172,6 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                                     data-role="set-current" data-work-id="<?php echo $r['id'] ?>"
                                     title="Current"
                                     aria-label="Make current"><span aria-hidden="true">★</span></button>
-                            <p class="live-voting-current-label" hidden>CURRENT</p>
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -345,7 +330,6 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                 'aria-label': 'Make current',
             });
             $('[data-role="start-live-voting"].live-voting-thumbnail').removeClass('live-voting-current');
-            $('.live-voting-current-label').attr('hidden', 'hidden');
 
             if (state['works'] !== undefined) {
                 for (const id in state['works']) {
@@ -366,7 +350,6 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
                 if (currentTile.length) {
                     currentTile.addClass('live-voting-current');
-                    currentTile.siblings('.live-voting-current-label').removeAttr('hidden');
                     $('[data-role="set-current"][data-work-id="' + currentWorkID + '"]')
                         .addClass('is-current')
                         .attr({'title': 'Current', 'aria-label': 'Clear current'});
