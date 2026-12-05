@@ -22,6 +22,24 @@ ob_end_flush()
             grid-template-columns: auto auto auto auto auto;
         }
     }
+
+    .live-voting-current {
+        border: 3px solid #d4af37;
+        border-radius: 0.5rem;
+        padding: 1rem;
+    }
+
+    .live-voting-current-badge {
+        display: inline-block;
+        background: #d4af37;
+        color: #000;
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        padding: 0.15rem 0.5rem;
+        border-radius: 0.25rem;
+        margin-bottom: 0.75rem;
+    }
 </style>
 
 <div class="mx-auto w-640">
@@ -96,7 +114,7 @@ ob_end_flush()
         return JSON.stringify({
             "works": works,
             "coming": state['comingAnnounce'] ? 1 : 0,
-            "current": state['currentAnnounce'] ? 1 : 0,
+            "current": state['current'] ? 1 : 0,
             "end": state['endAnnounce'] ? 1 : 0
         });
     }
@@ -142,13 +160,22 @@ ob_end_flush()
         }
 
         state['works'].forEach(work => {
+            const isCurrent = state['current'] !== null && String(state['current']) === String(work["id"]);
+
             let liveVoting = document.createElement('div');
-            liveVoting.className = "live-voting mb-5";
+            liveVoting.className = isCurrent ? "live-voting live-voting-current mb-5" : "live-voting mb-5";
 
             let title = document.createElement('h2');
             title.className = "mb-3";
             title.innerText = work["position"] + ". " + work["title"];
             liveVoting.appendChild(title);
+
+            if (isCurrent) {
+                let badge = document.createElement('span');
+                badge.className = "live-voting-current-badge";
+                badge.textContent = "CURRENT";
+                liveVoting.appendChild(badge);
+            }
 
             if (work['screenshot']) {
                 let screenshot = document.createElement('img');
