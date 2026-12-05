@@ -71,6 +71,27 @@ assert_same('options', [1, 10], $public['works'][0]['options']);
 assert_same('coming', 'Coming Up', $public['coming']['title']);
 assert_same('empty state closed', false, live_voting_stream_public_state([])['open']);
 
+$withCurrent = [
+    'works' => [
+        2 => ['id'=>2,'position'=>2,'title'=>'B','competition_title'=>'Demo','competitionTitle'=>'Demo','voting_options'=>[1,10],'started_at'=>200],
+        1 => ['id'=>1,'position'=>1,'title'=>'A','competition_title'=>'Demo','competitionTitle'=>'Demo','voting_options'=>[1,10],'started_at'=>100],
+    ],
+    'currentWorkID' => 2,
+];
+$public = live_voting_stream_public_state($withCurrent);
+assert_same('current is explicit', 2, $public['current']);
+assert_same('current work helper', 'B', live_voting_stream_current_work($withCurrent['works'], 2)['title']);
+
+$comingOnly = ['works'=>[], 'comingAnnounce'=>['title'=>'Coming Up','description'=>'Demo']];
+assert_same('category from coming', 'Demo', live_voting_stream_public_state($comingOnly)['category']);
+assert_same('current null without works', null, live_voting_stream_public_state($comingOnly)['current']);
+
+$endOnly = ['works'=>[], 'endAnnounce'=>['title'=>'Compo End','description'=>'Demo']];
+assert_same('category from end', 'Demo', live_voting_stream_public_state($endOnly)['category']);
+
+$stale = ['works'=>[1=>['id'=>1,'position'=>1,'title'=>'A','competition_title'=>'Demo','competitionTitle'=>'Demo','voting_options'=>[1]]], 'currentWorkID'=>99];
+assert_same('current not in works is null', null, live_voting_stream_public_state($stale)['current']);
+
 assert_same('ip valid', '203.0.113.9', live_voting_stream_client_ip('203.0.113.9'));
 assert_same('ip invalid', '', live_voting_stream_client_ip('not-an-ip'));
 assert_same('ua truncated', 512, strlen(live_voting_stream_user_agent(str_repeat('a', 600))));

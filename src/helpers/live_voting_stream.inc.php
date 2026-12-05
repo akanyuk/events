@@ -73,6 +73,22 @@ function live_voting_stream_vote_value($value, array $options): ?int {
 }
 
 /**
+ * Returns the work with id $currentWorkID from $works, or null.
+ */
+function live_voting_stream_current_work(array $works, $currentWorkID): ?array {
+    $id = (int) $currentWorkID;
+    if ($id <= 0) {
+        return null;
+    }
+    foreach ($works as $work) {
+        if (is_array($work) && isset($work['id']) && (int) $work['id'] === $id) {
+            return $work;
+        }
+    }
+    return null;
+}
+
+/**
  * Returns the public, read-only part of a live voting state.
  *
  * Works are ordered by position and id and reduced to the fields the stream
@@ -125,9 +141,22 @@ function live_voting_stream_public_state(array $state): array {
     $coming = live_voting_stream_announcement(isset($state['comingAnnounce']) ? $state['comingAnnounce'] : null);
     $end = live_voting_stream_announcement(isset($state['endAnnounce']) ? $state['endAnnounce'] : null);
 
+    $category = $works ? $works[0]['competitionTitle'] : null;
+    if (!$works) {
+        foreach (array($coming, $end) as $announcement) {
+            if ($announcement !== null && $announcement['description'] !== '') {
+                $category = $announcement['description'];
+                break;
+            }
+        }
+    }
+
+    $currentWork = live_voting_stream_current_work($source, isset($state['currentWorkID']) ? $state['currentWorkID'] : 0);
+
     return array(
         'open' => !empty($works) || $coming !== null || $end !== null,
-        'category' => $works ? $works[0]['competitionTitle'] : null,
+        'current' => $currentWork ? (int) $currentWork['id'] : null,
+        'category' => $category,
         'coming' => $coming,
         'end' => $end,
         'works' => $works,
