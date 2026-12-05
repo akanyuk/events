@@ -114,7 +114,7 @@ ob_end_flush()
         return JSON.stringify({
             "works": works,
             "coming": state['comingAnnounce'] ? 1 : 0,
-            "current": state['current'] ? 1 : 0,
+            "current": state['current'] || 0,
             "end": state['endAnnounce'] ? 1 : 0
         });
     }

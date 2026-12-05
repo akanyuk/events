@@ -53,6 +53,8 @@ function liveVoting(int $eventID, $state) {
     }
 
     if (empty($state['works'])) {
+        $state['current'] = null;
+        $state['currentAnnounce'] = null;
         return $state;
     }
 
