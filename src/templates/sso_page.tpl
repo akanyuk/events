@@ -3,11 +3,12 @@
  * @var string $returnUrl
  * @var bool $isBlocked
  */
+$langUsers = NFW::i()->getLang('users');
 $sceneIdUrl = NFW::i()->base_path . 'sso?action=sceneid&return_to=' . urlencode($returnUrl);
 ?>
 <div class="row justify-content-center">
     <div class="col-12 col-md-6 col-lg-5">
-        <h1 class="h3 mb-3">Log in to join the stream chat</h1>
+        <h1 class="h3 mb-3"><?php echo NFW::i()->lang['Authorization'] ?></h1>
 
         <?php if ($isBlocked): ?>
             <div class="alert alert-warning" role="alert">This account cannot use chat</div>
@@ -32,7 +33,17 @@ $sceneIdUrl = NFW::i()->base_path . 'sso?action=sceneid&return_to=' . urlencode(
             </form>
 
             <div class="mb-3">
-                <a id="sso-sceneid" href="<?php echo htmlspecialchars($sceneIdUrl) ?>">Sign in with SceneID</a>
+                <a href="<?php echo NFW::i()->base_path ?>users/restore_password"><?php echo $langUsers['Restore password'] ?></a>
+            </div>
+
+            <div class="mb-3">
+                <a href="<?php echo NFW::i()->base_path ?>users/register"><?php echo $langUsers['Registration'] ?></a>
+            </div>
+
+            <div class="mb-5">
+                <a id="sso-sceneid" href="<?php echo htmlspecialchars($sceneIdUrl) ?>"><img
+                            src="<?php echo NFW::i()->assets("main/SceneID_Icon_200x32.png") ?>"
+                            alt="Sign in with SceneID"/></a>
             </div>
         <?php endif; ?>
     </div>

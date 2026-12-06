@@ -32,7 +32,7 @@ $content = NFW::i()->fetch(SRC_ROOT . '/templates/sso_page.tpl', array(
 
 NFW::i()->assign('page', array(
     'path' => 'sso',
-    'title' => 'Log in to chat',
+    'title' => NFW::i()->lang['Authorization'],
     'content' => $content,
 ));
 NFW::i()->display('main.tpl');
