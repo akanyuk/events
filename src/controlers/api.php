@@ -5,13 +5,14 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 // The SSO endpoint has its own allowlist and must never echo back a foreign
 // Origin. The stream-to-events endpoint is server-to-server only, so it must
 // not answer CORS preflights or reflect an Origin either.
-if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && isset($_SERVER['HTTP_ORIGIN'])) {
+if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && $path !== '/api/stream/admin-access' && isset($_SERVER['HTTP_ORIGIN'])) {
     header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
     header('Access-Control-Allow-Credentials: true');
 }
 
 require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
+require_once SRC_ROOT . '/helpers/stream_admin_access.inc.php';
 
 if (strpos($path, 'api/v2') !== false) {
     require(SRC_ROOT . "/helpers/api_v2.inc.php");
@@ -375,6 +376,89 @@ switch ($path) {
         }
 
         NFWX::i()->jsonSuccess(array('ok' => true, 'voted' => (object) array($workID => $voteValue)));
+        break;
+    case '/api/stream/admin-access':
+        // Signed server-to-server endpoint used by the stream admin to decide
+        // whether a user manages this event. Like live voting it accepts no
+        // browser requests and its response is never cached.
+        header('Cache-Control: no-store');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            NFWX::i()->jsonError(405, 'Method not allowed');
+        }
+
+        if (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== '') {
+            NFWX::i()->jsonError(403, 'Origin not allowed');
+        }
+
+        $secret = isset(NFW::i()->cfg['sso']['chat_secret']) && is_string(NFW::i()->cfg['sso']['chat_secret'])
+            ? NFW::i()->cfg['sso']['chat_secret']
+            : '';
+        if ($secret === '') {
+            NFWX::i()->jsonError(503, 'SSO is not configured');
+        }
+
+        $signature = isset($_SERVER['HTTP_X_STREAM_SIGNATURE']) && is_string($_SERVER['HTTP_X_STREAM_SIGNATURE'])
+            ? trim($_SERVER['HTTP_X_STREAM_SIGNATURE'])
+            : '';
+        if ($signature === '') {
+            NFWX::i()->jsonError(403, 'Signature required');
+        }
+
+        $body = file_get_contents('php://input', false, null, 0, 8192);
+        if (!is_string($body) || $body === '') {
+            NFWX::i()->jsonError(400, 'Invalid request body');
+        }
+
+        $decoded = json_decode($body);
+        if (!$decoded instanceof stdClass) {
+            NFWX::i()->jsonError(400, 'Invalid request body');
+        }
+        $payload = (array) $decoded;
+
+        if (!stream_admin_access_verify($body, $signature, $secret, time())) {
+            NFWX::i()->jsonError(403, 'Invalid signature');
+        }
+
+        $action = isset($payload['action']) && is_string($payload['action']) ? $payload['action'] : '';
+        if ($action !== 'access') {
+            NFWX::i()->jsonError(400, 'Unknown action');
+        }
+
+        $alias = isset($payload['alias']) && is_string($payload['alias']) ? $payload['alias'] : '';
+        if (preg_match('/\A[a-z0-9_-]{1,32}\z/', $alias) !== 1) {
+            NFWX::i()->jsonError(400, 'Invalid alias');
+        }
+
+        $CEvents = new events();
+        if (!$CEvents->loadByAlias($alias) || empty($CEvents->record['id'])) {
+            NFWX::i()->jsonError(404, 'Event not found');
+        }
+        $eventID = (int) $CEvents->record['id'];
+
+        $uid = isset($payload['uid']) && is_int($payload['uid']) ? $payload['uid'] : 0;
+        if ($uid <= 0) {
+            NFWX::i()->jsonError(401, 'Authorization required');
+        }
+
+        $CUser = new users($uid);
+        $userRecord = isset($CUser->record) && is_array($CUser->record) ? $CUser->record : array();
+        $unverifiedGroupId = isset(NFW::i()->cfg['users_group_id_unverified']) && is_numeric(NFW::i()->cfg['users_group_id_unverified'])
+            ? (int) NFW::i()->cfg['users_group_id_unverified']
+            : 0;
+        if (empty($userRecord['id']) || !chat_sso_user_allowed($userRecord, $unverifiedGroupId)) {
+            NFWX::i()->jsonError(401, 'Authorization required');
+        }
+
+        $CPermissions = new permissions();
+        $permissions = $CPermissions->getPermissions($userRecord);
+        $operator = stream_admin_access_allows(
+            is_array($permissions) ? $permissions : array(),
+            events::getManagers($eventID),
+            $uid
+        );
+
+        NFWX::i()->jsonSuccess(array('ok' => true, 'operator' => $operator));
         break;
     default:
         apiError(400, NFW::i()->lang['Errors']['Bad_request']);
