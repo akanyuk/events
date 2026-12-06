@@ -199,6 +199,8 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `migration/{latest,archive}.sql` | Ручные миграции (runner'а нет) |
 | `docker-compose.yml`, `docker/php/Dockerfile`, `docker/nginx/config/nginx.conf` | Окружение |
 | `tests/live_voting_stream_test.php` | TAP-тест подписи, TTL и публичной проекции live-voting (`current`, категория) |
+| `tests/stream_admin_access_test.php` | TAP-тест подписи, TTL и правила «менеджер события или events/manage» |
+| `tests/stream_admin_access_api_test.sh` | Smoke `POST /api/stream/admin-access`: отказы, устаревший `ts`, плюс позитивный кейс через `EVENTS_API_TEST_ALIAS`/`UID` (skip без приложения/БД) |
 | `tests/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
 | `tests/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
 | `tests/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |

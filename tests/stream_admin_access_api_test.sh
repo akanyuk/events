@@ -80,6 +80,7 @@ sign() {
 }
 
 NOW="$(date +%s)"
+CHECK_ALIAS="${EVENTS_API_TEST_ALIAS:-the_event}"
 BODY='{"action":"access","alias":"the_event","uid":42,"ts":'"$NOW"'}'
 SIG="$(sign "$BODY")"
 
@@ -109,15 +110,55 @@ STATUS="$(status -X POST "$BASE/api/stream/admin-access" -H "X-Stream-Signature:
 [ "$STATUS" = "404" ] || fail "an unknown alias is rejected (got $STATUS)"
 ok "an unknown alias is rejected"
 
-ZERO='{"action":"access","alias":"the_event","uid":0,"ts":'"$NOW"'}'
+OLD='{"action":"access","alias":"the_event","uid":42,"ts":'"$((NOW - 301))"'}'
+STATUS="$(status -X POST "$BASE/api/stream/admin-access" -H "X-Stream-Signature: $(sign "$OLD")" --data "$OLD")"
+[ "$STATUS" = "403" ] || fail "a stale timestamp is rejected (got $STATUS)"
+ok "a stale timestamp is rejected"
+
+ZERO='{"action":"access","alias":"'"$CHECK_ALIAS"'","uid":0,"ts":'"$NOW"'}'
 STATUS="$(status -X POST "$BASE/api/stream/admin-access" -H "Content-Type: application/json" -H "X-Stream-Signature: $(sign "$ZERO")" --data "$ZERO")"
 if [ "$STATUS" = "404" ]; then
-    skip "event 'the_event' is not present in the database"
+    echo "skip - event 'the_event' is not present in the database"
+else
+    [ "$STATUS" = "401" ] || fail "a zero uid is rejected (got $STATUS)"
+    ok "a zero uid is rejected"
 fi
-[ "$STATUS" = "401" ] || fail "a zero uid is rejected (got $STATUS)"
-ok "a zero uid is rejected"
 
-NOUID='{"action":"access","alias":"the_event","ts":'"$NOW"'}'
+NOUID='{"action":"access","alias":"'"$CHECK_ALIAS"'","ts":'"$NOW"'}'
 STATUS="$(status -X POST "$BASE/api/stream/admin-access" -H "X-Stream-Signature: $(sign "$NOUID")" --data "$NOUID")"
-[ "$STATUS" = "401" ] || fail "a missing uid is rejected (got $STATUS)"
-ok "a missing uid is rejected"
+if [ "$STATUS" = "404" ]; then
+    echo "skip - the check alias is not present in the database"
+else
+    [ "$STATUS" = "401" ] || fail "a missing uid is rejected (got $STATUS)"
+    ok "a missing uid is rejected"
+fi
+
+# Optional positive case: a real alias and a uid that manages it (or holds the
+# global events/manage permission). Set EVENTS_API_TEST_ALIAS and
+# EVENTS_API_TEST_UID against a seeded stand to cover the access decision.
+POS_ALIAS="${EVENTS_API_TEST_ALIAS:-}"
+POS_UID="${EVENTS_API_TEST_UID:-}"
+if [ -n "$POS_ALIAS" ] && [ -n "$POS_UID" ]; then
+    POS='{"action":"access","alias":"'"$POS_ALIAS"'","uid":'"$POS_UID"',"ts":'"$NOW"'}'
+    RESPONSE="$(curl -s -w '\n%{http_code}' -X POST "$BASE/api/stream/admin-access" \
+        -H "X-Stream-Signature: $(sign "$POS")" --data "$POS")"
+    STATUS="${RESPONSE##*$'\n'}"
+    BODY_RESPONSE="${RESPONSE%$'\n'*}"
+    [ "$STATUS" = "200" ] || fail "a valid access request is accepted (got $STATUS)"
+    case "$BODY_RESPONSE" in
+        *'"operator":true'*) ok "a manager is reported as an operator" ;;
+        *) fail "a manager is reported as an operator (got $BODY_RESPONSE)" ;;
+    esac
+    POS_VIEWER="${EVENTS_API_TEST_VIEWER_UID:-}"
+    if [ -n "$POS_VIEWER" ]; then
+        VIEWER='{"action":"access","alias":"'"$POS_ALIAS"'","uid":'"$POS_VIEWER"',"ts":'"$NOW"'}'
+        BODY_RESPONSE="$(curl -s -X POST "$BASE/api/stream/admin-access" \
+            -H "X-Stream-Signature: $(sign "$VIEWER")" --data "$VIEWER")"
+        case "$BODY_RESPONSE" in
+            *'"operator":false'*) ok "a non-manager is not an operator" ;;
+            *) fail "a non-manager is not an operator (got $BODY_RESPONSE)" ;;
+        esac
+    fi
+else
+    echo "skip - set EVENTS_API_TEST_ALIAS and EVENTS_API_TEST_UID for the positive case"
+fi
