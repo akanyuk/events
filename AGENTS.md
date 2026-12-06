@@ -70,6 +70,8 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 ## Live voting stream API
 
+`POST /api/stream/admin-access` — подписанный server-to-server endpoint для админки stream: тело `{action:"access", alias, uid, ts}` (≤8192 байт), подпись `X-Stream-Signature` = HMAC-SHA256 от `"stream-admin-access\n" . <raw body>` с `sso.chat_secret`, окно `ts` ±300 с. Ответ `{ok:true, operator:bool}`; `operator` = uid проходит `chat_sso_user_allowed` и либо состоит в `events_managers` события, либо имеет глобальное право `events/manage`. Любой непустой `Origin` — `403`, не-POST — `405`, пустой секрет — `503`, неизвестный alias — `404`, отсутствующий uid — `401`. Помощник — `src/helpers/stream_admin_access.inc.php`, тесты — `tests/stream_admin_access_test.php` и `tests/stream_admin_access_api_test.sh` (skip без приложения/БД).
+
 `POST /api/stream/live-voting` — подписанный server-to-server endpoint для stream-фронтенда. Браузерные запросы к нему не принимаются: любой непустой `Origin` получает `403`, а метод кроме `POST` — `405`; ответы идут с `Cache-Control: no-store`. Тело — JSON не больше 8192 байт, обязательно с `action`, `alias` и целочисленным `ts`.
 
 - Подпись: `X-Stream-Signature` = HMAC-SHA256 от `"stream-live-voting\n" . <raw body>` с ключом `sso.chat_secret`. Проверка — `live_voting_stream_verify()`: `hash_equals`, нижний регистр hex и `abs(now - ts) <= 300` (TTL включительно). Пустой `chat_secret` даёт `503` до проверки подписи; отсутствующая или неверная подпись — `403`.
@@ -186,7 +188,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `vendor/akanyuk/nfw/modules/base_module.php` | `action()`, `formatURL()`, `renderAction()`, `validate()` |
 | `vendor/akanyuk/nfw/modules/active_record.php` | CRUD, метаданные `$attributes` |
 | `src/controlers/admin.php` | Диспетчеризация `/admin/<module>?action=` |
-| `src/controlers/api.php` | JSON/XML API: SSO, `POST /api/stream/live-voting`, публичные выборки |
+| `src/controlers/api.php` | JSON/XML API: SSO, `POST /api/stream/live-voting`, `POST /api/stream/admin-access`, публичные выборки |
 | `src/helpers/live_voting_stream.inc.php` | Подпись/проверка запросов stream, публичная проекция состояния, санитизация IP/UA |
 | `src/modules/live_voting.php` | Состояние LIVE-голосования в APCu, `PublicState()`, `IsAllowed()` |
 | `src/modules/works.php`, `competitions.php`, `events.php`, `vote.php` | Ключевая доменная логика |
