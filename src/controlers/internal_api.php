@@ -53,15 +53,21 @@ function liveVoting(int $eventID, $state) {
     }
 
     if (empty($state['works'])) {
+        $state['current'] = null;
+        $state['currentAnnounce'] = null;
         return $state;
     }
 
     // Sorting by position
     usort($state['works'], function ($a, $b) {
-        return $a['position'] > $b['position'];
+        return $a['position'] <=> $b['position'];
     });
 
-    $state['currentAnnounce'] = 'NOW: ' . $state['works'][0]['competition_title'];
+    $current = live_voting_stream_current_work($state['works'], $state['currentWorkID'] ?? 0);
+    $state['current'] = $current ? (int) $current['id'] : null;
+    $state['currentAnnounce'] = $current
+        ? 'NOW: ' . $current['position'] . '. ' . $current['title']
+        : null;
 
     // Fetching already voted
     $votekey = votekey::findOrCreateVotekey($eventID, NFW::i()->user['email']);

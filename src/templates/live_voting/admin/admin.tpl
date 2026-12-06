@@ -64,12 +64,57 @@ NFW::i()->breadcrumb_status = ob_get_clean();
         .live-voting-opened {
             background-color: #66B996;
         }
+
+        .live-voting-work-inner {
+            position: relative;
+            display: block;
+        }
+
+        .live-voting-current-toggle {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 2;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 1px solid #999;
+            border-radius: 50%;
+            background: #fff;
+            color: #555;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .live-voting-opened + .live-voting-current-toggle {
+            display: inline-flex;
+        }
+
+        .live-voting-thumbnail.live-voting-current {
+            border-color: #ffd166;
+            box-shadow: inset 0 0 0 2px #ffd166;
+        }
+
+        .live-voting-current-toggle.is-current {
+            color: #ffd166;
+            background: #000;
+        }
     </style>
 
     <div class="collapse" id="collapseHelp">
         <div class="well">
             <p><span class="live-voting-opened">&nbsp;&nbsp;&nbsp;&nbsp;</span> Works that participated in the live
                 voting session for the current competition. Multiply allowed.</p>
+            <p>A work with open live voting is marked as the current one with the star button on its tile. The
+                current work gets a gold border and a filled star with the title "Current". Click the filled star to
+                clear the current work; live voting for that work stays open.</p>
+            <p>Pipeline: announce COMING UP, start live voting for works, star the work being presented, then
+                announce COMPO END.</p>
             <p>If you change the competition and start live voting, then all previously started voting in the previous
                 competition stops.</p>
             <p>The "Stop live voting" button stops all running live voting.</p>
@@ -108,20 +153,26 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                 </div>
 
                 <?php foreach ($compo['works'] as $k => $r): ?>
-                    <div class="col-lg-2 col-md-3 col-sm-4 col-xs-6">
-                        <a href="#" title="Start live voting for this work"
-                           data-role="start-live-voting"
-                           data-work-id="<?php echo $r['id'] ?>"
-                           data-position="<?php echo $k + 1 ?>"
-                           class="thumbnail live-voting-thumbnail">
-                            <div class="img-container">
-                                <?php echo $r['screenshot'] ? '<img class="media-object" alt="" src="' . cache_media($r['screenshot'], 0, 128) . '" />' : previewHTML($compo['works_type']) ?>
-                            </div>
-                            <div class="caption">
-                                <p style="font-weight: bold;"><?php echo $k + 1 . '. ' . htmlspecialchars($r['title']) ?></p>
-                                <p>by <?php echo htmlspecialchars($r['author']) ?></p>
-                            </div>
-                        </a>
+                    <div class="col-lg-2 col-md-3 col-sm-4 col-xs-6 live-voting-work">
+                        <div class="live-voting-work-inner">
+                            <a href="#" title="Start live voting for this work"
+                               data-role="start-live-voting"
+                               data-work-id="<?php echo $r['id'] ?>"
+                               data-position="<?php echo $k + 1 ?>"
+                               class="thumbnail live-voting-thumbnail">
+                                <div class="img-container">
+                                    <?php echo $r['screenshot'] ? '<img class="media-object" alt="" src="' . cache_media($r['screenshot'], 0, 128) . '" />' : previewHTML($compo['works_type']) ?>
+                                </div>
+                                <div class="caption">
+                                    <p style="font-weight: bold;"><?php echo $k + 1 . '. ' . htmlspecialchars($r['title']) ?></p>
+                                    <p>by <?php echo htmlspecialchars($r['author']) ?></p>
+                                </div>
+                            </a>
+                            <button type="button" class="live-voting-current-toggle"
+                                    data-role="set-current" data-work-id="<?php echo $r['id'] ?>"
+                                    title="Current"
+                                    aria-label="Make current"><span aria-hidden="true">★</span></button>
+                        </div>
                     </div>
                 <?php endforeach; ?>
 
@@ -155,6 +206,16 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                 liveVotingContainer.find('div[data-role="competition-container"]').hide();
                 liveVotingContainer.find('div[data-role="competition-container"][id="' + id + '"]').show();
             }).trigger('change');
+
+            $('[data-role="set-current"]').click(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if ($(this).hasClass('is-current')) {
+                    sendState({'clearCurrent': true});
+                } else {
+                    sendState({'setCurrent': $(this).data('work-id')});
+                }
+            });
 
             $('[data-role="start-live-voting"]').click(function (e) {
                 e.preventDefault();
@@ -264,6 +325,11 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
         function updateByState(state) {
             $('[data-role="start-live-voting"]').removeClass('live-voting-opened');
+            $('[data-role="set-current"]').removeClass('is-current').attr({
+                'title': 'Make current',
+                'aria-label': 'Make current',
+            });
+            $('[data-role="start-live-voting"].live-voting-thumbnail').removeClass('live-voting-current');
 
             if (state['works'] !== undefined) {
                 for (const id in state['works']) {
@@ -276,6 +342,18 @@ NFW::i()->breadcrumb_status = ob_get_clean();
             }
             if (state['endAnnounce'] !== undefined) {
                 $('[data-role="start-live-voting"][data-action="end-announce"]').addClass('live-voting-opened');
+            }
+
+            if (state['currentWorkID'] !== undefined && state['currentWorkID'] !== null) {
+                const currentWorkID = state['currentWorkID'];
+                const currentTile = $('[data-role="start-live-voting"][data-work-id="' + currentWorkID + '"]');
+
+                if (currentTile.length) {
+                    currentTile.addClass('live-voting-current');
+                    $('[data-role="set-current"][data-work-id="' + currentWorkID + '"]')
+                        .addClass('is-current')
+                        .attr({'title': 'Current', 'aria-label': 'Clear current'});
+                }
             }
         }
     </script>

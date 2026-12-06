@@ -1,5 +1,7 @@
 <?php
 
+require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
+
 const storageKeyPrefix = "live-voting-storage-key";
 const memoryStorageTtlSec = 3600;
 
@@ -28,6 +30,13 @@ class live_voting extends active_record {
         }
 
         return $result;
+    }
+
+    /**
+     * Returns the public part of the stored state.
+     */
+    public static function PublicState(int $eventID, array $state): array {
+        return live_voting_stream_public_state($state);
     }
 
     function actionAdminAdmin() {
@@ -115,6 +124,7 @@ class live_voting extends active_record {
             ];
             unset($state['endAnnounce']);
             $state['works'] = [];
+            unset($state['currentWorkID']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
             NFWX::i()->jsonSuccess($state);
         }
@@ -131,6 +141,7 @@ class live_voting extends active_record {
                 'description' => $_POST['endAnnounce']['description'],
             ];
             unset($state['comingAnnounce']);
+            unset($state['currentWorkID']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
             NFWX::i()->jsonSuccess($state);
         }
@@ -143,6 +154,22 @@ class live_voting extends active_record {
 
         $state['works'] = isset($state['works']) && is_array($state['works']) ? $state['works'] : [];
 
+        if (isset($_POST['clearCurrent']) && $_POST['clearCurrent']) {
+            unset($state['currentWorkID']);
+            apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            NFWX::i()->jsonSuccess($state);
+        }
+
+        if (isset($_POST['setCurrent'])) {
+            $currentID = intval($_POST['setCurrent']);
+            if ($currentID <= 0 || !isset($state['works'][$currentID])) {
+                NFWX::i()->jsonError(400, 'Current work must have open voting');
+            }
+            $state['currentWorkID'] = $currentID;
+            apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            NFWX::i()->jsonSuccess($state);
+        }
+
         if (isset($_POST['start'])) {
             $CWorks = new works($_POST['start']);
             if ($CWorks->record['id']) {
@@ -151,6 +178,7 @@ class live_voting extends active_record {
                     'id' => $CWorks->record['id'],
                     'position' => intval($_POST['position']),
                     'title' => $CWorks->record['title'],
+                    'started_at' => time(),
                     'competition_title' => $CWorks->record['competition_title'],
                     'screenshot' => $CWorks->record['screenshot'] ? cache_media($CWorks->record['screenshot'], 640, 0) : '',
                     'voting_options' => $CEvents->votingOptions(),
@@ -165,11 +193,17 @@ class live_voting extends active_record {
                 // Stopping announces on voting start
                 unset($state['comingAnnounce']);
                 unset($state['endAnnounce']);
+
+                $state['currentWorkID'] = (int) $CWorks->record['id'];
             }
         }
 
         if (isset($_POST['stop'])) {
-            unset($state['works'][intval($_POST['stop'])]);
+            $stopID = intval($_POST['stop']);
+            unset($state['works'][$stopID]);
+            if ((int) ($state['currentWorkID'] ?? 0) === $stopID) {
+                unset($state['currentWorkID']);
+            }
         }
 
         apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
