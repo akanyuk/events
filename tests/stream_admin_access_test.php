@@ -43,14 +43,16 @@ assert_same('verify malformed body', false, stream_admin_access_verify('not-json
 assert_same('verify missing ts', false, stream_admin_access_verify('{"action":"access"}',
     stream_admin_access_sign('{"action":"access"}', 'test-secret'), 'test-secret', 1760000000));
 
-assert_same('allows a managed event', true, stream_admin_access_allows(array(), array(5, 7), 7));
+assert_same('allows a listed manager', true, stream_admin_access_allows(array(), array(5, 7), 7));
 assert_same('allows the global events/manage permission', true,
     stream_admin_access_allows(array(array('module' => 'events', 'action' => 'manage')), array(), 9));
-assert_same('denies another event without the global permission', false,
+assert_same('denies a user who is not a manager', false,
     stream_admin_access_allows(array(array('module' => 'works', 'action' => 'manage')), array(5), 9));
+assert_same('does not confuse an event id with a manager id', false,
+    stream_admin_access_allows(array(), array(2, 10, 42, 99), 73));
 assert_same('denies an unknown permission row', false,
     stream_admin_access_allows(array(array('module' => 'events', 'action' => 'admin')), array(), 9));
-assert_same('denies an empty event id', false, stream_admin_access_allows(array(), array(0), 0));
+assert_same('denies an empty uid', false, stream_admin_access_allows(array(), array(0), 0));
 
 echo "\n" . ($failures === 0 ? "all $assertions assertions passed\n" : "$failures of $assertions assertions failed\n");
 exit($failures === 0 ? 0 : 1);
