@@ -62,6 +62,7 @@ $lang_main = array(
     'works empty' => 'You have not uploaded any prods yet',
     'works send' => 'Send prod',
     'works author note' => 'Comment for visitors',
+    'works author note html hint' => 'HTML tags are not supported',
     'works description' => 'Comment for organizers',
     'works description refs' => 'Display additional materials during voting (phases, references, etc)',
     'works description refs options' => array('Yes', 'No', 'Another (in comment)'),

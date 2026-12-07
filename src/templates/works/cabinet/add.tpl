@@ -104,6 +104,7 @@ NFWX::i()->mainContainerAdditionalClasses = 'd-grid mx-auto col-sm-10 col-md-8';
             <label for="author_note"><?php echo $langMain['works author note'] ?> (max. 512 symbols)</label>
             <textarea data-role="addWorkInput" id="author_note" class="form-control"></textarea>
             <div data-role="addWorkFeedback" id="author_note" class="invalid-feedback"></div>
+            <div class="form-text"><?php echo $langMain['works author note html hint'] ?></div>
         </div>
 
         <div class="mb-3">

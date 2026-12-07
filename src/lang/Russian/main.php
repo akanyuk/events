@@ -62,6 +62,7 @@ $lang_main = array(
     'works empty' => 'У Вас не загружено ни одной работы',
     'works send' => 'Отправить работу',
     'works author note' => 'Комментарий для зрителей',
+    'works author note html hint' => 'HTML-теги не поддерживаются',
     'works description' => 'Комментарий для организаторов',
     'works description refs' => 'Отображать при голосовании дополнительные материалы (фазы, референсы и т.п.)',
     'works description refs options' => array('Да', 'Нет', 'Другое (в комментарии)'),

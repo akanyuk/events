@@ -87,7 +87,7 @@ function display_work_media(array $work = array(), array $options = array()) {
              data-bs-title="' . $langMain['works attributes']['author_note'] . '">
             <use xlink:href="#icon-circle-fill"/>
         </svg>
-        <div>' . nl2br($work['author_note']) . '</div>
+        <div>' . nl2br(htmlspecialchars($work['author_note'])) . '</div>
     </div>';
     }
 
