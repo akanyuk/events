@@ -106,7 +106,12 @@ $(document).ready(function(){
 	<tbody>
 		<?php foreach ($records as $e) { ?>
 		<tr>
-			<td><?php echo '<a '.($e['is_hidden'] ? ' class="text-muted" title="Hidden event"' : '').' href="'.$Module->formatURL('update').'&record_id='.$e['id'].'">'.htmlspecialchars($e['title']).'</a>' ?></td>
+			<td>
+				<?php echo '<a ' . ($e['is_hidden'] ? ' class="text-muted" title="Hidden event"' : '') . ' href="' . $Module->formatURL('update') . '&record_id=' . $e['id'] . '">' . htmlspecialchars($e['title']) . '</a>' ?>
+				<?php if ($e['is_release_disabled']) { ?>
+					<span class="fas fa-lock text-muted" style="font-size: .85em; opacity: .6;" title="Disable the creation of release archives"></span>
+				<?php } ?>
+			</td>
 			<td><?php echo $e['alias']?></td>
 			<td><?php echo $e['date_from']?></td>
 			<td><?php echo $e['date_to']?></td>
