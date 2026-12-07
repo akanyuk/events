@@ -1,6 +1,9 @@
 <?php
 $pathParts = explode('/', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 
+require_once SRC_ROOT . '/helpers/works_display.inc.php';
+require_once SRC_ROOT . '/helpers/event_display.inc.php';
+
 NFW::i()->registerFunction('tmb');
 
 $CPages = new pages();
@@ -148,7 +151,7 @@ if (!$CCompetitions->record['voting_status']['available'] && !$CCompetitions->re
     NFW::i()->stop(404);
 }
 
-if ($CCompetitions->record['voting_status']['available'] && !$CWorks->record['status_info']['voting']) {
+if ($CCompetitions->record['voting_status']['available'] && !$CWorks->record['status_info']['voting'] && !works_is_out_of_compo($CWorks->record)) {
     NFW::i()->stop(404);
 }
 
@@ -217,15 +220,17 @@ function renderWorksBlock(array $event, array $compo, $workID = 0): array {
             'ORDER BY' => 'sorting_place, w.average_vote DESC, w.total_scores DESC, w.position',
             'skip_pagination' => true,
         ));
+        $releaseWorks = works_release_display_items(is_array($releaseWorks) ? $releaseWorks : []);
         foreach ($releaseWorks as $work) {
             $worksBlock .= display_work_media($work, [
                 'rel' => 'release',
                 'single' => (bool)$workID,
                 'voting_system' => $event['voting_system'],
+                'out_of_compo' => works_is_out_of_compo($work),
             ]);
         }
         return [$worksBlock, ""];
-    } elseif ($compo['voting_status']['available'] && $compo['voting_works']) {
+    } elseif ($compo['voting_status']['available'] && ($compo['voting_works'] || $workID)) {
         $langMain = NFW::i()->getLang('main');
         $votingOptions = $langMain['voting votes'];
         if (!empty($event['options'])) {
@@ -240,27 +245,47 @@ function renderWorksBlock(array $event, array $compo, $workID = 0): array {
             'competition_id' => $compo['id'],
             'work_id' => $workID ? [$workID] : null,
         ];
-        $works = $CWorks->getRecords(array(
+        $votingWorks = $CWorks->getRecords(array(
             'load_attachments' => true,
             'load_attachments_icons' => false,
             'filter' => $filter,
             'ORDER BY' => 'w.position',
             'skip_pagination' => true,
         ));
-        $curPos = 1;
-        foreach ($works as $work) {
-            $work['position'] = $curPos++;
+
+        $outOfCompoWorks = $CWorks->getRecords(array(
+            'load_attachments' => true,
+            'load_attachments_icons' => false,
+            'filter' => [
+                'statuses' => [WORKS_STATUS_OUT_OF_COMPO],
+                'competition_id' => $compo['id'],
+                'work_id' => $workID ? [$workID] : null,
+            ],
+            'ORDER BY' => 'w.position',
+            'skip_pagination' => true,
+        ));
+
+        $votingWorks = is_array($votingWorks) ? $votingWorks : [];
+        $outOfCompoWorks = is_array($outOfCompoWorks) ? $outOfCompoWorks : [];
+
+        foreach (works_voting_display_items($votingWorks, $outOfCompoWorks) as $item) {
+            $work = $item['work'];
+            if ($item['display_position'] !== null) {
+                $work['position'] = $item['display_position'];
+            }
+
             $worksBlock .= display_work_media($work, [
                 'rel' => 'voting',
                 'single' => (bool)$workID,
-                'vote_options' => $votingOptions,
+                'vote_options' => $item['out_of_compo'] ? [] : $votingOptions,
                 'voting_system' => $event['voting_system'],
+                'out_of_compo' => $item['out_of_compo'],
             ]);
         }
 
         $votingBlock = NFW::i()->fetch(NFW::i()->findTemplatePath('competitions/main/_voting.tpl'), [
             'eventID' => $event['id'],
-            'works' => $works,
+            'works' => $votingWorks,
         ]);
 
         return [$worksBlock, $votingBlock];

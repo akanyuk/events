@@ -111,6 +111,7 @@ $lang_main = array(
         5 => 'The prod wait to preselect',
         6 => 'The compo has been cancelled',
     ),
+    'work out of compo' => 'Out of compo',
 
     'works details' => 'Prods',
     'works place' => 'Place',

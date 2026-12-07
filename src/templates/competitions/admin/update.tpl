@@ -24,6 +24,11 @@ foreach ($CCompetitionsGroups->getRecords($Module->record['event_id']) as $group
     $competitionsGroupsAttributes['options'][] = ['id' => $group['id'], 'title' => $group['title']];
 }
 
+$CEventCompetitions = new competitions();
+$isOnlyEventCompetition = count($CEventCompetitions->getRecords([
+        'filter' => ['event_id' => $Module->record['event_id']],
+    ])) === 1;
+
 // Breadcrumbs hint
 NFW::i()->breadcrumb_status = '<div>Posted: ' . date('d.m.Y H:i', $Module->record['posted']) . ' (' . $Module->record['posted_username'] . ')</div>';
 if ($Module->record['edited']) {
@@ -61,9 +66,23 @@ if ($Module->record['edited']) {
             <fieldset>
                 <legend>Edit competition</legend>
                 <?php echo active_field(array('name' => 'title', 'value' => $Module->record['title'], 'attributes' => $Module->attributes['title'], 'labelCols' => '2', 'inputCols' => '10')) ?>
+                <?php if ($isOnlyEventCompetition): ?>
+                    <div class="row">
+                        <div class="col-md-offset-2 col-md-10">
+                            <div class="alert alert-warning">Название конкурса не будет отображаться на странице события, так как у события только один конкурс.</div>
+                        </div>
+                    </div>
+                <?php endif; ?>
                 <?php echo active_field(array('name' => 'alias', 'value' => $Module->record['alias'], 'attributes' => $Module->attributes['alias'], 'labelCols' => '2', 'inputCols' => '5')) ?>
                 <?php echo active_field(array('name' => 'works_type', 'value' => $Module->record['works_type'], 'attributes' => $Module->attributes['works_type'], 'labelCols' => '2', 'inputCols' => '5')) ?>
                 <?php echo active_field(array('name' => 'announcement', 'value' => $Module->record['announcement'], 'attributes' => $Module->attributes['announcement'], 'height' => "100px;", 'labelCols' => '2', 'inputCols' => '10')) ?>
+                <?php if ($isOnlyEventCompetition): ?>
+                    <div class="row">
+                        <div class="col-md-offset-2 col-md-10">
+                            <div class="alert alert-warning">Анонс конкурса не будет отображаться на странице события, так как у события только один конкурс.</div>
+                        </div>
+                    </div>
+                <?php endif; ?>
 
 
                 <?php

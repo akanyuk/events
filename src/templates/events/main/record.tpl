@@ -11,6 +11,30 @@ NFW::i()->registerFunction('competitions_list_short');
 
 $langMain = NFW::i()->getLang('main');
 
+$singleCompoSchedule = '';
+if (count($competitions) === 1) {
+    $scheduleRows = compo_schedule_rows($competitions[0]);
+    if (!empty($scheduleRows)) {
+        $scheduleItems = '';
+        foreach ($scheduleRows as $row) {
+            $label = $langMain[$row['type'] === 'reception' ? 'competitions reception' : 'competitions voting'];
+            $rangeClass = $row['phase'] === 'past' ? 'text-muted' : 'fw-bold';
+            $badge = '';
+            if ($row['phase'] === 'now') {
+                $badgeClass = $row['type'] === 'reception' ? 'text-bg-info' : 'text-bg-danger';
+                $badge = ' <span class="badge ' . $badgeClass . '">' . $row['desc'] . '</span>';
+            } elseif ($row['phase'] === 'future') {
+                $badge = ' <span class="badge text-bg-secondary">' . $row['desc'] . '</span>';
+            }
+
+            $scheduleItems .= '<li>' . $label . ' <span class="' . $rangeClass . ' text-nowrap">'
+                . date('d.m H:i', $row['from']) . ' - ' . date('d.m H:i', $row['to']) . '</span>' . $badge . '</li>';
+        }
+
+        $singleCompoSchedule = '<ul>' . $scheduleItems . '</ul>';
+    }
+}
+
 // Preparing competitions
 $isReceptionCan = false;
 $isVotingCan = false;
@@ -105,6 +129,9 @@ ob_start();
         <?php
         echo '<div class="mb-3">' . $event['announcement'] . '</div>';
         echo eventsGroup($eventsGroup);
+        if ($singleCompoSchedule !== '') {
+            echo '<div class="mb-3">' . $singleCompoSchedule . '</div>';
+        }
         echo '<div class="mb-3">' . $event['content_column'] . '</div>';
         echo '<div class="mb-3">' . $uploadButton . ' ' . $liveVotingButton . '</div>';
         echo $competitionsListShort;
@@ -131,6 +158,9 @@ NFWX::i()->mainLayoutRightContent = ob_get_clean();
         <?php
         echo '<p>' . $event['announcement'] . '</p>';
         echo eventsGroup($eventsGroup);
+        if ($singleCompoSchedule !== '') {
+            echo '<div class="mb-3">' . $singleCompoSchedule . '</div>';
+        }
         echo '<div class="mb-3">' . $event['content_column'] . '</div>';
         echo $uploadButton . ' ' . $liveVotingButton;
         echo '<div class="mb-5">' . $competitionsListShort . '</div>';
@@ -159,6 +189,10 @@ function eventsGroup(array $eventsGroup): string {
 }
 
 function competitionsList($competitionsGroups, $competitions, bool $hideWorksCount): string {
+    if (count($competitions) === 1) {
+        return '';
+    }
+
     ob_start();
     if (empty($competitionsGroups)) {
         foreach ($competitions as $compo) {

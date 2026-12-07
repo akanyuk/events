@@ -4,6 +4,7 @@
  */
 
 require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
+require_once SRC_ROOT . '/helpers/works_display.inc.php';
 
 class vote extends active_record {
     static $action_aliases = array(
@@ -162,7 +163,7 @@ class vote extends active_record {
                     'ON' => 'w.competition_id=c.id'
                 ),
             ),
-            'WHERE' => 'v.event_id=' . $eventID,
+            'WHERE' => 'v.event_id=' . $eventID . ' AND w.status<>' . WORKS_STATUS_OUT_OF_COMPO,
             'ORDER BY' => 'v.work_id'
         );
 
@@ -285,6 +286,11 @@ class vote extends active_record {
             return false;
         }
 
+        if (!works_can_vote($CWorks->record)) {
+            $this->error('Voting is not available for this work.', __FILE__, __LINE__);
+            return false;
+        }
+
         $CCompetitions = new competitions($CWorks->record['competition_id']);
         if (!$CCompetitions->record['id']) {
             $this->error('System error: wrong `event_id`', __FILE__, __LINE__);
@@ -355,6 +361,11 @@ class vote extends active_record {
         $CWorks = new works($workID);
         if (!$CWorks->record['id']) {
             $this->error($CWorks->last_msg, __FILE__, __LINE__);
+            return false;
+        }
+
+        if (!works_can_vote($CWorks->record)) {
+            $this->error('Voting is not available for this work.', __FILE__, __LINE__);
             return false;
         }
 

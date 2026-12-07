@@ -263,6 +263,14 @@ class works extends active_record {
             $where[] = 'w.status IN (' . implode(',', $vs) . ')';
         }
 
+        if (isset($filter['statuses']) && is_array($filter['statuses'])) {
+            if (empty($filter['statuses'])) {
+                return $skip_pagination ? array() : array(array(), 0, 0);
+            }
+
+            $where[] = 'w.status IN (' . implode(',', array_map('intval', $filter['statuses'])) . ')';
+        }
+
         if (isset($filter['release_only']) && $filter['release_only']) {
             $where[] = 'w.status IN (' . implode(',', $rs) . ')';
         }

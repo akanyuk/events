@@ -12,6 +12,7 @@ NFW::i()->registerFunction('place_suffix');
  *        $options['single']         bool     required    Is single work or list
  *        $options['vote_options']   array
  *        $options['voting_system']  string               enum: avg, iqm, sum
+ *        $options['out_of_compo']   bool                 show the work outside the competition
  * @return false|string
  */
 function display_work_media(array $work = array(), array $options = array()) {
@@ -45,6 +46,11 @@ function display_work_media(array $work = array(), array $options = array()) {
 
     $langMain = NFW::i()->getLang('main');
 
+    $isOutOfCompo = !empty($options['out_of_compo']);
+    $outOfCompoBadge = $isOutOfCompo
+        ? '<span class="badge text-bg-info">' . $langMain['work out of compo'] . '</span>'
+        : '';
+
     $platformFormat = '<div class="badge badge-platform me-1 mb-2" title="' . $langMain['works attributes']['platform'] . '">' . htmlspecialchars($work['platform']) . '</div>';
     if ($work['format']) {
         $platformFormat .= '<div class="badge badge-format" title="' . $langMain['works attributes']['format'] . '">' . htmlspecialchars($work['format']) . '</div>';
@@ -56,7 +62,7 @@ function display_work_media(array $work = array(), array $options = array()) {
 
     // Display header
 
-    if ($options['rel'] == 'release' && $work['place']) {
+    if ($options['rel'] == 'release' && $work['place'] && !$isOutOfCompo) {
         $place = '<span class="badge badge-place me-2">' . $work['place'] . '<span class="suffix">' . place_suffix($work['place']) . '</span></span>';
     } else {
         $place = "";
@@ -67,7 +73,8 @@ function display_work_media(array $work = array(), array $options = array()) {
     } elseif ($options['rel'] == 'voting' && $options['single']) {
         $title = '<h2>' . htmlspecialchars($work['title']) . '</h2>';
     } else if ($options['rel'] == 'voting' && !$options['single']) {
-        $title = '<h2>' . $work['position'] . '. <a href="' . $work['main_link'] . '#title">' . htmlspecialchars($work['title']) . '</a></h2>';
+        $prefix = $isOutOfCompo ? '' : $work['position'] . '. ';
+        $title = '<h2>' . $prefix . '<a href="' . $work['main_link'] . '#title">' . htmlspecialchars($work['title']) . '</a></h2>';
     } else if ($options['rel'] == 'release' && $options['single']) {
         $title = '<h2>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</h2>';
     } else if ($options['rel'] == 'release' && !$options['single']) {
@@ -77,7 +84,7 @@ function display_work_media(array $work = array(), array $options = array()) {
     }
 
     echo '<section id="title">';
-    echo '<div class="d-flex align-items-center gap-1 mb-2">' . $place . $title . '</div>';
+    echo '<div class="d-flex align-items-center gap-1 mb-2">' . $place . $outOfCompoBadge . $title . '</div>';
     echo $platformFormat . platformDescription($work);
     echo '</section>';
 
@@ -104,7 +111,7 @@ function display_work_media(array $work = array(), array $options = array()) {
     echo $linksHTML;
 
     echo '<div class="mb-3 d-flex gap-2">';
-    if ($options['rel'] == 'voting' && !empty($options['vote_options'])) {
+    if ($options['rel'] == 'voting' && !empty($options['vote_options']) && !$isOutOfCompo) {
         echo '<div class="btn-group btn-group-sm gap-2 w-640" role="group" aria-label="Voting options">';
         foreach ($options['vote_options'] as $i => $d) {
             if ($i == 0) {
@@ -116,7 +123,7 @@ function display_work_media(array $work = array(), array $options = array()) {
                 data-role="vote" data-work-id="' . $work['id'] . '" data-vote-value="' . $i . '">' . $i . '</button>';
         }
         echo '</div>';
-    } elseif ($options['rel'] == 'release' && $work['num_votes']) {
+    } elseif ($options['rel'] == 'release' && $work['num_votes'] && !$isOutOfCompo) {
         $vs = isset($options['voting_system']) && $options['voting_system'] ? $options['voting_system'] : 'avg';
 
         echo '<div>vts:<strong>' . $work['num_votes'] . '</strong></div>';
