@@ -25,6 +25,19 @@ if (isset($_GET['action']) && $_GET['action'] == 'clear_work_marked') {
     NFWX::i()->jsonSuccess();
 }
 
+if (isset($_GET['action']) && $_GET['action'] == 'mark_event_read') {
+    $req = json_decode(file_get_contents('php://input'));
+    $eventID = isset($req->eventID) ? intval($req->eventID) : 0;
+    if (!$eventID || !in_array($eventID, array_map('intval', events::getManaged()), true)) {
+        NFWX::i()->jsonError(400, 'Invalid event');
+    }
+    if (!works_activity::markEventRead($eventID)) {
+        NFWX::i()->jsonError(400, 'Mark event read failed');
+    }
+
+    NFWX::i()->jsonSuccess(['unread' => works_activity::adminUnread()]);
+}
+
 // New activity, marked prods
 
 $CWorks = new works();
@@ -35,7 +48,7 @@ $unreadID = array_keys($unread);
 $unreadProds = array();
 if (!empty($unreadID)) {
     $query = array(
-        'SELECT' => 'e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username',
+        'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username',
         'FROM' => 'works AS w',
         'JOINS' => array(
             array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
@@ -56,7 +69,7 @@ if (!empty($unreadID)) {
 
 $markedProds = array();
 $query = array(
-    'SELECT' => 'e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username, wmi.comment AS managers_notes_comment',
+    'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username, wmi.comment AS managers_notes_comment',
     'FROM' => 'works AS w',
     'JOINS' => array(
         array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
@@ -77,7 +90,7 @@ while ($r = NFW::i()->db->fetch_assoc($result)) {
 
 $uncheckedProds = array();
 $query = array(
-    'SELECT' => 'e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username',
+    'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username',
     'FROM' => 'works AS w',
     'JOINS' => array(
         array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
@@ -94,6 +107,39 @@ while ($r = NFW::i()->db->fetch_assoc($result)) {
     $r['status_info'] = $CWorks->attributes['status']['options'][$r['status']];
     $uncheckedProds[] = $r;
 }
+
+$eventOptions = array();
+foreach (array_merge($unreadProds, $markedProds, $uncheckedProds) as $record) {
+    $eventID = intval($record['event_id']);
+    if (!isset($eventOptions[$eventID])) {
+        $eventOptions[$eventID] = array(
+            'id' => $eventID,
+            'title' => $record['event_title'],
+            'date_from' => intval($record['date_from']),
+            'date_to' => intval($record['date_to']),
+        );
+    }
+}
+usort($eventOptions, function ($a, $b) {
+    if ($a['date_from'] == $b['date_from']) {
+        return strcmp($a['title'], $b['title']);
+    }
+
+    return $b['date_from'] <=> $a['date_from'];
+});
+$eventOptions = array_values($eventOptions);
+
+$defaultEventID = 0;
+foreach ($eventOptions as $event) {
+    if ($event['date_from'] <= NFWX::i()->actual_date && $event['date_to'] >= NFWX::i()->actual_date) {
+        $defaultEventID = $event['id'];
+        break;
+    }
+}
+if (!$defaultEventID && !empty($eventOptions)) {
+    $defaultEventID = $eventOptions[0]['id'];
+}
+$emptySuffix = empty($eventOptions) ? '' : ' for this event';
 
 NFW::i()->registerResource('jquery.jgrowl');
 
@@ -115,16 +161,34 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     .unread-prods .lead {
         margin-bottom: 0;
     }
+
+    .admin-current-event {
+        max-width: 520px;
+        margin-bottom: 20px;
+    }
 </style>
+<?php if (!empty($eventOptions)): ?>
+    <div class="form-group admin-current-event">
+        <label for="admin-current-event">Current event</label>
+        <select id="admin-current-event" class="form-control">
+            <?php foreach ($eventOptions as $event): ?>
+                <option value="<?php echo $event['id'] ?>"<?php echo $event['id'] == $defaultEventID ? ' selected' : '' ?>><?php echo htmlspecialchars($event['title']) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+<?php endif; ?>
 <div class="row unread-prods">
     <div class="col-md-4">
-        <h2>New activities</h2>
+        <h2>New activities <button id="mark-event-read" type="button" class="btn btn-default btn-xs"
+                                   style="display: none; margin-left: 10px;">Mark all as read</button></h2>
         <div id="all-works-read" class="alert alert-success"
-             style="display:<?php echo empty($unreadProds) ? 'block' : 'none' ?>">No new activities</div>
+             style="display:<?php echo empty($unreadProds) ? 'block' : 'none' ?>">No new activities<?php echo $emptySuffix ?></div>
         <div id="unread-works">
             <?php foreach ($unreadProds as $record): ?>
                 <div
                     class="alert alert-unread alert-dismissible alert-<?php echo $record['status_info']['css-class'] ?>"
+                    data-event-id="<?php echo intval($record['event_id']) ?>"
+                    data-work-id="<?php echo intval($record['id']) ?>"
                     role="alert">
                     <button id="mark-work-read" data-id="<?php echo $record['id'] ?>"
                             type="button" class="close"
@@ -157,12 +221,14 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     <div class="col-md-4">
         <h2>Marked prods</h2>
         <div id="no-marked-works" class="alert alert-success"
-             style="display:<?php echo empty($markedProds) ? 'block' : 'none' ?>">You have no marked prods
+             style="display:<?php echo empty($markedProds) ? 'block' : 'none' ?>">You have no marked prods<?php echo $emptySuffix ?>
         </div>
         <div id="marked-works">
             <?php foreach ($markedProds as $record) : ?>
                 <div
                     class="alert alert-unread alert-dismissible alert-<?php echo $record['status_info']['css-class'] ?>"
+                    data-event-id="<?php echo intval($record['event_id']) ?>"
+                    data-work-id="<?php echo intval($record['id']) ?>"
                     role="alert">
                     <button id="clear-work-marked" data-id="<?php echo $record['id'] ?>"
                             type="button" class="close"
@@ -181,7 +247,8 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                                 <a class="alert-link"
                                    href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
                                 <?php if (isset($unread[$record['id']]) && $unread[$record['id']] > 0): ?>
-                                    <span class="label label-warning"><?php echo $unread[$record['id']] ?></span>
+                                    <span class="label label-warning" data-unread-badge
+                                          data-work-id="<?php echo intval($record['id']) ?>"><?php echo $unread[$record['id']] ?></span>
                                 <?php endif; ?>
                             </strong>
                             <div class="text-muted">
@@ -200,17 +267,19 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
 
     <div class="col-md-4">
         <h2>Unchecked prods</h2>
-        <?php if (empty($uncheckedProds)): ?>
-            <div class="alert alert-success">You have no unchecked prods</div>
-        <?php else: ?>
+        <div id="no-unchecked-works" class="alert alert-success"
+             style="display:<?php echo empty($uncheckedProds) ? 'block' : 'none' ?>">You have no unchecked prods<?php echo $emptySuffix ?></div>
+        <div id="unchecked-works">
             <?php foreach ($uncheckedProds as $record) : ?>
                 <div
-                    class="alert alert-unread alert-<?php echo $record['status_info']['css-class'] ?>" role="alert">
+                    class="alert alert-unread alert-<?php echo $record['status_info']['css-class'] ?>"
+                    data-event-id="<?php echo intval($record['event_id']) ?>"
+                    data-work-id="<?php echo intval($record['id']) ?>" role="alert">
                     <div class="inner">
                         <div>
                             <strong>
                                 <a class="alert-link"
-                                   href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
+                                   href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
                             </strong>
                             <div class="text-muted">
                                 <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title']) ?></small>
@@ -219,12 +288,83 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                     </div>
                 </div>
             <?php endforeach; ?>
-        <?php endif; ?>
+        </div>
     </div>
 </div>
 <script type="text/javascript">
+    const eventStorageKey = "admin.currentEvent";
+    const eventSelect = document.getElementById("admin-current-event");
     const divUnreadWorks = document.getElementById("unread-works");
     const divAllWorksRead = document.getElementById("all-works-read");
+    const divMarkedWorks = document.getElementById("marked-works");
+    const divNoWorksMarked = document.getElementById("no-marked-works");
+    const divUncheckedWorks = document.getElementById("unchecked-works");
+    const divNoUncheckedWorks = document.getElementById("no-unchecked-works");
+    const btnMarkEventRead = document.getElementById("mark-event-read");
+
+    function selectedEventID() {
+        return eventSelect ? eventSelect.value : "";
+    }
+
+    function visibleRows(container) {
+        if (!container) return 0;
+        return Array.from(container.children).filter(row => row.style.display !== "none").length;
+    }
+
+    function updateEmptyState(container, message) {
+        if (!container || !message) return;
+        message.style.display = visibleRows(container) === 0 ? "block" : "none";
+    }
+
+    function updateMarkEventReadButton() {
+        if (!btnMarkEventRead) return;
+        const eventID = selectedEventID();
+        const hasUnread = eventID !== "" && Array.from(divUnreadWorks.children).some(row => row.getAttribute("data-event-id") === eventID);
+        btnMarkEventRead.style.display = hasUnread ? "" : "none";
+    }
+
+    function applyEventFilter() {
+        const eventID = selectedEventID();
+        document.querySelectorAll(".alert-unread[data-event-id]").forEach(row => {
+            row.style.display = (eventID === "" || row.getAttribute("data-event-id") === eventID) ? "" : "none";
+        });
+
+        updateEmptyState(divUnreadWorks, divAllWorksRead);
+        updateEmptyState(divMarkedWorks, divNoWorksMarked);
+        updateEmptyState(divUncheckedWorks, divNoUncheckedWorks);
+        updateMarkEventReadButton();
+    }
+
+    function initEventFilter() {
+        if (!eventSelect) return;
+
+        let storedEventID = null;
+        try {
+            storedEventID = window.localStorage.getItem(eventStorageKey);
+        } catch (e) {
+            storedEventID = null;
+        }
+
+        const hasStoredOption = storedEventID !== null && Array.from(eventSelect.options).some(option => option.value === storedEventID);
+        if (hasStoredOption) {
+            eventSelect.value = storedEventID;
+        }
+
+        try {
+            window.localStorage.setItem(eventStorageKey, eventSelect.value);
+        } catch (e) {
+            // localStorage can be unavailable, keep the server default
+        }
+
+        eventSelect.addEventListener("change", function () {
+            try {
+                window.localStorage.setItem(eventStorageKey, eventSelect.value);
+            } catch (e) {
+                // ignore unavailable localStorage
+            }
+            applyEventFilter();
+        });
+    }
 
     document.querySelectorAll("#mark-work-read").forEach(btn => {
         btn.onclick = function () {
@@ -233,10 +373,11 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     });
 
     async function markWorkRead(btn) {
+        const workID = btn.getAttribute("data-id");
         const response = await fetch("?action=mark_work_read", {
             method: "POST",
             body: JSON.stringify({
-                workID: btn.getAttribute("data-id"),
+                workID: workID,
             }),
             headers: {
                 "Content-type": "application/json; charset=UTF-8"
@@ -247,17 +388,15 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
 
         if (!response.ok) {
             $.jGrowl(resp['errors']['general'], {theme: 'error'});
+            return;
         }
 
-        if (divUnreadWorks.childElementCount === 0) {
-            divAllWorksRead['style']['display'] = 'block';
-        }
+        document.querySelectorAll('#unread-works .alert-unread[data-work-id="' + workID + '"]').forEach(row => row.remove());
+        document.querySelectorAll('#marked-works [data-unread-badge][data-work-id="' + workID + '"]').forEach(badge => badge.remove());
+        applyEventFilter();
 
         UpdateHeaderUnread(resp['unread']);
     }
-
-    const divMarkedWorks = document.getElementById("marked-works");
-    const divNoWorksMarked = document.getElementById("no-marked-works");
 
     document.querySelectorAll("#clear-work-marked").forEach(btn => {
         btn.onclick = function () {
@@ -266,10 +405,11 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     });
 
     async function clearWorkMarked(btn) {
+        const workID = btn.getAttribute("data-id");
         const response = await fetch("?action=clear_work_marked", {
             method: "POST",
             body: JSON.stringify({
-                workID: btn.getAttribute("data-id"),
+                workID: workID,
             }),
             headers: {
                 "Content-type": "application/json; charset=UTF-8"
@@ -280,10 +420,54 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
 
         if (!response.ok) {
             $.jGrowl(resp['errors']['general'], {theme: 'error'});
+            return;
         }
 
-        if (divMarkedWorks.childElementCount === 0) {
-            divNoWorksMarked['style']['display'] = 'block';
-        }
+        document.querySelectorAll('#marked-works .alert-unread[data-work-id="' + workID + '"]').forEach(row => row.remove());
+        applyEventFilter();
     }
+
+    if (btnMarkEventRead) {
+        btnMarkEventRead.onclick = async function () {
+            const eventID = selectedEventID();
+            if (!eventID) return;
+
+            const option = eventSelect.options[eventSelect.selectedIndex];
+            const eventTitle = option ? option.text : eventID;
+            if (!confirm('Mark all activities as read for "' + eventTitle + '"?')) return;
+
+            btnMarkEventRead.disabled = true;
+            try {
+                const response = await fetch("?action=mark_event_read", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        eventID: eventID,
+                    }),
+                    headers: {
+                        "Content-type": "application/json; charset=UTF-8"
+                    }
+                });
+
+                const resp = await response.json();
+
+                if (!response.ok) {
+                    $.jGrowl(resp['errors']['general'], {theme: 'error'});
+                    return;
+                }
+
+                document.querySelectorAll('#unread-works .alert-unread[data-event-id="' + eventID + '"]').forEach(row => row.remove());
+                document.querySelectorAll('#marked-works .alert-unread[data-event-id="' + eventID + '"] [data-unread-badge]').forEach(badge => badge.remove());
+                applyEventFilter();
+
+                UpdateHeaderUnread(resp['unread']);
+            } catch (e) {
+                $.jGrowl('Unable to mark activities as read', {theme: 'error'});
+            } finally {
+                btnMarkEventRead.disabled = false;
+            }
+        };
+    }
+
+    initEventFilter();
+    applyEventFilter();
 </script>

@@ -256,6 +256,81 @@ class works_activity extends base_module {
         return true;
     }
 
+    public static function markEventRead(int $eventID): bool {
+        $userID = intval(NFW::i()->user['id']);
+        $eventID = intval($eventID);
+
+        $query = [
+            'SELECT' => 'u.work_id, MAX(a.id) AS last_activity_id',
+            'FROM' => 'works_activity_unread AS u',
+            'JOINS' => [
+                [
+                    'INNER JOIN' => 'works AS w',
+                    'ON' => 'w.id=u.work_id',
+                ],
+                [
+                    'INNER JOIN' => 'competitions AS c',
+                    'ON' => 'c.id=w.competition_id',
+                ],
+                [
+                    'LEFT JOIN' => 'works_activity AS a',
+                    'ON' => 'a.work_id=u.work_id',
+                ],
+            ],
+            'WHERE' => 'u.user_id=' . $userID . ' AND c.event_id=' . $eventID,
+            'GROUP BY' => 'u.work_id',
+        ];
+        if (!$result = NFW::i()->db->query_build($query)) {
+            NFW::i()->errorHandler(null, 'Unable to load event unread activities', __FILE__, __LINE__, NFW::i()->db->error());
+            return false;
+        }
+
+        $workIDs = [];
+        $lastActivityIDs = [];
+        while ($record = NFW::i()->db->fetch_assoc($result)) {
+            $workID = intval($record['work_id']);
+            $workIDs[] = $workID;
+            $lastActivityIDs[$workID] = intval($record['last_activity_id']);
+        }
+        if (empty($workIDs)) {
+            return true;
+        }
+
+        $workIDsSQL = implode(',', $workIDs);
+        if (!NFW::i()->db->query_build([
+            'DELETE' => 'works_activity_unread',
+            'WHERE' => 'user_id=' . $userID . ' AND work_id IN(' . $workIDsSQL . ')',
+        ])) {
+            NFW::i()->errorHandler(null, 'Unable to mark event activities read', __FILE__, __LINE__, NFW::i()->db->error());
+            return false;
+        }
+
+        if (!NFW::i()->db->query_build([
+            'DELETE' => 'works_activity_last_read',
+            'WHERE' => 'user_id=' . $userID . ' AND work_id IN(' . $workIDsSQL . ')',
+        ])) {
+            NFW::i()->errorHandler(null, 'Unable to reset event activity last read states', __FILE__, __LINE__, NFW::i()->db->error());
+            return false;
+        }
+
+        $values = [];
+        foreach ($workIDs as $workID) {
+            if ($lastActivityIDs[$workID] > 0) {
+                $values[] = $lastActivityIDs[$workID] . ',' . $workID . ',' . $userID;
+            }
+        }
+        if (!empty($values) && !NFW::i()->db->query_build([
+            'INSERT' => 'activity_id, work_id, user_id',
+            'INTO' => 'works_activity_last_read',
+            'VALUES' => implode('),(', $values),
+        ])) {
+            NFW::i()->errorHandler(null, 'Unable to update event activity last read states', __FILE__, __LINE__, NFW::i()->db->error());
+            return false;
+        }
+
+        return true;
+    }
+
     public static function workDeleted(int $workID) {
         if (!NFW::i()->db->query_build(array('DELETE' => 'works_activity_unread', 'WHERE' => 'work_id=' . $workID))) {
             NFW::i()->errorHandler(null, 'Unable to delete activity unread states', __FILE__, __LINE__, NFW::i()->db->error());
