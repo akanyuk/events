@@ -2,6 +2,7 @@
 /**
  * @var vote $Module
  * @var array $event
+ * @var array $unfinishedCompetitions
  */
 ?>
 <script type="text/javascript">
@@ -13,8 +14,15 @@
             loadTable();
         }).trigger('change');
 
+        const unfinishedCount = <?php echo count($unfinishedCompetitions) ?>;
+
         $('button[id="save-results"]').click(function () {
-            if (!confirm('Save results with "<?php echo $event['voting_system']?>" calculation permanently to works profiles (for publishing)?')) {
+            let message = 'Save results with "<?php echo $event['voting_system']?>" calculation permanently to works profiles (for publishing)?';
+            if (unfinishedCount > 0) {
+                message = 'Voting is not finished for ' + unfinishedCount + ' competition(s). Save results with "<?php echo $event['voting_system']?>" calculation permanently anyway?';
+            }
+
+            if (!confirm(message)) {
                 return false;
             }
 
@@ -35,6 +43,17 @@
         vertical-align: middle;
     }
 </style>
+<?php if (!empty($unfinishedCompetitions)) { ?>
+    <div class="alert alert-warning">
+        <strong>Voting is not finished.</strong> Publishing results now may leave the final places out of date.
+        <ul style="margin-bottom: 0;">
+            <?php foreach ($unfinishedCompetitions as $competition) { ?>
+                <li><?php echo htmlspecialchars($competition['title']) ?> — until <?php echo date('d.m.Y H:i', $competition['voting_to']) ?></li>
+            <?php } ?>
+        </ul>
+    </div>
+<?php } ?>
+
 <div class="row">
     <div class="col-sm-9 col-md-8 col-lg-5">
         <div class="input-group">
@@ -52,7 +71,7 @@
 
             <div class="input-group-btn">
                 <button id="save-results" title="Publish results permanently"
-                        class="btn btn-warning">Save results by <strong><?php echo $event['voting_system'] ?></strong>
+                        class="btn btn-success">Save results by <strong><?php echo $event['voting_system'] ?></strong>
                 </button>
             </div>
         </div>

@@ -126,6 +126,27 @@ class vote extends active_record {
         return true;
     }
 
+    private function getUnfinishedCompetitions(int $eventID): array {
+        $query = array(
+            'SELECT' => 'id, title, voting_to',
+            'FROM' => 'competitions',
+            'WHERE' => 'event_id=' . $eventID . ' AND voting_to >= ' . intval(NFWX::i()->actual_date),
+            'ORDER BY' => 'position',
+        );
+
+        if (!$result = NFW::i()->db->query_build($query)) {
+            $this->error('Unable to fetch competitions', __FILE__, __LINE__, NFW::i()->db->error());
+            return [];
+        }
+
+        $records = [];
+        while ($record = NFW::i()->db->fetch_assoc($result)) {
+            $records[] = $record;
+        }
+
+        return $records;
+    }
+
     // Load results for given works array
     public function getResults($eventID, $calcBy = 'avg') {
         $query = array(
@@ -527,7 +548,10 @@ class vote extends active_record {
             ), '_results_list'));
         }
 
-        NFW::i()->stop($this->renderAction(array('event' => $CEvents->record)));
+        NFW::i()->stop($this->renderAction(array(
+            'event' => $CEvents->record,
+            'unfinishedCompetitions' => $this->getUnfinishedCompetitions($CEvents->record['id']),
+        )));
         return true; // Linter
     }
 }
