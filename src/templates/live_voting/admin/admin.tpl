@@ -140,6 +140,7 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                     <a href="#" title="Announce 'COMING UP' message" class="thumbnail live-voting-thumbnail"
                        data-role="start-live-voting"
                        data-action="coming-announce"
+                       data-competition-id="<?php echo $compoID ?>"
                        data-title="Coming Up"
                        data-description="<?php echo htmlspecialchars($compo['title']) ?>">
                         <div class="img-container">
@@ -180,6 +181,7 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                     <a href="#" title="Announce 'COMPO END' message" class="thumbnail live-voting-thumbnail"
                        data-role="start-live-voting"
                        data-action="end-announce"
+                       data-competition-id="<?php echo $compoID ?>"
                        data-title="Compo End"
                        data-description="<?php echo htmlspecialchars($compo['title']) ?>">
                         <div class="img-container">
@@ -226,6 +228,7 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                     } else {
                         sendState({
                             'comingAnnounce': {
+                                'competition_id': $(this).data('competition-id'),
                                 'title': $(this).data('title'),
                                 'description': $(this).data('description'),
                             }
@@ -240,6 +243,7 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                     } else {
                         sendState({
                             'endAnnounce': {
+                                'competition_id': $(this).data('competition-id'),
                                 'code': $(this).data('code'),
                                 'title': $(this).data('title'),
                                 'description': $(this).data('description'),

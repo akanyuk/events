@@ -121,6 +121,7 @@ class live_voting extends active_record {
 
         if (isset($_POST['comingAnnounce']) && $_POST['comingAnnounce']) {
             $state['comingAnnounce'] = [
+                'competition_id' => intval($_POST['comingAnnounce']['competition_id'] ?? 0),
                 'title' => $_POST['comingAnnounce']['title'],
                 'description' => $_POST['comingAnnounce']['description'],
             ];
@@ -141,6 +142,7 @@ class live_voting extends active_record {
 
         if (isset($_POST['endAnnounce']) && $_POST['endAnnounce']) {
             $state['endAnnounce'] = [
+                'competition_id' => intval($_POST['endAnnounce']['competition_id'] ?? 0),
                 'title' => $_POST['endAnnounce']['title'],
                 'description' => $_POST['endAnnounce']['description'],
             ];

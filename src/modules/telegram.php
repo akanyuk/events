@@ -162,7 +162,7 @@ class telegram extends base_module {
         $chatID = telegram_chat_id($event, $this->channels(), $this->defaultChatID());
         $post = [
             'event_id' => $eventID,
-            'competition_id' => null,
+            'competition_id' => !empty($announce['competition_id']) ? (int) $announce['competition_id'] : null,
             'kind' => self::KIND_COMING_UP,
             'dedup_key' => null,
             'scheduled_at' => $now,
@@ -200,7 +200,7 @@ class telegram extends base_module {
         $chatID = telegram_chat_id($event, $this->channels(), $this->defaultChatID());
         $post = [
             'event_id' => $eventID,
-            'competition_id' => null,
+            'competition_id' => !empty($announce['competition_id']) ? (int) $announce['competition_id'] : null,
             'kind' => self::KIND_COMPO_END,
             'dedup_key' => null,
             'scheduled_at' => $now,
