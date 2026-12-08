@@ -113,21 +113,22 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Сайт **не вызывает** `api.telegram.org`: на проде прямой HTTPS к Telegram недоступен. PHP только рендерит сообщения в таблицу `telegram_posts` и отдаёт подписанный endpoint, а отдельное CLI-приложение на Go (воркер на хосте с доступом) забирает очередь и отправляет её в Bot API. Токен бота хранится только на воркер-хосте.
 
-Четыре автоматических уведомления:
+Пять автоматических уведомлений:
 
 |kind|Когда|Срок актуальности|
 |---|---|---|
 |`reception`|открылось окно `reception_from..reception_to`|до `reception_to`|
 |`voting`|открылось окно `voting_from..voting_to` или админское «Open normal voting»|до `voting_to`|
 |`coming_up`|админское действие COMING UP в live voting|5 минут|
+|`compo_end`|админское действие COMPO END в live voting|5 минут|
 |`current_work`|смена `currentWorkID` (`start`/`setCurrent`)|1 минута|
 
 - `telegram::sync()` вызывается на каждом `pull` воркера, поэтому cron на проде не нужен. Окна, начавшиеся до `baseline_at` (время миграции), помечаются `skipped` без публикации.
 - Запоздавший анонс отправляется, пока окно ещё открыто; закрытое окно → `skipped`.
-- Новый `current_work` помечает все pending-посты `current_work` этого события как `superseded`. `stop`, `clearCurrent`, `endAnnounce`, `stopAll` тоже вытесняют pending current.
+- Новый `current_work` помечает все pending-посты `current_work` этого события как `superseded`. `stop` и `clearCurrent` тоже вытесняют pending current. `COMING UP` вытесняет pending `compo_end`, а `COMPO END` — pending `coming_up` и `current_work`.
 - `actionAdminOpenVoting` идемпотентен: если голосование уже открыто, дата не меняется и пост не создаётся.
 - Ручной отправки нет. Повторный анонс возможен только изменением даты (новый dedup-ключ `kind:competition_id:from`).
-- Пустое поле `competitions.reception_announce` не выводится; текст plain, экранируется, переводы строк сохраняются. Автор работы в постах не раскрывается.
+- Пустое поле `competitions.reception_announce` не выводится; текст plain, экранируется, переводы строк сохраняются. Автор работы в постах не раскрывается. В посте `current_work` выводится номер работы (`position. title`), если он известен.
 
 Данные: `competitions.reception_announce` (TEXT NULL), `telegram_posts` (очередь, `dedup_key` UNIQUE, статусы `pending|sent|failed|skipped|superseded|expired`, `claimed_until`, `attempts`, `expires_at`, `message_id`, `error`), `telegram_state` (`baseline_at`).
 
@@ -170,9 +171,9 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 - `TELEGRAM_HTTP_TIMEOUT` — таймаут HTTP (default `10s`).
 - `TELEGRAM_LOG_FILE` — файл для логов (append; stderr всегда дублируется).
 
-Флаги: `-once` — один цикл pull/send/ack; `-test -chat-id <id> [-text <text>]` — одна тестовая отправка напрямую в Bot API; `-env-file <path>` — загрузить переменные из `.env` (явные env имеют приоритет над файлом); `-log-file <path>` — писать логи в файл (append, stderr остаётся). Сетевые ошибки не подтверждаются: запись остаётся в lease и будет доставлена повторно; `{"ok":false}` от Telegram уходит в `ack` с `error_code`/`description`/`retry_after`.
+Флаги: `-once` — один цикл pull/send/ack; `-test -chat-id <id> [-text <text>]` — одна тестовая отправка напрямую в Bot API; `-env-file <path>` — загрузить переменные из `.env` (явные env имеют приоритет над файлом); `-verbose` — писать в лог старт/стоп, количество постов и успешные отправки. Сетевые ошибки не подтверждаются: запись остаётся в lease и будет доставлена повторно; `{"ok":false}` от Telegram уходит в `ack` с `error_code`/`description`/`retry_after`.
 
-Логи: старт с `worker_id/site/interval/batch/mode`, `pull: N post(s)`, `post ID: sent METHOD message_id=…`, `post ID: rejected METHOD code=… description=…`, `post ID: send failed: …`, `post ID: ack failed: …`, `worker started/stopped`. Токен, `worker_secret` и текст сообщений не логируются.
+Логи: по умолчанию пишутся только ошибки — `post ID: rejected METHOD code=… description=…`, `post ID: send failed: …`, `post ID: ack failed: …`, `pull failed: …`. С `-verbose` добавляются старт с `worker_id/site/interval/batch/mode`, `pull: N post(s)`, `post ID: sent METHOD message_id=…`, `worker started/stopped`, `exited`. Токен, `worker_secret` и текст сообщений не логируются. Файл задаётся только через `TELEGRAM_LOG_FILE` (append; stderr дублируется), CLI-флага для файла нет.
 
 Проверки: `cd telegram-worker && go test ./...`, `go vet ./...`, `go build ./...`.
 
@@ -279,7 +280,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `tests/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
 | `tests/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
 | `tests/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
-| `tests/telegram_test.php` | TAP-тест рендера 4 сообщений, чатов, окон, HMAC и expiry |
+| `tests/telegram_test.php` | TAP-тест рендера 5 сообщений, чатов, окон, HMAC и expiry |
 | `tests/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
 | `tests/subdomain_alias_test.php` | Тест subdomain aliases |
 

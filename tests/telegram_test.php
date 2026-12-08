@@ -34,6 +34,12 @@ function assert_not_contains($name, $needle, $haystack) {
     assert_true($name, strpos($haystack, $needle) === false);
 }
 
+function assert_no_icons($name, $text) {
+    foreach (['📥', '🗳', '🎬', '🏁'] as $icon) {
+        assert_not_contains($name . ' has no ' . $icon, $icon, $text);
+    }
+}
+
 $site = 'https://events.example.org';
 
 // Escaping
@@ -81,6 +87,7 @@ assert_same('dedup key', 'reception:12:100', telegram_window_key('reception', 12
 // Expiry
 assert_same('current work expires in a minute', 160, telegram_expires_at('current_work', 100, 0));
 assert_same('coming up expires in five minutes', 400, telegram_expires_at('coming_up', 100, 0));
+assert_same('compo end expires in five minutes', 400, telegram_expires_at('compo_end', 100, 0));
 assert_same('reception expires with the window', 1000, telegram_expires_at('reception', 100, 1000));
 assert_same('closed window expires now', 100, telegram_expires_at('voting', 100, 50));
 
@@ -136,7 +143,7 @@ $coming = telegram_render_coming_up('-100111', ['title' => 'Demo Party', 'alias'
     'title' => 'Coming Up',
     'description' => 'The competition',
 ], $site);
-assert_contains('coming up title', '🎬 <b>Coming Up</b> — The competition', $coming['params']['text']);
+assert_contains('coming up title', '<b>Coming Up</b> — The competition', $coming['params']['text']);
 assert_contains('coming up link', $site . '/live_voting/the_event', $coming['params']['text']);
 
 $comingEmpty = telegram_render_coming_up('-100111', ['title' => 'Demo Party', 'alias' => 'the_event'], [
@@ -146,28 +153,53 @@ $comingEmpty = telegram_render_coming_up('-100111', ['title' => 'Demo Party', 'a
 assert_contains('coming up default title', '<b>Coming Up</b>', $comingEmpty['params']['text']);
 assert_not_contains('coming up empty description', ' — ', $comingEmpty['params']['text']);
 
+// COMPO END
+$compoEnd = telegram_render_compo_end('-100111', ['title' => 'Demo Party', 'alias' => 'the_event'], [
+    'title' => 'Compo End',
+    'description' => 'The competition',
+], $site);
+assert_contains('compo end title', '<b>Compo End</b> — The competition', $compoEnd['params']['text']);
+assert_contains('compo end link', $site . '/live_voting/the_event', $compoEnd['params']['text']);
+
+$compoEndEmpty = telegram_render_compo_end('-100111', ['title' => 'Demo Party', 'alias' => 'the_event'], [
+    'title' => '',
+    'description' => '',
+], $site);
+assert_contains('compo end default title', '<b>Compo End</b>', $compoEndEmpty['params']['text']);
+assert_not_contains('compo end empty description', ' — ', $compoEndEmpty['params']['text']);
+
 // Current work
 $current = telegram_render_current_work('-100111', ['title' => 'Demo Party', 'alias' => 'the_event'], [
     'title' => 'A demo',
+    'position' => 5,
     'competition_title' => 'Compo',
     'screenshot' => '/cache/demo.jpg',
 ], $site);
 assert_same('current work uses photo', 'sendPhoto', $current['method']);
 assert_same('current work absolute photo', $site . '/cache/demo.jpg', $current['params']['photo']);
-assert_contains('current work caption', 'Now showing: <b>A demo</b>', $current['params']['caption']);
+assert_contains('current work caption', 'Now showing: <b>5. A demo</b>', $current['params']['caption']);
 assert_contains('current work compo', 'Compo — Demo Party', $current['params']['caption']);
 assert_not_contains('current work hides author', 'by ', $current['params']['caption']);
 
 $currentText = telegram_render_current_work('-100111', ['title' => 'Demo Party', 'alias' => 'the_event'], [
     'title' => 'A demo',
+    'position' => 0,
     'competition_title' => 'Compo',
     'screenshot' => '',
 ], $site);
 assert_same('current work without photo uses text', 'sendMessage', $currentText['method']);
+assert_contains('current work without position', 'Now showing: <b>A demo</b>', $currentText['params']['text']);
 assert_same('current work text is present', true, isset($currentText['params']['text']));
 
 assert_same('absolute url keeps https', 'https://cdn.example.org/a.jpg', telegram_absolute_url('https://cdn.example.org/a.jpg', $site));
 assert_same('absolute url prefixes relative', $site . '/a.jpg', telegram_absolute_url('a.jpg', $site));
+
+assert_no_icons('reception', $reception['params']['text']);
+assert_no_icons('voting', $voting['params']['text']);
+assert_no_icons('coming up', $coming['params']['text']);
+assert_no_icons('compo end', $compoEnd['params']['text']);
+assert_no_icons('current work', $current['params']['caption']);
+assert_no_icons('current work text', $currentText['params']['text']);
 
 $json = telegram_outbox_payload(['chat_id' => '-1001', 'text' => 'Привет']);
 assert_contains('payload is JSON', '"chat_id":"-1001"', $json);

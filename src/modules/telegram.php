@@ -14,6 +14,7 @@ class telegram extends base_module {
     const KIND_VOTING = 'voting';
     const KIND_COMING_UP = 'coming_up';
     const KIND_CURRENT_WORK = 'current_work';
+    const KIND_COMPO_END = 'compo_end';
 
     const STATUS_PENDING = 'pending';
     const STATUS_SENT = 'sent';
@@ -156,6 +157,7 @@ class telegram extends base_module {
         $now = time();
         $eventID = (int) ($event['id'] ?? 0);
         $this->supersedeCurrent($eventID);
+        $this->supersedeKind($eventID, self::KIND_COMPO_END);
 
         $chatID = telegram_chat_id($event, $this->channels(), $this->defaultChatID());
         $post = [
@@ -183,6 +185,44 @@ class telegram extends base_module {
     }
 
     /**
+     * Announces the end of the current competition.
+     */
+    public function enqueueCompoEnd(array $event, array $announce): void {
+        if (!$this->isInstalled()) {
+            return;
+        }
+
+        $now = time();
+        $eventID = (int) ($event['id'] ?? 0);
+        $this->supersedeCurrent($eventID);
+        $this->supersedeKind($eventID, self::KIND_COMING_UP);
+
+        $chatID = telegram_chat_id($event, $this->channels(), $this->defaultChatID());
+        $post = [
+            'event_id' => $eventID,
+            'competition_id' => null,
+            'kind' => self::KIND_COMPO_END,
+            'dedup_key' => null,
+            'scheduled_at' => $now,
+            'expires_at' => telegram_expires_at(self::KIND_COMPO_END, $now, 0),
+            'chat_id' => $chatID,
+            'status' => self::STATUS_PENDING,
+        ];
+
+        if ($chatID === '' || !telegram_chat_is_valid($chatID)) {
+            $post['status'] = self::STATUS_SKIPPED;
+            $post['error'] = $chatID === '' ? 'no chat_id for this event' : 'invalid chat_id';
+            $this->insertPost($post);
+            return;
+        }
+
+        $rendered = telegram_render_compo_end($chatID, $event, $announce, $this->siteURL());
+        $post['method'] = $rendered['method'];
+        $post['params'] = telegram_outbox_payload($rendered['params']);
+        $this->insertPost($post);
+    }
+
+    /**
      * A short-lived "Now showing" post. Called only when current really changes.
      */
     public function enqueueCurrentWork(array $event, array $work): void {
@@ -193,6 +233,7 @@ class telegram extends base_module {
         $now = time();
         $eventID = (int) ($event['id'] ?? 0);
         $this->supersedeCurrent($eventID);
+        $this->supersedeKind($eventID, self::KIND_COMPO_END);
 
         $chatID = telegram_chat_id($event, $this->channels(), $this->defaultChatID());
         $post = [
@@ -223,6 +264,10 @@ class telegram extends base_module {
      * Drops still-pending "Now showing" posts for the event.
      */
     public function supersedeCurrent(int $eventID): void {
+        $this->supersedeKind($eventID, self::KIND_CURRENT_WORK);
+    }
+
+    private function supersedeKind(int $eventID, string $kind): void {
         if (!$this->isInstalled() || $eventID <= 0) {
             return;
         }
@@ -231,7 +276,7 @@ class telegram extends base_module {
             'UPDATE' => 'telegram_posts',
             'SET' => "status='" . self::STATUS_SUPERSEDED . "', claimed_until=0",
             'WHERE' => "event_id=" . $eventID
-                . " AND kind='" . self::KIND_CURRENT_WORK . "'"
+                . " AND kind='" . NFW::i()->db->escape($kind) . "'"
                 . " AND status='" . self::STATUS_PENDING . "'",
         ]);
     }

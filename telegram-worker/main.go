@@ -29,7 +29,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	chatID := flags.String("chat-id", "", "chat id for -test")
 	text := flags.String("text", "Telegram worker test", "text for -test")
 	envFile := flags.String("env-file", "", "load environment variables from a .env file")
-	logFile := flags.String("log-file", "", "append logs to this file (stderr is always kept)")
+	verbose := flags.Bool("verbose", false, "log successful sends and cycle details")
 
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -59,10 +59,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		return 2
 	}
 
-	logPath := *logFile
-	if logPath == "" {
-		logPath = cfg.LogFile
-	}
+	logPath := cfg.LogFile
 	writer := io.Writer(stderr)
 	if logPath != "" {
 		file, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -82,7 +79,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	if *test {
 		mode = "test"
 	}
-	logger.Printf("starting worker_id=%s site=%s interval=%s batch=%d mode=%s", cfg.WorkerID, cfg.SiteURL, cfg.PollInterval, cfg.Batch, mode)
+	if *verbose {
+		logger.Printf("starting worker_id=%s site=%s interval=%s batch=%d mode=%s", cfg.WorkerID, cfg.SiteURL, cfg.PollInterval, cfg.Batch, mode)
+	}
 
 	sender := NewSender(cfg)
 
@@ -92,7 +91,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 			return 2
 		}
 
-		logger.Printf("test: sending to chat_id=%s", *chatID)
+		if *verbose {
+			logger.Printf("test: sending to chat_id=%s", *chatID)
+		}
 		result, err := sender.Send(ctx, "sendMessage", map[string]any{
 			"chat_id":    *chatID,
 			"text":       *text,
@@ -107,7 +108,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 			return 1
 		}
 
-		logger.Printf("test message sent: message_id=%d", result.MessageID)
+		if *verbose {
+			logger.Printf("test message sent: message_id=%d", result.MessageID)
+		}
 		fmt.Fprintf(stdout, "sent message %d\n", result.MessageID)
 		return 0
 	}
@@ -117,6 +120,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		Sender:   sender,
 		Batch:    cfg.Batch,
 		Interval: cfg.PollInterval,
+		Verbose:  *verbose,
 		Logger:   logger,
 	}
 
@@ -125,7 +129,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 			logger.Printf("pull failed: %v", err)
 			return 1
 		}
-		logger.Printf("one-shot cycle complete")
+		if *verbose {
+			logger.Printf("one-shot cycle complete")
+		}
 		return 0
 	}
 
@@ -134,6 +140,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		return 1
 	}
 
-	logger.Printf("exited")
+	if *verbose {
+		logger.Printf("exited")
+	}
 	return 0
 }

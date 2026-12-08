@@ -181,6 +181,7 @@ function telegram_expires_at(string $kind, int $now, int $windowEnd): int {
         case 'current_work':
             return $now + 60;
         case 'coming_up':
+        case 'compo_end':
             return $now + 300;
         default:
             return $windowEnd > $now ? $windowEnd : $now;
@@ -195,7 +196,7 @@ function telegram_render_reception(string $chatID, array $competition, array $ev
     $eventAlias = isset($event['alias']) ? (string) $event['alias'] : '';
 
     $blocks = [];
-    $blocks[] = '📥 Reception is open: <b>' . telegram_escape($title) . "</b>\n" . telegram_escape($eventTitle);
+    $blocks[] = 'Reception is open: <b>' . telegram_escape($title) . "</b>\n" . telegram_escape($eventTitle);
     if ($announce !== '') {
         $blocks[] = telegram_escape($announce);
     }
@@ -225,7 +226,7 @@ function telegram_render_voting(string $chatID, array $competition, array $event
     $competitionAlias = isset($competition['alias']) ? (string) $competition['alias'] : '';
 
     $blocks = [];
-    $blocks[] = '🗳 Voting is open: <b>' . telegram_escape($title) . "</b>\n" . telegram_escape($eventTitle);
+    $blocks[] = 'Voting is open: <b>' . telegram_escape($title) . "</b>\n" . telegram_escape($eventTitle);
 
     $meta = [];
     if ($worksCount > 0) {
@@ -250,16 +251,16 @@ function telegram_render_voting(string $chatID, array $competition, array $event
     ];
 }
 
-function telegram_render_coming_up(string $chatID, array $event, array $announce, string $siteURL): array {
+function telegram_render_announcement(string $chatID, array $event, array $announce, string $siteURL, string $defaultTitle): array {
     $title = isset($announce['title']) ? trim((string) $announce['title']) : '';
     if ($title === '') {
-        $title = 'Coming Up';
+        $title = $defaultTitle;
     }
     $description = isset($announce['description']) ? trim((string) $announce['description']) : '';
     $eventTitle = isset($event['title']) ? (string) $event['title'] : '';
     $eventAlias = isset($event['alias']) ? (string) $event['alias'] : '';
 
-    $line = '🎬 <b>' . telegram_escape($title) . '</b>';
+    $line = '<b>' . telegram_escape($title) . '</b>';
     if ($description !== '') {
         $line .= ' — ' . telegram_escape($description);
     }
@@ -278,8 +279,18 @@ function telegram_render_coming_up(string $chatID, array $event, array $announce
     ];
 }
 
+function telegram_render_coming_up(string $chatID, array $event, array $announce, string $siteURL): array {
+    return telegram_render_announcement($chatID, $event, $announce, $siteURL, 'Coming Up');
+}
+
+function telegram_render_compo_end(string $chatID, array $event, array $announce, string $siteURL): array {
+    return telegram_render_announcement($chatID, $event, $announce, $siteURL, 'Compo End');
+}
+
 function telegram_render_current_work(string $chatID, array $event, array $work, string $siteURL): array {
     $workTitle = isset($work['title']) ? (string) $work['title'] : '';
+    $position = isset($work['position']) ? (int) $work['position'] : 0;
+    $workLabel = ($position > 0 ? $position . '. ' : '') . $workTitle;
     $competitionTitle = isset($work['competition_title']) ? (string) $work['competition_title'] : '';
     $eventTitle = isset($event['title']) ? (string) $event['title'] : '';
     $eventAlias = isset($event['alias']) ? (string) $event['alias'] : '';
@@ -293,7 +304,7 @@ function telegram_render_current_work(string $chatID, array $event, array $work,
     }
 
     $text = telegram_join_blocks([
-        '🎬 Now showing: <b>' . telegram_escape($workTitle) . '</b>',
+        'Now showing: <b>' . telegram_escape($workLabel) . '</b>',
         implode(' — ', $subtitle),
         'Live voting: ' . rtrim($siteURL, '/') . '/live_voting/' . rawurlencode($eventAlias),
     ]);

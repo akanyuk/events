@@ -147,7 +147,7 @@ class live_voting extends active_record {
             unset($state['comingAnnounce']);
             unset($state['currentWorkID']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
-            $CTelegram->supersedeCurrent((int) $CEvents->record['id']);
+            $CTelegram->enqueueCompoEnd($CEvents->record, $state['endAnnounce']);
             NFWX::i()->jsonSuccess($state);
         }
 

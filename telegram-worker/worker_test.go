@@ -177,10 +177,27 @@ func testWorkerBuffer(outbox Outbox, sender MessageSender) (*Worker, *bytes.Buff
 	}, &buf
 }
 
-func TestWorkerLogsSuccess(t *testing.T) {
+func TestWorkerDoesNotLogSuccessByDefault(t *testing.T) {
 	outbox := &fakeOutbox{posts: []Post{{ID: 1, Method: "sendMessage"}}}
 	sender := &fakeSender{result: SendResult{OK: true, MessageID: 99}}
 	worker, buf := testWorkerBuffer(outbox, sender)
+
+	if err := worker.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+	if strings.Contains(buf.String(), "pull:") {
+		t.Fatalf("pull logged without verbose: %s", buf.String())
+	}
+	if strings.Contains(buf.String(), "sent") {
+		t.Fatalf("success logged without verbose: %s", buf.String())
+	}
+}
+
+func TestWorkerLogsSuccessWhenVerbose(t *testing.T) {
+	outbox := &fakeOutbox{posts: []Post{{ID: 1, Method: "sendMessage"}}}
+	sender := &fakeSender{result: SendResult{OK: true, MessageID: 99}}
+	worker, buf := testWorkerBuffer(outbox, sender)
+	worker.Verbose = true
 
 	if err := worker.RunOnce(context.Background()); err != nil {
 		t.Fatalf("RunOnce: %v", err)

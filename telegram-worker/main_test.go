@@ -205,12 +205,13 @@ func TestRunWritesLogFile(t *testing.T) {
 	logPath := filepath.Join(t.TempDir(), "worker.log")
 	var stdout, stderr bytes.Buffer
 	code := run(context.Background(), []string{
-		"-test", "-chat-id", "@chan", "-log-file", logPath,
+		"-test", "-chat-id", "@chan", "-verbose",
 	}, env(map[string]string{
 		"EVENTS_SITE_URL":        "https://events.example.org",
 		"TELEGRAM_WORKER_SECRET": "secret",
 		"TELEGRAM_BOT_TOKEN":     "TOKEN",
 		"TELEGRAM_API_BASE":      telegram.URL,
+		"TELEGRAM_LOG_FILE":      logPath,
 	}), &stdout, &stderr)
 
 	if code != 0 {
@@ -255,7 +256,26 @@ func TestRunUsesEnvLogFile(t *testing.T) {
 func TestRunRejectsUnwritableLogFile(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run(context.Background(), []string{
-		"-test", "-chat-id", "@chan", "-log-file", filepath.Join(t.TempDir(), "missing", "worker.log"),
+		"-test", "-chat-id", "@chan",
+	}, env(map[string]string{
+		"EVENTS_SITE_URL":        "https://events.example.org",
+		"TELEGRAM_WORKER_SECRET": "secret",
+		"TELEGRAM_BOT_TOKEN":     "TOKEN",
+		"TELEGRAM_LOG_FILE":      filepath.Join(t.TempDir(), "missing", "worker.log"),
+	}), &stdout, &stderr)
+
+	if code != 2 {
+		t.Fatalf("code = %d, stderr = %s", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "log file") {
+		t.Fatalf("stderr = %s", stderr.String())
+	}
+}
+
+func TestRunRejectsLogFileFlag(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run(context.Background(), []string{
+		"-test", "-chat-id", "@chan", "-log-file", filepath.Join(t.TempDir(), "worker.log"),
 	}, env(map[string]string{
 		"EVENTS_SITE_URL":        "https://events.example.org",
 		"TELEGRAM_WORKER_SECRET": "secret",
@@ -265,7 +285,35 @@ func TestRunRejectsUnwritableLogFile(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("code = %d, stderr = %s", code, stderr.String())
 	}
-	if !strings.Contains(stderr.String(), "log file") {
+	if !strings.Contains(stderr.String(), "flag provided but not defined: -log-file") {
 		t.Fatalf("stderr = %s", stderr.String())
+	}
+}
+
+func TestRunWithoutVerboseDoesNotLogSuccess(t *testing.T) {
+	telegram := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `{"ok":true,"result":{"message_id":66}}`)
+	}))
+	defer telegram.Close()
+
+	logPath := filepath.Join(t.TempDir(), "quiet.log")
+	var stdout, stderr bytes.Buffer
+	code := run(context.Background(), []string{"-test", "-chat-id", "@chan"}, env(map[string]string{
+		"EVENTS_SITE_URL":        "https://events.example.org",
+		"TELEGRAM_WORKER_SECRET": "secret",
+		"TELEGRAM_BOT_TOKEN":     "TOKEN",
+		"TELEGRAM_API_BASE":      telegram.URL,
+		"TELEGRAM_LOG_FILE":      logPath,
+	}), &stdout, &stderr)
+
+	if code != 0 {
+		t.Fatalf("code = %d, stderr = %s", code, stderr.String())
+	}
+	logged, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("read log: %v", err)
+	}
+	if strings.Contains(string(logged), "test message sent") {
+		t.Fatalf("success logged without verbose: %s", logged)
 	}
 }

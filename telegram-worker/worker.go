@@ -23,6 +23,7 @@ type Worker struct {
 	Sender   MessageSender
 	Batch    int
 	Interval time.Duration
+	Verbose  bool
 	Logger   *log.Logger
 }
 
@@ -32,7 +33,7 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if len(posts) > 0 {
+	if w.Verbose && len(posts) > 0 {
 		w.logger().Printf("pull: %d post(s)", len(posts))
 	}
 
@@ -46,7 +47,9 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 
 		ack := Ack{ID: post.ID, OK: result.OK, MessageID: result.MessageID}
 		if result.OK {
-			w.logger().Printf("post %d: sent %s message_id=%d", post.ID, post.Method, result.MessageID)
+			if w.Verbose {
+				w.logger().Printf("post %d: sent %s message_id=%d", post.ID, post.Method, result.MessageID)
+			}
 		} else {
 			ack.ErrorCode = result.ErrorCode
 			ack.Description = result.Description
@@ -69,7 +72,9 @@ func (w *Worker) Run(ctx context.Context) error {
 		interval = 5 * time.Second
 	}
 
-	w.logger().Printf("worker started: interval=%s batch=%d", interval, w.batch())
+	if w.Verbose {
+		w.logger().Printf("worker started: interval=%s batch=%d", interval, w.batch())
+	}
 	if err := w.RunOnce(ctx); err != nil && ctx.Err() == nil {
 		w.logger().Printf("pull failed: %v", err)
 	}
@@ -80,7 +85,9 @@ func (w *Worker) Run(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
-			w.logger().Printf("worker stopped")
+			if w.Verbose {
+				w.logger().Printf("worker stopped")
+			}
 			return nil
 		case <-ticker.C:
 			if err := w.RunOnce(ctx); err != nil && ctx.Err() == nil {
