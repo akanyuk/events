@@ -130,19 +130,19 @@ $(document).ready(function(){
 <div id="custom-filters" style="display: none;">
 	<div class="col-sm-12 col-md-12 col-xl-12">
 		<div class="pull-right">
-			<button id="export-logs" class="btn btn-info" title="Выгрузить выбранное в документ MS Word">Выгрузить выбранное</button>
+			<button id="export-logs" class="btn btn-info" title="Export selected to MS Word document">Export selected</button>
 		</div>
-		с <input id="logs-filter-from" class="form-control" data-datepicker="1" readonly="readonly" placeholder="dd.mm.yyyy" style="width: 100px;" value="<?php echo  mktime (0, 0, 0, date('n'), 1, date('Y'))?>"  data-timestamp="<?php echo  mktime (0, 0, 0, date('n'), 1, date('Y'))?>" /> 
-		по <input id="logs-filter-to" class="form-control" data-datepicker="1" readonly="readonly" placeholder="dd.mm.yyyy" style="width: 100px;" value="<?php echo time()?>" data-timestamp="<?php echo time()?>" />
+		from <input id="logs-filter-from" class="form-control" data-datepicker="1" readonly="readonly" placeholder="dd.mm.yyyy" style="width: 100px;" value="<?php echo  mktime (0, 0, 0, date('n'), 1, date('Y'))?>"  data-timestamp="<?php echo  mktime (0, 0, 0, date('n'), 1, date('Y'))?>" /> 
+		to <input id="logs-filter-to" class="form-control" data-datepicker="1" readonly="readonly" placeholder="dd.mm.yyyy" style="width: 100px;" value="<?php echo time()?>" data-timestamp="<?php echo time()?>" />
 		&nbsp;
-		<select id="logs-filter-poster" class="form-control" title="Логин пользователя">
-			<option value="0">--- Все ---</option>
+		<select id="logs-filter-poster" class="form-control" title="User login">
+			<option value="0">--- All ---</option>
 			<?php foreach($users as $user) { ?>
 				<option value="<?php echo $user['id']?>"><?php echo htmlspecialchars($user['poster_username'])?></option>
 			<?php } ?>		
 		</select>
-		<select id="logs-filter-kind" class="form-control" title="Событие">
-			<option value="0">--- Все ---</option>
+		<select id="logs-filter-kind" class="form-control" title="Event">
+			<option value="0">--- All ---</option>
 			<?php foreach($Module->kinds as $label=>$groups) { ?>
 				<optgroup label="<?php echo $label?>">
 					<?php foreach($groups as $id=>$kind) { ?>
@@ -158,8 +158,8 @@ $(document).ready(function(){
 <table id="logs" class="table table-striped">
 	<thead>
 		<tr>
-			<th>Дата</th>
-			<th>Сообщение</th>
+			<th>Date</th>
+			<th>Message</th>
 			<th>Login</th>
 			<th>Browser / URL</th>
 			<th>IP</th>

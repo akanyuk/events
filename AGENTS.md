@@ -173,7 +173,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 - **CSS**: обычный CSS без препроцессоров; один файл на область, секционные комментарии; тёмная тема — `[data-bs-theme="dark"]`; языковая видимость — `html[lang="ru"] ...`.
 - **i18n**: строки — массивы в `src/lang/<Language>/*.php` с ключами-фразами (`'cabinet add work'`); в коде `$lang = NFW::i()->getLang('main')`. Новые строки добавляйте в оба языка.
 - **Расширение под событие**: используйте `NFWX::hook($name, $eventAlias, $params)` и файл `src/hooks/<eventAlias>/<name>.php` вместо правки общих шаблонов.
-- **Стиль комментариев**: модуль — `/** @desc ... */` перед классом; шаблон — `/** @var array $page */`; в конфигах допустимы русские комментарии. Коммиты — по-английски, короткие, без Conventional Commits; рабочая ветка `develop`, PR в `master`.
+- **Стиль комментариев**: модуль — `/** @desc ... */` перед классом; шаблон — `/** @var array $page */`; в конфигах допустимы русские комментарии. Коммиты — по-английски, короткие, без Conventional Commits; рабочая ветка — `master` (ветки `develop` в репозитории нет), PR — в `master`.
 - **Не редактируйте** `public_html/assets`, `public_html/vendor`, `public_html/{cache,files,media}`, `var/{images_cache,protected_media,SxGeo*}` — это генерируемые каталоги (gitignored).
 - **Кэш ассетов**: после правки `src/resources/**` удалите соответствующий файл/папку в `public_html/assets` — обычные ресурсы перезаписываются только при разнице mtime > 1 часа, а `copy`-бандлы (`ckeditor`, `dataTables`) — только когда файла ещё нет.
 - `current_controler` влияет и на имя action-метода, и на путь шаблона; в `controlers/events.php` его намеренно переключают на `main`, чтобы найти `templates/events/main/*.tpl`.

@@ -69,7 +69,7 @@ if ($Module->record['edited']) {
                 <?php if ($isOnlyEventCompetition): ?>
                     <div class="row">
                         <div class="col-md-offset-2 col-md-10">
-                            <div class="alert alert-warning">Название конкурса не будет отображаться на странице события, так как у события только один конкурс.</div>
+                            <div class="alert alert-warning">Competition title is not displayed on the event page because the event has only one competition.</div>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -79,7 +79,7 @@ if ($Module->record['edited']) {
                 <?php if ($isOnlyEventCompetition): ?>
                     <div class="row">
                         <div class="col-md-offset-2 col-md-10">
-                            <div class="alert alert-warning">Анонс конкурса не будет отображаться на странице события, так как у события только один конкурс.</div>
+                            <div class="alert alert-warning">Competition announcement is not displayed on the event page because the event has only one competition.</div>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -101,8 +101,7 @@ if ($Module->record['edited']) {
                         <div class="alert alert-warning alert-dismissible">
                             <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span
                                         aria-hidden="true">&times;</span></button>
-                            Если не указаны даты начала и окончания голосования, <br/>то все принятые этого компо будут
-                            отображаться сразу же после принятия оператором!
+                            If the voting start and end dates are not set, all works accepted for this compo will be displayed immediately after the operator accepts them!
                         </div>
                     </div>
                 </div>

@@ -16,12 +16,12 @@ class pages extends active_record {
 	);
 	
 	var $attributes = array(
-		'title' => array('desc'=>'Заголовок страницы', 'type'=>'str', 'required'=>true, 'minlength'=>4, 'maxlength'=>255),
-		'content' => array('desc'=>'Содержимое страницы', 'type'=>'str', 'maxlength'=>1048576),
-		'path' => array('desc'=>'Относительный путь', 'type'=>'str', 'unique'=>true, 'maxlength'=>255),
-		'meta_keywords' => array('desc'=>'SEO: ключевые слова через&nbsp;запятую', 'type'=>'str', 'maxlength'=>255),
-		'meta_description' => array('desc'=>'SEO: описание страницы', 'type'=>'str', 'maxlength'=>255),
-		'is_active' => array('desc'=>'Страница активна', 'type'=>'bool')
+		'title' => array('desc'=>'Page title', 'type'=>'str', 'required'=>true, 'minlength'=>4, 'maxlength'=>255),
+		'content' => array('desc'=>'Page content', 'type'=>'str', 'maxlength'=>1048576),
+		'path' => array('desc'=>'Relative path', 'type'=>'str', 'unique'=>true, 'maxlength'=>255),
+		'meta_keywords' => array('desc'=>'SEO: comma-separated&nbsp;keywords', 'type'=>'str', 'maxlength'=>255),
+		'meta_description' => array('desc'=>'SEO: page description', 'type'=>'str', 'maxlength'=>255),
+		'is_active' => array('desc'=>'Page is active', 'type'=>'bool')
 	);
 	
 	function __construct($record_id = false) {
@@ -113,7 +113,7 @@ class pages extends active_record {
 		
 			$records = $this->getRecords();
 			if ($records === false) {
-				$this->error('Не удалось получить список страниц.', __FILE__, __LINE__);
+				$this->error('Unable to fetch records', __FILE__, __LINE__);
 				return false;
 			}
 				

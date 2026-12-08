@@ -1,12 +1,12 @@
 <?php 
-NFW::i()->assign('page_title', $Module->record['title'].' / Редактирование');
+NFW::i()->assign('page_title', $Module->record['title'].' / Edit');
 
 NFW::i()->breadcrumb = array(
-	array('url' => 'admin/pages', 'desc' => 'Страницы'),
+	array('url' => 'admin/pages', 'desc' => 'Pages'),
 	array('desc' => $Module->record['title'])
 );
 
-NFW::i()->breadcrumb_status = '<a href="'.NFW::i()->base_path.$Module->record['path'].'">Открыть страницу на сайте</a>';
+NFW::i()->breadcrumb_status = '<a href="'.NFW::i()->base_path.$Module->record['path'].'">Open page on the site</a>';
 
 NFW::i()->registerResource('jquery.activeForm');
 NFW::i()->registerResource('jquery.jgrowl');
@@ -23,7 +23,7 @@ $(document).ready(function(){
  	 		action: '<?php echo $Module->formatURL('update').'&record_id='.$Module->record['id']?>',
  			success: function(response) {
  	 			if (response.is_updated) {
- 	 				$.jGrowl('Изменения сохранены');
+ 	 				$.jGrowl('Changes saved');
  	 			}
  			}
  		});
@@ -35,7 +35,7 @@ $(document).ready(function(){
 	<?php if (NFW::i()->checkPermissions('pages', 'delete')): ?>
 	// Action 'delete'
 	$('[id="pages-delete"]').click(function(){
-		if (!confirm('Удалить запись?')) return false;
+		if (!confirm('Delete record?')) return false;
 
 		$.post('<?php echo $Module->formatURL('delete')?>', { record_id: '<?php echo $Module->record['id']?>' }, function(response){
 			if (response != 'success') {
@@ -52,9 +52,9 @@ $(document).ready(function(){
 </script>
 
 <ul class="nav nav-tabs" role="tablist">
-	<li role="presentation" class="active"><a href="#content" aria-controls="content" role="tab" data-toggle="tab">Текст</a></li>
-	<li role="presentation"><a href="#params" aria-controls="params" role="tab" data-toggle="tab">Параметры страницы</a></li>
-	<li role="presentation"><a href="#media" aria-controls="media" role="tab" data-toggle="tab">Файлы</a></li>
+	<li role="presentation" class="active"><a href="#content" aria-controls="content" role="tab" data-toggle="tab">Content</a></li>
+	<li role="presentation"><a href="#params" aria-controls="params" role="tab" data-toggle="tab">Page settings</a></li>
+	<li role="presentation"><a href="#media" aria-controls="media" role="tab" data-toggle="tab">Files</a></li>
 </ul>
 
 <div class="tab-content">
@@ -76,7 +76,7 @@ $(document).ready(function(){
 				<div class="col-md-10 col-md-offset-2">
 					<?php if (NFW::i()->checkPermissions('pages', 'delete')): ?>
 					<div class="pull-right">
-						<a id="pages-delete" href="#" class="text-danger"><span class="glyphicon glyphicon-remove"></span> Удалить страницу</a>
+						<a id="pages-delete" href="#" class="text-danger"><span class="glyphicon glyphicon-remove"></span> Delete page</a>
 					</div>
 					<?php endif; ?>
 					<button type="submit" class="btn btn-primary"><span class="glyphicon glyphicon-floppy-disk"></span> <?php echo NFW::i()->lang['Save changes']?></button>

@@ -328,7 +328,7 @@ class events extends active_record {
         }
 
         if (NFW::i()->db->num_rows($result)) {
-            $errors['alias'] = 'Дублирование поля «' . $this->attributes['alias']['desc'] . '» недопустимо.';
+            $errors['alias'] = NFW::i()->lang['Errors']['Dupe1'] . $this->attributes['alias']['desc'] . NFW::i()->lang['Errors']['Dupe2'];
         }
 
         return $errors;

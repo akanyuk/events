@@ -1,5 +1,5 @@
 <?php
-NFW::i()->assign('page_title', 'Страницы / редактирование');
+NFW::i()->assign('page_title', 'Pages / edit');
  
 NFW::i()->registerResource('dataTables');
 NFW::i()->registerResource('dataTables/Scroller');
@@ -32,13 +32,13 @@ $(document).ready(function(){
 	config.rowCallback = function(row, data, index) {
 		// Make clickable URL
 		if (data[0].is_active) {
-			$('td:eq(0)', row).html('<a href="<?php echo $Module->formatURL('update')?>&record_id=' + data[0].id + '" title="Редактировать параметры страницы">' + data[1] + '</a>');
+			$('td:eq(0)', row).html('<a href="<?php echo $Module->formatURL('update')?>&record_id=' + data[0].id + '" title="Edit page settings">' + data[1] + '</a>');
 		}
 		else {
-			$('td:eq(0)', row).html('<a class="text-muted" href="<?php echo $Module->formatURL('update')?>&record_id=' + data[0].id + '" title="Редактировать параметры страницы">' + data[1] + '</a>');
+			$('td:eq(0)', row).html('<a class="text-muted" href="<?php echo $Module->formatURL('update')?>&record_id=' + data[0].id + '" title="Edit page settings">' + data[1] + '</a>');
 		}
 		
-		$('td:eq(1)', row).html('<a href="<?php echo NFW::i()->base_path?>' + data[2] + '" title="Открыть страницу на сайте">' + (data[2] ? data[2] : '/') + '</a>');
+		$('td:eq(1)', row).html('<a href="<?php echo NFW::i()->base_path?>' + data[2] + '" title="Open page on the site">' + (data[2] ? data[2] : '/') + '</a>');
 
 		// Dates
 		$('td:eq(2)', row).html(data[3] ? formatDateTime(data[3]) : '');
@@ -53,7 +53,7 @@ $(document).ready(function(){
 </script>
 <div id="custom-filters" style="display: none;">
 	<?php if (NFW::i()->checkPermissions('pages', 'insert')) : ?>
-		<a href="<?php echo $Module->formatURL('insert')?>" class="btn btn-primary"><span class="glyphicon glyphicon-plus"></span> Новая страница</a>
+		<a href="<?php echo $Module->formatURL('insert')?>" class="btn btn-primary"><span class="glyphicon glyphicon-plus"></span> New page</a>
 	<?php endif; ?>
 </div>
 
@@ -61,10 +61,10 @@ $(document).ready(function(){
 	<thead>
 		<tr>
 			<th></th>
-			<th>Заголовок</th>
-			<th>Путь</th>
-			<th>Изменена</th>
-			<th>Кем</th>
+			<th>Title</th>
+			<th>Path</th>
+			<th>Modified</th>
+			<th>By</th>
 		</tr>
 	</thead>
 	<tbody></tbody>

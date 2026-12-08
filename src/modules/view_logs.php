@@ -55,8 +55,8 @@ class view_logs extends logs {
 	        		
 	        		if (isset($parent_attributes[$varname])) {
 		        		if ($parent_attributes[$varname]['type'] == 'bool') {
-		        			$a['old'] = ($a['old']) ? 'Да' : 'Нет';
-		        			$a['new'] = ($a['new']) ? 'Да' : 'Нет';
+		        			$a['old'] = ($a['old']) ? 'Yes' : 'No';
+		        			$a['new'] = ($a['new']) ? 'Yes' : 'No';
 		        		}
 		        		elseif ($parent_attributes[$varname]['type'] == 'date') {
 		        			$a['old'] = ($a['old']) ? date('d.m.Y', $a['old']) : '-';

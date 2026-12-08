@@ -215,7 +215,7 @@ class competitions extends active_record {
         $this->error_report_type = 'plain';
         $records = $this->getRecords(array('filter' => array('event_id' => $CEvents->record['id'])));
         if ($records === false) {
-            $this->error('Не удалось получить список записей.', __FILE__, __LINE__);
+            $this->error('Unable to fetch records', __FILE__, __LINE__);
             return false;
         }
 

@@ -13,16 +13,16 @@ TR.odd TD { background-color:#eeeeee; }
 </style>
 </head>
 <body>
-<h1>Логи сайта <?php echo $_SERVER['HTTP_HOST']?></h1>
-<p>за период с <strong><?php echo date('d.m.Y', $posted_from)?></strong> по <strong><?php echo date('d.m.Y', $posted_to)?></strong></p>
-<p>отфильтровано всего: <strong><?php echo count($logs)?> записей.</strong></p>
-<p>дата выгрузки: <strong><?php echo date('d.m.Y H:i:s')?></strong></p>
+<h1>Site logs <?php echo $_SERVER['HTTP_HOST']?></h1>
+<p>for the period from <strong><?php echo date('d.m.Y', $posted_from)?></strong> to <strong><?php echo date('d.m.Y', $posted_to)?></strong></p>
+<p>total filtered: <strong><?php echo count($logs)?> records.</strong></p>
+<p>export date: <strong><?php echo date('d.m.Y H:i:s')?></strong></p>
 <p>&nbsp;</p>
 <table>
 	<thead>
 		<tr>
-			<th>Дата</th>
-			<th>Сообщение</th>
+			<th>Date</th>
+			<th>Message</th>
 			<th>Login</th>
 			<th>Browser</th>
 			<th>IP</th>
@@ -37,7 +37,7 @@ TR.odd TD { background-color:#eeeeee; }
 				<td><?php echo htmlspecialchars($log['poster_username'])?></td>
 				<td class="nw"><?php echo (($log['browser']) ? htmlspecialchars($log['browser']) : 'unknown')?></td>
 				<td><?php echo $log['ip']?></td>
-				<td><a href="<?php echo $log['url']?>">Открыть</a></td>
+				<td><a href="<?php echo $log['url']?>">Open</a></td>
 			</tr>
 		<?php } ?>
 	</tbody>

@@ -77,7 +77,7 @@ $(document).ready(function(){
 	
 	<div class="modal-footer" style="padding-left: 30px;">
 		<div class="pull-right">
-			<button data-rel="remove-preview-photo" id="<?php echo $preview['id'] ?>" class="btn btn-danger btn-rc" style="display: <?php echo $preview['url'] ? 'block' : 'none'?>"><span class="glyphicon glyphicon-remove"></span> Удалить фото</button>
+			<button data-rel="remove-preview-photo" id="<?php echo $preview['id'] ?>" class="btn btn-danger btn-rc" style="display: <?php echo $preview['url'] ? 'block' : 'none'?>"><span class="glyphicon glyphicon-remove"></span> Remove photo</button>
 		</div>
 	
 		<form id="<?php echo $session_id?>" class="form-horizontal" action="<?php echo NFW::i()->base_path.'media.php?action=upload&session_id='.$session_id?>" enctype="multipart/form-data">

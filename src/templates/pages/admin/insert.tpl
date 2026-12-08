@@ -1,9 +1,9 @@
 <?php
-NFW::i()->assign('page_title', 'Страницы / добавить');
+NFW::i()->assign('page_title', 'Pages / add');
 
 NFW::i()->breadcrumb = array(
-	array('url' => 'admin/pages', 'desc' => 'Страницы'),
-	array('desc' => 'Добавить')
+	array('url' => 'admin/pages', 'desc' => 'Pages'),
+	array('desc' => 'Add')
 );
 
 NFW::i()->registerResource('jquery.activeForm');
