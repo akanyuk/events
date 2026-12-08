@@ -45,16 +45,21 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 			continue
 		}
 
+		method := result.Method
+		if method == "" {
+			method = post.Method
+		}
+
 		ack := Ack{ID: post.ID, OK: result.OK, MessageID: result.MessageID}
 		if result.OK {
 			if w.Verbose {
-				w.logger().Printf("post %d: sent %s message_id=%d", post.ID, post.Method, result.MessageID)
+				w.logger().Printf("post %d: sent %s message_id=%d", post.ID, method, result.MessageID)
 			}
 		} else {
 			ack.ErrorCode = result.ErrorCode
 			ack.Description = result.Description
 			ack.RetryAfter = result.RetryAfter
-			w.logger().Printf("post %d: rejected %s code=%d description=%q", post.ID, post.Method, result.ErrorCode, result.Description)
+			w.logger().Printf("post %d: rejected %s code=%d description=%q", post.ID, method, result.ErrorCode, result.Description)
 		}
 
 		if err := w.Outbox.Ack(ctx, ack); err != nil {

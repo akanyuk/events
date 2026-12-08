@@ -251,7 +251,7 @@ function telegram_render_voting(string $chatID, array $competition, array $event
     ];
 }
 
-function telegram_render_announcement(string $chatID, array $event, array $announce, string $siteURL, string $defaultTitle): array {
+function telegram_render_announcement(string $chatID, array $event, array $announce, string $siteURL, string $defaultTitle, bool $includeLiveLink = true): array {
     $title = isset($announce['title']) ? trim((string) $announce['title']) : '';
     if ($title === '') {
         $title = $defaultTitle;
@@ -265,15 +265,19 @@ function telegram_render_announcement(string $chatID, array $event, array $annou
         $line .= ' — ' . telegram_escape($description);
     }
 
+    $blocks = [
+        $line,
+        telegram_escape($eventTitle),
+    ];
+    if ($includeLiveLink) {
+        $blocks[] = 'Live voting: ' . rtrim($siteURL, '/') . '/live_voting/' . rawurlencode($eventAlias);
+    }
+
     return [
         'method' => 'sendMessage',
         'params' => [
             'chat_id' => $chatID,
-            'text' => telegram_join_blocks([
-                $line,
-                telegram_escape($eventTitle),
-                'Live voting: ' . rtrim($siteURL, '/') . '/live_voting/' . rawurlencode($eventAlias),
-            ]),
+            'text' => telegram_join_blocks($blocks),
             'parse_mode' => 'HTML',
         ],
     ];
@@ -284,7 +288,7 @@ function telegram_render_coming_up(string $chatID, array $event, array $announce
 }
 
 function telegram_render_compo_end(string $chatID, array $event, array $announce, string $siteURL): array {
-    return telegram_render_announcement($chatID, $event, $announce, $siteURL, 'Compo End');
+    return telegram_render_announcement($chatID, $event, $announce, $siteURL, 'Compo End', false);
 }
 
 function telegram_render_current_work(string $chatID, array $event, array $work, string $siteURL): array {

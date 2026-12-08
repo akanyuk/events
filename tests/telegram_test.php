@@ -159,7 +159,7 @@ $compoEnd = telegram_render_compo_end('-100111', ['title' => 'Demo Party', 'alia
     'description' => 'The competition',
 ], $site);
 assert_contains('compo end title', '<b>Compo End</b> — The competition', $compoEnd['params']['text']);
-assert_contains('compo end link', $site . '/live_voting/the_event', $compoEnd['params']['text']);
+assert_not_contains('compo end has no live link', 'Live voting:', $compoEnd['params']['text']);
 
 $compoEndEmpty = telegram_render_compo_end('-100111', ['title' => 'Demo Party', 'alias' => 'the_event'], [
     'title' => '',

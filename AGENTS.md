@@ -155,7 +155,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 → {"ok":true}
 ```
 
-Воркер отправляет `params` как JSON в `https://api.telegram.org/bot<token>/<method>`. При ошибке `sendPhoto` с `400`/`413` он повторяет `sendMessage`, используя `caption` как `text`; `401/403/429/5xx` уходят в ack без fallback. `429` → ретрай через `retry_after`; постоянные `400/401/403/404/413` → `failed`; остальное — backoff (5/10/20/30 секунд) до `expires_at`.
+`sendMessage` уходит в Bot API JSON-ом. Для `sendPhoto` воркер скачивает `photo` по URL с сайта и отправляет файл через `multipart/form-data` — Telegram не должен сам обращаться к сайту (его доступ к `events.retroscene.org` может быть заблокирован). При ошибке скачивания или ответе Telegram `400/413` воркер повторяет `sendMessage`, используя `caption` как `text`; `401/403/429/5xx` уходят в ack без fallback. `429` → ретрай через `retry_after`; постоянные `400/401/403/404/413` → `failed`; остальное — backoff (5/10/20/30 секунд) до `expires_at`.
 
 ### Go-воркер (`telegram-worker/`)
 
