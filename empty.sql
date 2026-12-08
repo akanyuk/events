@@ -22,6 +22,7 @@ CREATE TABLE `competitions` (
   `alias` varchar(32) NOT NULL DEFAULT '',
   `works_type` varchar(64) NOT NULL DEFAULT '',
   `announcement` text,
+  `reception_announce` text,
   `reception_from` int unsigned NOT NULL DEFAULT '0',
   `reception_to` int unsigned NOT NULL DEFAULT '0',
   `voting_from` int unsigned NOT NULL DEFAULT '0',
@@ -218,6 +219,44 @@ CREATE TABLE `settings` (
 
 INSERT INTO `settings` (`id`, `is_admin`, `name`, `varname`, `attributes`, `values`, `edited`, `edited_by`, `edited_username`, `edited_ip`) VALUES
 (1,	1,	'Project Settings',	'project_settings',	'meta_description.desc = SEO: meta_description\r\nmeta_description.type=str\r\n\r\nmeta_keywords.desc = SEO: meta_keywords\r\nmeta_keywords.type=str\r\n\r\nemail_from.desc = e-mail in notifies\r\nemail_from.type=str\r\n\r\nemail_from_name.desc = Sender name in notifies\r\nemail_from_name.type=str\r\n\r\nfooter.desc = Footer content (HTML)\r\nfooter.type = textarea\r\n\r\ndisable_activities.desc = Disable recording of activities\r\ndisable_activities.type = bool\r\n\r\n53c_competition_id.desc = 53c competition ID\r\n53c_competition_id.type = int',	'YToxOntpOjA7YTo3OntzOjE2OiJtZXRhX2Rlc2NyaXB0aW9uIjtzOjE2OiJEZW1vc2NlbmUgZXZlbnRzIjtzOjEzOiJtZXRhX2tleXdvcmRzIjtzOjg1OiJEZW1vc2NlbmUsINC00LXQvNC+0YHRhtC10L3QsCwg0LTQtdC80L7Qv9Cw0YLQuCwgWlgtU3BlY3RydW0sIEF0YXJpLCBDb21tb2RvcmUsIEFtaWdhIjtzOjEwOiJlbWFpbF9mcm9tIjtzOjE5OiJib290QHJldHJvc2NlbmUub3JnIjtzOjE1OiJlbWFpbF9mcm9tX25hbWUiO3M6MTk6ImJvb3RAcmV0cm9zY2VuZS5vcmciO3M6NjoiZm9vdGVyIjtzOjYzMjoiPGRpdiBjbGFzcz0iY29udGFpbmVyIj4NCiAgICA8Zm9vdGVyIGNsYXNzPSJkLWZsZXggZmxleC13cmFwIGp1c3RpZnktY29udGVudC1iZXR3ZWVuIGFsaWduLWl0ZW1zLWNlbnRlciBweS0zIG15LTQgYm9yZGVyLXRvcCI+DQogICAgICAgIDxwIGNsYXNzPSJjb2wtbWQtNCBtYi0wIj48YSBocmVmPSJodHRwczovL3JldHJvc2NlbmUub3JnIiBjbGFzcz0ibmF2LWxpbmsgcHgtMiB0ZXh0LWJvZHktc2Vjb25kYXJ5Ij7CqSAyMDI0PC9hPjwvcD4NCg0KICAgICAgICA8dWwgY2xhc3M9Im5hdiBjb2wtbWQtNCBqdXN0aWZ5LWNvbnRlbnQtZW5kIj4NCiAgICAgICAgICAgIDxsaSBjbGFzcz0ibmF2LWl0ZW0iPjxhIGhyZWY9Imh0dHBzOi8vZ2l0aHViLmNvbS9ha2FueXVrL2V2ZW50cyIgY2xhc3M9Im5hdi1saW5rIHB4LTIgdGV4dC1ib2R5LXNlY29uZGFyeSI+U291cmNlczwvYT4NCiAgICAgICAgICAgIDwvbGk+DQogICAgICAgICAgICA8bGkgY2xhc3M9Im5hdi1pdGVtIj48YSBocmVmPSJodHRwczovL3QubWUvcmV0cm9zY2VuZV9ldmVudHMiIGNsYXNzPSJuYXYtbGluayBweC0yIHRleHQtYm9keS1zZWNvbmRhcnkiPlRlbGVncmFtPC9hPjwvbGk+DQogICAgICAgIDwvdWw+DQogICAgPC9mb290ZXI+DQo8L2Rpdj4iO3M6MTg6ImRpc2FibGVfYWN0aXZpdGllcyI7aTowO3M6MTg6IjUzY19jb21wZXRpdGlvbl9pZCI7aToxO319',	1791310210,	5,	'admin',	'172.23.0.1');
+
+DROP TABLE IF EXISTS `telegram_posts`;
+CREATE TABLE `telegram_posts` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `event_id` int unsigned NOT NULL DEFAULT '0',
+  `competition_id` int unsigned DEFAULT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT '',
+  `dedup_key` varchar(191) DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'pending',
+  `chat_id` varchar(64) DEFAULT NULL,
+  `method` varchar(32) DEFAULT NULL,
+  `params` text,
+  `scheduled_at` int unsigned NOT NULL DEFAULT '0',
+  `expires_at` int unsigned NOT NULL DEFAULT '0',
+  `attempts` int unsigned NOT NULL DEFAULT '0',
+  `next_attempt_at` int unsigned NOT NULL DEFAULT '0',
+  `claimed_until` int unsigned NOT NULL DEFAULT '0',
+  `message_id` bigint unsigned DEFAULT NULL,
+  `error` text,
+  `created_at` int unsigned NOT NULL DEFAULT '0',
+  `sent_at` int unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `dedup_key` (`dedup_key`),
+  KEY `status_next` (`status`,`next_attempt_at`),
+  KEY `event_kind` (`event_id`,`kind`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+
+DROP TABLE IF EXISTS `telegram_state`;
+CREATE TABLE `telegram_state` (
+  `name` varchar(64) NOT NULL,
+  `value` text,
+  PRIMARY KEY (`name`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+
+INSERT INTO `telegram_state` (`name`, `value`) VALUES ('baseline_at', '0');
+
+INSERT INTO `settings` (`is_admin`, `name`, `varname`, `attributes`, `values`, `edited`, `edited_by`, `edited_username`, `edited_ip`) VALUES
+(1, 'Telegram channels', 'telegram_channels', 'group.desc = Event alias group\r\ngroup.type = str\r\n\r\nchat_id.desc = Telegram chat id (-100... or @channel)\r\nchat_id.type = str', 'YTowOnto=', UNIX_TIMESTAMP(), 1, 'admin', NULL);
 
 DROP TABLE IF EXISTS `timeline`;
 CREATE TABLE `timeline` (

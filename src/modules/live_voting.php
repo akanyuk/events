@@ -106,8 +106,10 @@ class live_voting extends active_record {
             $this->error($CEvents->last_msg, __FILE__, __LINE__);
             NFWX::i()->jsonError(400, $this->last_msg);
         }
+        $CTelegram = new telegram();
 
         if (isset($_POST['stopAll']) && $_POST['stopAll']) {
+            $CTelegram->supersedeCurrent((int) $CEvents->record['id']);
             apcu_delete(storageKeyPrefix . $_GET['event_id']);
             NFWX::i()->jsonSuccess();
         }
@@ -126,12 +128,14 @@ class live_voting extends active_record {
             $state['works'] = [];
             unset($state['currentWorkID']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            $CTelegram->enqueueComingUp($CEvents->record, $state['comingAnnounce']);
             NFWX::i()->jsonSuccess($state);
         }
 
         if (isset($_POST['comingAnnounceStop']) && $_POST['comingAnnounceStop']) {
             unset($state['comingAnnounce']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            $CTelegram->supersedeCurrent((int) $CEvents->record['id']);
             NFWX::i()->jsonSuccess($state);
         }
 
@@ -143,6 +147,7 @@ class live_voting extends active_record {
             unset($state['comingAnnounce']);
             unset($state['currentWorkID']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            $CTelegram->supersedeCurrent((int) $CEvents->record['id']);
             NFWX::i()->jsonSuccess($state);
         }
 
@@ -157,6 +162,7 @@ class live_voting extends active_record {
         if (isset($_POST['clearCurrent']) && $_POST['clearCurrent']) {
             unset($state['currentWorkID']);
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            $CTelegram->supersedeCurrent((int) $CEvents->record['id']);
             NFWX::i()->jsonSuccess($state);
         }
 
@@ -165,12 +171,17 @@ class live_voting extends active_record {
             if ($currentID <= 0 || !isset($state['works'][$currentID])) {
                 NFWX::i()->jsonError(400, 'Current work must have open voting');
             }
+            $previousCurrentID = isset($state['currentWorkID']) ? (int) $state['currentWorkID'] : 0;
             $state['currentWorkID'] = $currentID;
             apcu_store(storageKeyPrefix . $_GET['event_id'], $state, memoryStorageTtlSec);
+            if ($previousCurrentID !== $currentID) {
+                $CTelegram->enqueueCurrentWork($CEvents->record, $state['works'][$currentID]);
+            }
             NFWX::i()->jsonSuccess($state);
         }
 
         if (isset($_POST['start'])) {
+            $previousCurrentID = isset($state['currentWorkID']) ? (int) $state['currentWorkID'] : 0;
             $CWorks = new works($_POST['start']);
             if ($CWorks->record['id']) {
                 $state['works'][$CWorks->record['id']] = [
@@ -195,14 +206,19 @@ class live_voting extends active_record {
                 unset($state['endAnnounce']);
 
                 $state['currentWorkID'] = (int) $CWorks->record['id'];
+                if ($previousCurrentID !== (int) $CWorks->record['id']) {
+                    $CTelegram->enqueueCurrentWork($CEvents->record, $state['works'][$state['currentWorkID']]);
+                }
             }
         }
 
         if (isset($_POST['stop'])) {
             $stopID = intval($_POST['stop']);
+            $wasCurrent = (int) ($state['currentWorkID'] ?? 0) === $stopID;
             unset($state['works'][$stopID]);
-            if ((int) ($state['currentWorkID'] ?? 0) === $stopID) {
+            if ($wasCurrent) {
                 unset($state['currentWorkID']);
+                $CTelegram->supersedeCurrent((int) $CEvents->record['id']);
             }
         }
 
@@ -217,7 +233,14 @@ class live_voting extends active_record {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        $CCompetition->record['voting_from'] = time();
+        $now = time();
+        $votingFrom = (int) $CCompetition->record['voting_from'];
+        $votingTo = (int) $CCompetition->record['voting_to'];
+        if ($votingFrom > 0 && $votingFrom <= $now && $votingTo >= $now) {
+            NFWX::i()->jsonSuccess(['message' => "Voting is already open"]);
+        }
+
+        $CCompetition->record['voting_from'] = $now;
         $CCompetition->save();
         if ($CCompetition->error) {
             NFW::i()->renderJSON(array('result' => 'error', 'errors' => array('general' => $CCompetition->last_msg)));

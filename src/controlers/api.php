@@ -5,7 +5,7 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 // The SSO endpoint has its own allowlist and must never echo back a foreign
 // Origin. The stream-to-events endpoint is server-to-server only, so it must
 // not answer CORS preflights or reflect an Origin either.
-if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && $path !== '/api/stream/admin-access' && isset($_SERVER['HTTP_ORIGIN'])) {
+if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && $path !== '/api/stream/admin-access' && $path !== '/api/telegram/outbox' && isset($_SERVER['HTTP_ORIGIN'])) {
     header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
     header('Access-Control-Allow-Credentials: true');
 }
@@ -13,6 +13,7 @@ if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && $pat
 require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
 require_once SRC_ROOT . '/helpers/stream_admin_access.inc.php';
+require_once SRC_ROOT . '/helpers/telegram_outbox.inc.php';
 
 if (strpos($path, 'api/v2') !== false) {
     require(SRC_ROOT . "/helpers/api_v2.inc.php");
@@ -459,6 +460,78 @@ switch ($path) {
         );
 
         NFWX::i()->jsonSuccess(array('ok' => true, 'operator' => $operator));
+        break;
+    case '/api/telegram/outbox':
+        // Signed server-to-server endpoint consumed by the Telegram pull
+        // worker. Like the stream endpoints it accepts no browser requests.
+        header('Cache-Control: no-store');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            NFWX::i()->jsonError(405, 'Method not allowed');
+        }
+
+        if (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== '') {
+            NFWX::i()->jsonError(403, 'Origin not allowed');
+        }
+
+        // Defensive reads: a partial local override must fail closed.
+        $secret = isset(NFW::i()->cfg['telegram']['worker_secret'])
+            && is_string(NFW::i()->cfg['telegram']['worker_secret'])
+            ? NFW::i()->cfg['telegram']['worker_secret']
+            : '';
+        if ($secret === '') {
+            NFWX::i()->jsonError(503, 'Telegram outbox is not configured');
+        }
+
+        $signature = isset($_SERVER['HTTP_X_TELEGRAM_SIGNATURE']) && is_string($_SERVER['HTTP_X_TELEGRAM_SIGNATURE'])
+            ? trim($_SERVER['HTTP_X_TELEGRAM_SIGNATURE'])
+            : '';
+        if ($signature === '') {
+            NFWX::i()->jsonError(403, 'Signature required');
+        }
+
+        $body = file_get_contents('php://input', false, null, 0, 8192);
+        if (!is_string($body) || $body === '') {
+            NFWX::i()->jsonError(400, 'Invalid request body');
+        }
+
+        $decoded = json_decode($body);
+        if (!$decoded instanceof stdClass) {
+            NFWX::i()->jsonError(400, 'Invalid request body');
+        }
+        $payload = (array) $decoded;
+
+        if (!telegram_outbox_verify($body, $signature, $secret, time())) {
+            NFWX::i()->jsonError(403, 'Invalid signature');
+        }
+
+        $action = isset($payload['action']) && is_string($payload['action']) ? $payload['action'] : '';
+        if ($action === 'pull') {
+            $limit = isset($payload['limit']) && is_numeric($payload['limit']) ? (int) $payload['limit'] : 10;
+            $CTelegram = new telegram();
+            $CTelegram->sync();
+            NFWX::i()->jsonSuccess(array('ok' => true, 'posts' => $CTelegram->claim($limit)));
+        }
+
+        if ($action === 'ack') {
+            $id = isset($payload['id']) && is_numeric($payload['id']) ? (int) $payload['id'] : 0;
+            if ($id <= 0) {
+                NFWX::i()->jsonError(400, 'Invalid post id');
+            }
+
+            $CTelegram = new telegram();
+            $CTelegram->ack(
+                $id,
+                !empty($payload['ok']),
+                isset($payload['message_id']) && is_numeric($payload['message_id']) ? (int) $payload['message_id'] : 0,
+                isset($payload['error_code']) && is_numeric($payload['error_code']) ? (int) $payload['error_code'] : 0,
+                isset($payload['description']) && is_string($payload['description']) ? $payload['description'] : '',
+                isset($payload['retry_after']) && is_numeric($payload['retry_after']) ? (int) $payload['retry_after'] : 0
+            );
+            NFWX::i()->jsonSuccess(array('ok' => true));
+        }
+
+        NFWX::i()->jsonError(400, 'Unknown action');
         break;
     default:
         apiError(400, NFW::i()->lang['Errors']['Bad_request']);

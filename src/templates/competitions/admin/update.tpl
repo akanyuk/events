@@ -93,6 +93,7 @@ if ($Module->record['edited']) {
 
                 <?php echo active_field(array('name' => 'reception_from', 'value' => $Module->record['reception_from'], 'attributes' => $Module->attributes['reception_from'], 'labelCols' => '2')) ?>
                 <?php echo active_field(array('name' => 'reception_to', 'value' => $Module->record['reception_to'], 'attributes' => $Module->attributes['reception_to'], 'labelCols' => '2')) ?>
+                <?php echo active_field(array('name' => 'reception_announce', 'value' => $Module->record['reception_announce'], 'attributes' => $Module->attributes['reception_announce'], 'height' => "80px;", 'labelCols' => '2', 'inputCols' => '10')) ?>
                 <?php echo active_field(array('name' => 'voting_from', 'value' => $Module->record['voting_from'], 'attributes' => $Module->attributes['voting_from'], 'labelCols' => '2')) ?>
                 <?php echo active_field(array('name' => 'voting_to', 'value' => $Module->record['voting_to'], 'attributes' => $Module->attributes['voting_to'], 'labelCols' => '2')) ?>
 

@@ -22,6 +22,7 @@ class competitions extends active_record {
         'title' => array('desc' => 'Title', 'type' => 'str', 'required' => true, 'minlength' => 4, 'maxlength' => 255),
         'alias' => array('desc' => 'alias', 'type' => 'str', 'required' => true, 'minlength' => 2, 'maxlength' => 32),
         'announcement' => array('desc' => 'Announce (multilanguage HTML)', 'type' => 'textarea', 'maxlength' => 4096),
+        'reception_announce' => array('desc' => 'Reception announcement for Telegram (plain text)', 'type' => 'textarea', 'maxlength' => 4096),
         'works_type' => array('desc' => 'Works type', 'type' => 'select', 'options' => [
             ['id' => 'demo', 'desc' => 'Demo'],
             ['id' => 'picture', 'desc' => 'Picture'],

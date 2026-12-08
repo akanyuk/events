@@ -109,6 +109,78 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Тесты current: `bash tests/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/live_voting_stream_test.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
 
+## Telegram notifications (outbox + Go worker)
+
+Сайт **не вызывает** `api.telegram.org`: на проде прямой HTTPS к Telegram недоступен. PHP только рендерит сообщения в таблицу `telegram_posts` и отдаёт подписанный endpoint, а отдельное CLI-приложение на Go (воркер на хосте с доступом) забирает очередь и отправляет её в Bot API. Токен бота хранится только на воркер-хосте.
+
+Четыре автоматических уведомления:
+
+|kind|Когда|Срок актуальности|
+|---|---|---|
+|`reception`|открылось окно `reception_from..reception_to`|до `reception_to`|
+|`voting`|открылось окно `voting_from..voting_to` или админское «Open normal voting»|до `voting_to`|
+|`coming_up`|админское действие COMING UP в live voting|5 минут|
+|`current_work`|смена `currentWorkID` (`start`/`setCurrent`)|1 минута|
+
+- `telegram::sync()` вызывается на каждом `pull` воркера, поэтому cron на проде не нужен. Окна, начавшиеся до `baseline_at` (время миграции), помечаются `skipped` без публикации.
+- Запоздавший анонс отправляется, пока окно ещё открыто; закрытое окно → `skipped`.
+- Новый `current_work` помечает все pending-посты `current_work` этого события как `superseded`. `stop`, `clearCurrent`, `endAnnounce`, `stopAll` тоже вытесняют pending current.
+- `actionAdminOpenVoting` идемпотентен: если голосование уже открыто, дата не меняется и пост не создаётся.
+- Ручной отправки нет. Повторный анонс возможен только изменением даты (новый dedup-ключ `kind:competition_id:from`).
+- Пустое поле `competitions.reception_announce` не выводится; текст plain, экранируется, переводы строк сохраняются. Автор работы в постах не раскрывается.
+
+Данные: `competitions.reception_announce` (TEXT NULL), `telegram_posts` (очередь, `dedup_key` UNIQUE, статусы `pending|sent|failed|skipped|superseded|expired`, `claimed_until`, `attempts`, `expires_at`, `message_id`, `error`), `telegram_state` (`baseline_at`).
+
+Конфиг сайта (`config.local.php`):
+
+```php
+'telegram' => [
+    'site_url' => 'https://events.retroscene.org',
+    'worker_secret' => '…',
+    'default_chat_id' => '',
+],
+```
+
+Каналы — запись `settings` с `varname=telegram_channels`; атрибуты `group` и `chat_id` (строки формы: `group=retroscene`, `chat_id=-100…`). Резолв: `group[alias_group]` → `group[alias]` → `default_chat_id` → `skipped_no_chat`. Скрытые события пропускаются.
+
+`POST /api/telegram/outbox` — только server-to-server: непустой `Origin` → `403`, не-POST → `405`, пустой секрет → `503`. Тело ≤ 8192 байт, подпись `X-Telegram-Signature = HMAC-SHA256("telegram-outbox\n" . rawBody, telegram.worker_secret)`, `ts ±300`.
+
+```json
+{"action":"pull","ts":1730000000,"worker_id":"vps-1","limit":10}
+→ {"ok":true,"posts":[{"id":1,"method":"sendPhoto","params":{…},"expires_at":1730000060}]}
+
+{"action":"ack","ts":1730000000,"id":1,"ok":true,"message_id":456}
+{"action":"ack","ts":1730000000,"id":2,"ok":false,"error_code":400,"description":"chat not found","retry_after":0}
+→ {"ok":true}
+```
+
+Воркер отправляет `params` как JSON в `https://api.telegram.org/bot<token>/<method>`. При ошибке `sendPhoto` с `400`/`413` он повторяет `sendMessage`, используя `caption` как `text`; `401/403/429/5xx` уходят в ack без fallback. `429` → ретрай через `retry_after`; постоянные `400/401/403/404/413` → `failed`; остальное — backoff (5/10/20/30 секунд) до `expires_at`.
+
+### Go-воркер (`telegram-worker/`)
+
+Отдельный Go-модуль на stdlib, без внешних зависимостей. Конфиг — env:
+
+- `EVENTS_SITE_URL` — база сайта, обязательна.
+- `TELEGRAM_WORKER_SECRET` — HMAC-секрет, обязателен.
+- `TELEGRAM_BOT_TOKEN` — токен Bot API, обязателен; на сайте его нет.
+- `TELEGRAM_POLL_INTERVAL` — период pull (default `5s`).
+- `TELEGRAM_BATCH` — размер пачки (default `10`, клампится в `1..50`).
+- `TELEGRAM_WORKER_ID` — идентификатор в pull (default `telegram-worker`).
+- `TELEGRAM_API_BASE` — база Bot API (default `https://api.telegram.org`).
+- `TELEGRAM_HTTP_TIMEOUT` — таймаут HTTP (default `10s`).
+- `TELEGRAM_LOG_FILE` — файл для логов (append; stderr всегда дублируется).
+
+Флаги: `-once` — один цикл pull/send/ack; `-test -chat-id <id> [-text <text>]` — одна тестовая отправка напрямую в Bot API; `-env-file <path>` — загрузить переменные из `.env` (явные env имеют приоритет над файлом); `-log-file <path>` — писать логи в файл (append, stderr остаётся). Сетевые ошибки не подтверждаются: запись остаётся в lease и будет доставлена повторно; `{"ok":false}` от Telegram уходит в `ack` с `error_code`/`description`/`retry_after`.
+
+Логи: старт с `worker_id/site/interval/batch/mode`, `pull: N post(s)`, `post ID: sent METHOD message_id=…`, `post ID: rejected METHOD code=… description=…`, `post ID: send failed: …`, `post ID: ack failed: …`, `worker started/stopped`. Токен, `worker_secret` и текст сообщений не логируются.
+
+Проверки: `cd telegram-worker && go test ./...`, `go vet ./...`, `go build ./...`.
+
+
+Админка: поле «Reception announcement for Telegram» в форме конкурса и read-only блок «Telegram posts» (последние 10 записей по управляемым событиям) на главной `/admin`. Новых прав не требуется.
+
+Тесты: `php tests/telegram_test.php` (рендер, чаты, окна, HMAC, expiry) и `bash tests/telegram_outbox_api_test.sh` (405/403/400, подпись/TTL, pull/ack; без `telegram.worker_secret` — skip после проверок метода и Origin).
+
 ## Key Directories
 
 | Путь | Назначение |
@@ -126,6 +198,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 | `public_html/` | Docroot; `assets`, `cache`, `files`, `media`, `vendor` — генерируемые |
 | `var/` | `images_cache`, `protected_media`, `SxGeo*.dat` (генерируемые) |
 | `tests/`, `migration/`, `docker/` | Тесты, ручные SQL-миграции, nginx/PHP-образы |
+| `telegram-worker/` | Отдельный Go-модуль pull-воркера Telegram (stdlib, без зависимостей) |
 | `vendor/akanyuk/nfw/` | Фреймворк: `NFW.php`, `modules/`, `dblayer/`, `controlers/`, `resources/` |
 
 ## Development Commands
@@ -188,8 +261,10 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `vendor/akanyuk/nfw/modules/base_module.php` | `action()`, `formatURL()`, `renderAction()`, `validate()` |
 | `vendor/akanyuk/nfw/modules/active_record.php` | CRUD, метаданные `$attributes` |
 | `src/controlers/admin.php` | Диспетчеризация `/admin/<module>?action=` |
-| `src/controlers/api.php` | JSON/XML API: SSO, `POST /api/stream/live-voting`, `POST /api/stream/admin-access`, публичные выборки |
+| `src/controlers/api.php` | JSON/XML API: SSO, `POST /api/stream/live-voting`, `POST /api/stream/admin-access`, `POST /api/telegram/outbox`, публичные выборки |
 | `src/helpers/live_voting_stream.inc.php` | Подпись/проверка запросов stream, публичная проекция состояния, санитизация IP/UA |
+| `src/helpers/telegram_outbox.inc.php` | Чистые хелперы Telegram: рендер 4 сообщений, чаты, окна, HMAC воркера |
+| `src/modules/telegram.php` | Outbox: sync окон, enqueue live-постов, claim/ack, статусы для админки |
 | `src/modules/live_voting.php` | Состояние LIVE-голосования в APCu, `PublicState()`, `IsAllowed()` |
 | `src/modules/works.php`, `competitions.php`, `events.php`, `vote.php` | Ключевая доменная логика |
 | `src/modules/works_media.php` | Release-zip, ZX-конвертация, ID3/DIZ |
@@ -204,6 +279,8 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `tests/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
 | `tests/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
 | `tests/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
+| `tests/telegram_test.php` | TAP-тест рендера 4 сообщений, чатов, окон, HMAC и expiry |
+| `tests/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
 | `tests/subdomain_alias_test.php` | Тест subdomain aliases |
 
 ## Runtime/Tooling Preferences
@@ -225,6 +302,8 @@ php tests/live_voting_stream_test.php              # подпись, TTL, гол
 bash tests/live_voting_stream_api_test.sh          # endpoint; без БД/события — skip, код 0
 bash tests/live_voting_admin_markup_test.sh        # звезда current в админке
 bash tests/live_voting_current_markup_test.sh      # current на публичной странице /live_voting
+php tests/telegram_test.php                        # рендер, чаты, окна, HMAC, expiry
+bash tests/telegram_outbox_api_test.sh              # endpoint; без секрета/БД — skip, код 0
 EVENTS_API_TEST_URL=http://localhost bash tests/live_voting_stream_api_test.sh  # против запущенного стенда
 docker compose exec -T php php /opt/www/tests/subdomain_alias_test.php
 php -l path/to/file.php                            # для linter.php применим только этот синтаксис-чек

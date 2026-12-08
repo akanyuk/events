@@ -291,6 +291,51 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         </div>
     </div>
 </div>
+<?php
+$CTelegram = new telegram();
+$telegramPosts = $CTelegram->lastPosts($managedEvents, 10);
+?>
+<?php if ($CTelegram->isInstalled()): ?>
+    <h2>Telegram posts</h2>
+    <?php if (empty($telegramPosts)): ?>
+        <div class="alert alert-info">No Telegram posts yet</div>
+    <?php else: ?>
+        <table class="table table-condensed table-striped">
+            <thead>
+            <tr>
+                <th>Event</th>
+                <th>Competition</th>
+                <th>Kind</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Sent</th>
+                <th>Message</th>
+                <th>Error</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($telegramPosts as $post): ?>
+                <?php
+                $statusClass = 'label-default';
+                if ($post['status'] === 'sent') $statusClass = 'label-success';
+                elseif ($post['status'] === 'failed') $statusClass = 'label-danger';
+                elseif ($post['status'] === 'pending') $statusClass = 'label-info';
+                ?>
+                <tr>
+                    <td><?php echo htmlspecialchars((string) ($post['event_title'] ?? '')) ?></td>
+                    <td><?php echo htmlspecialchars((string) ($post['competition_title'] ?? '')) ?></td>
+                    <td><?php echo htmlspecialchars((string) $post['kind']) ?></td>
+                    <td><span class="label <?php echo $statusClass ?>"><?php echo htmlspecialchars((string) $post['status']) ?></span></td>
+                    <td><?php echo $post['created_at'] > 0 ? date('d.m.Y H:i', (int) $post['created_at']) : '-' ?></td>
+                    <td><?php echo $post['sent_at'] > 0 ? date('d.m.Y H:i', (int) $post['sent_at']) : '-' ?></td>
+                    <td><?php echo $post['message_id'] ? (int) $post['message_id'] : '-' ?></td>
+                    <td><?php echo htmlspecialchars(mb_substr((string) ($post['error'] ?? ''), 0, 200)) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+<?php endif; ?>
 <script type="text/javascript">
     const eventStorageKey = "admin.currentEvent";
     const eventSelect = document.getElementById("admin-current-event");

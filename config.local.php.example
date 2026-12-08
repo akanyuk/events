@@ -31,6 +31,20 @@ return array(
         'chat_origins' => array('https://stream.retroscene.org', 'http://localhost:8080'),
         'jwt_ttl' => 300,
     ),
+    // Telegram notifications: the site only renders posts into `telegram_posts`
+    // and exposes the signed `/api/telegram/outbox` endpoint. The Go worker
+    // (`telegram-worker/`) pulls them from a host that can reach Telegram. The
+    // bot token lives on that host only, never in this file. The merge is
+    // shallow, so the whole block is repeated.
+    'telegram' => array(
+        // Public site URL used in message links and photo URLs.
+        'site_url' => 'http://localhost',
+        // HMAC secret for the worker; must match TELEGRAM_WORKER_SECRET.
+        'worker_secret' => 'dev-telegram-secret-change-me',
+        // Optional fallback chat id. Per-event mapping lives in
+        // /admin/settings -> Telegram channels (group -> chat_id).
+        'default_chat_id' => '',
+    ),
     'dbg' => array(
         'actualDate' => '2022/05/10 11:00', // Emulate date. Format: Y/m/d H:i
         'userId' => -1,
