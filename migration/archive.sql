@@ -47,7 +47,6 @@ DROP TABLE IF EXISTS `works_activity_last_read`;
 CREATE TABLE `works_activity_last_read` (`activity_id` int unsigned NOT NULL DEFAULT '0', `work_id` int unsigned NOT NULL DEFAULT '0', `user_id` int unsigned NOT NULL DEFAULT '0', UNIQUE KEY `activity_id_work_id_user_id` (`activity_id`,`work_id`,`user_id`)) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 UPDATE works_managers_notes SET comment = "" WHERE is_marked = 0;
 ALTER TABLE `works_managers_notes` DROP `is_checked`, DROP `is_marked`, CHANGE `comment` `comment` text COLLATE 'utf8mb3_general_ci' NOT NULL AFTER `user_id`;
-ALTER TABLE `events` ADD `content_column` text COLLATE 'utf8mb3_general_ci' NULL AFTER `content`;
 
 -- from v2.9.0
 DELETE FROM works_managers_notes WHERE comment="";

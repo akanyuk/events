@@ -1,5 +1,14 @@
 -- Telegram notifications outbox
-ALTER TABLE `competitions` ADD COLUMN `reception_announce` TEXT NULL AFTER `announcement`;
+SET @has_reception_announce = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'competitions' AND COLUMN_NAME = 'reception_announce'
+);
+SET @sql = IF(@has_reception_announce = 0,
+  'ALTER TABLE `competitions` ADD COLUMN `reception_announce` TEXT NULL AFTER `announcement`',
+  'DO 0');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 CREATE TABLE IF NOT EXISTS `telegram_posts` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,

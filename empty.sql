@@ -260,6 +260,7 @@ INSERT INTO `settings` (`is_admin`, `name`, `varname`, `attributes`, `values`, `
 
 DROP TABLE IF EXISTS `timeline`;
 CREATE TABLE `timeline` (
+  `uid` varchar(64) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
   `position` int unsigned NOT NULL DEFAULT '0',
   `event_id` int unsigned NOT NULL,
   `competition_id` int unsigned DEFAULT NULL,
@@ -270,7 +271,7 @@ CREATE TABLE `timeline` (
   `title` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci,
   `description` text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci,
   `type` varchar(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL,
-  `place` varchar(256) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `location` varchar(256) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
   `is_public` tinyint unsigned NOT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 
