@@ -1,9 +1,12 @@
 <?php
 const NFW_CLASSNAME = 'NFWX';
 
+require_once SRC_ROOT . '/helpers/auth_cookie_migration.inc.php';
+
 class NFWX extends NFW {
     private static NFWX $_ext_instance;
     private static bool $csrfChecked = false;
+    private static bool $authCookieMigrated = false;
 
     // Come from `settings` DB table
     var $project_settings = array();
@@ -339,8 +342,51 @@ class NFWX extends NFW {
         return false;
     }
 
+    /**
+     * Drops the legacy host-scoped auth cookie.
+     *
+     * Older releases set the cookie with `domain = '.' . HTTP_HOST`. After the
+     * switch to host-only cookies browsers keep both values under the same
+     * name, and PHP reads the first (stale) one, so logout and account
+     * switching look broken. Use the newest value for this request and expire
+     * the legacy cookie for the host it was created for.
+     */
+    private function migrateLegacyAuthCookie(): void {
+        if (self::$authCookieMigrated) {
+            return;
+        }
+        self::$authCookieMigrated = true;
+
+        $domain = isset($this->cfg['cookie']['domain']) ? (string) $this->cfg['cookie']['domain'] : '';
+        $name = isset($this->cfg['cookie']['name']) ? (string) $this->cfg['cookie']['name'] : '';
+        $raw = isset($_SERVER['HTTP_COOKIE']) ? (string) $_SERVER['HTTP_COOKIE'] : '';
+        if ($domain !== '' || $name === '' || !auth_cookie_migration_pending($raw, $name)) {
+            return;
+        }
+
+        // The host-only cookie is the last one in the header (RFC 6265, 5.4).
+        $_COOKIE[$name] = auth_cookie_effective_value($raw, $name);
+
+        $host = isset($_SERVER['HTTP_HOST']) ? (string) $_SERVER['HTTP_HOST'] : '';
+        $host = preg_replace('/:\d+$/', '', $host);
+        if ($host === '' || strpos($host, '.') === false || filter_var($host, FILTER_VALIDATE_IP)) {
+            return;
+        }
+
+        setcookie($name, '', [
+            'expires' => time() - 3600,
+            'path' => isset($this->cfg['cookie']['path']) ? (string) $this->cfg['cookie']['path'] : '/',
+            'domain' => $host,
+            'secure' => !empty($this->cfg['cookie']['secure']),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
     // Authenticate user if possible
     function login($action = '', $login_options = array()) {
+        $this->migrateLegacyAuthCookie();
+
         if (!isset($_GET['action']) || $_GET['action'] != 'login') {
             parent::login($action, $login_options);
             return;
