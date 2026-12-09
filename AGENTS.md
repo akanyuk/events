@@ -157,25 +157,13 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 `sendMessage` уходит в Bot API JSON-ом. Для `sendPhoto` воркер скачивает `photo` по URL с сайта и отправляет файл через `multipart/form-data` — Telegram не должен сам обращаться к сайту (его доступ к `events.retroscene.org` может быть заблокирован). При ошибке скачивания или ответе Telegram `400/413` воркер повторяет `sendMessage`, используя `caption` как `text`; `401/403/429/5xx` уходят в ack без fallback. `429` → ретрай через `retry_after`; постоянные `400/401/403/404/413` → `failed`; остальное — backoff (5/10/20/30 секунд) до `expires_at`.
 
-### Go-воркер (`telegram-worker/`)
+### Go-воркер (внешний репозиторий)
 
-Отдельный Go-модуль на stdlib, без внешних зависимостей. Конфиг — env:
+Воркер вынесен в отдельный публичный репозиторий [`akanyuk/events-telegram-worker`](https://github.com/akanyuk/events-telegram-worker): там код, README, сборка и CI. В этом репозитории кода воркера нет; протокол выше — общий контракт обеих сторон, менять его нужно синхронно.
 
-- `EVENTS_SITE_URL` — база сайта, обязательна.
-- `TELEGRAM_WORKER_SECRET` — HMAC-секрет, обязателен.
-- `TELEGRAM_BOT_TOKEN` — токен Bot API, обязателен; на сайте его нет.
-- `TELEGRAM_POLL_INTERVAL` — период pull (default `5s`).
-- `TELEGRAM_BATCH` — размер пачки (default `10`, клампится в `1..50`).
-- `TELEGRAM_WORKER_ID` — идентификатор в pull (default `telegram-worker`).
-- `TELEGRAM_API_BASE` — база Bot API (default `https://api.telegram.org`).
-- `TELEGRAM_HTTP_TIMEOUT` — таймаут HTTP (default `10s`).
-- `TELEGRAM_LOG_FILE` — файл для логов (append; stderr всегда дублируется).
+Конфиг воркера (env): обязательны `EVENTS_SITE_URL`, `TELEGRAM_WORKER_SECRET`, `TELEGRAM_BOT_TOKEN`; опциональны `TELEGRAM_POLL_INTERVAL` (`5s`), `TELEGRAM_BATCH` (`10`, клампится в `1..50`), `TELEGRAM_WORKER_ID` (`telegram-worker`), `TELEGRAM_API_BASE` (`https://api.telegram.org`), `TELEGRAM_HTTP_TIMEOUT` (`10s`), `TELEGRAM_LOG_FILE`. Флаги: `-once`, `-test -chat-id <id> [-text <text>]`, `-env-file <path>`, `-verbose`.
 
-Флаги: `-once` — один цикл pull/send/ack; `-test -chat-id <id> [-text <text>]` — одна тестовая отправка напрямую в Bot API; `-env-file <path>` — загрузить переменные из `.env` (явные env имеют приоритет над файлом); `-verbose` — писать в лог старт/стоп, количество постов и успешные отправки. Сетевые ошибки не подтверждаются: запись остаётся в lease и будет доставлена повторно; `{"ok":false}` от Telegram уходит в `ack` с `error_code`/`description`/`retry_after`.
-
-Логи: по умолчанию пишутся только ошибки — `post ID: rejected METHOD code=… description=…`, `post ID: send failed: …`, `post ID: ack failed: …`, `pull failed: …`. С `-verbose` добавляются старт с `worker_id/site/interval/batch/mode`, `pull: N post(s)`, `post ID: sent METHOD message_id=…`, `worker started/stopped`, `exited`. Токен, `worker_secret` и текст сообщений не логируются. Файл задаётся только через `TELEGRAM_LOG_FILE` (append; stderr дублируется), CLI-флага для файла нет.
-
-Проверки: `cd telegram-worker && go test ./...`, `go vet ./...`, `go build ./...`.
+Проверки (в клоне внешнего репозитория): `go test ./...`, `go vet ./...`, `go build ./...`.
 
 
 Админка: поле «Reception announcement for Telegram» в форме конкурса и read-only блок «Telegram posts» (последние 10 записей по управляемым событиям) на главной `/admin`. Новых прав не требуется.
@@ -199,7 +187,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 | `public_html/` | Docroot; `assets`, `cache`, `files`, `media`, `vendor` — генерируемые |
 | `var/` | `images_cache`, `protected_media`, `SxGeo*.dat` (генерируемые) |
 | `tests/`, `migration/`, `docker/` | Тесты, ручные SQL-миграции, nginx/PHP-образы |
-| `telegram-worker/` | Отдельный Go-модуль pull-воркера Telegram (stdlib, без зависимостей) |
+| `github.com/akanyuk/events-telegram-worker` | Внешний репозиторий Go-воркера Telegram: код, README, CI |
 | `vendor/akanyuk/nfw/` | Фреймворк: `NFW.php`, `modules/`, `dblayer/`, `controlers/`, `resources/` |
 
 ## Development Commands
