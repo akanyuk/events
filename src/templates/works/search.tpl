@@ -14,7 +14,7 @@ $noImage = NFW::i()->assets('main/current-event-large.png');
 <div class="d-grid mx-auto col-sm-10 col-md-8">
     <form class="mb-3" action="<?php echo NFW::i()->base_path ?>works/search">
         <div class="input-group">
-            <input type="search" name="q" value="<?php echo $searchString ?>"
+            <input type="search" name="q" value="<?php echo htmlspecialchars($searchString, ENT_QUOTES, 'UTF-8') ?>"
                    class="form-control" placeholder="<?php echo $langMain['search hint'] ?>">
             <button type="submit" class="btn btn-secondary">
                 <svg width="1.5em" height="1.2em">
@@ -56,13 +56,13 @@ $noImage = NFW::i()->assets('main/current-event-large.png');
 
             ?>
             <div class="card card-comment mb-3">
-                <a href="<?php echo $url ?>"><img
+                <a href="<?php echo htmlspecialchars($url) ?>"><img
                             src="<?php echo $work['screenshot'] ? cache_media($work['screenshot']) : $noImage ?>"
                             class="card-img-top mt-0 mt-md-2 pe-md-3 <?php echo $work['screenshot'] ? '' : 'no-screenshot' ?>"
                             alt=""></a>
                 <div class="card-body px-0 pt-md-0">
                     <p class="lead"><a
-                                href="<?php echo $url ?>"><?php echo htmlspecialchars($title) ?></a>
+                                href="<?php echo htmlspecialchars($url) ?>"><?php echo htmlspecialchars($title) ?></a>
                     </p>
                     <?php echo $platformFormat ?>
                     <p><?php echo $ePrefix . $work['event_title'] ?> /

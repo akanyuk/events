@@ -109,15 +109,15 @@ $lang_main = NFW::i()->getLang('main');
 </div>
 <div style="float: left; margin-right: 1em;"><img
             alt=""
-            src="<?php echo $Module->record['preview_img_large'] ?: $Module->record['preview_img'] ?>"/>
+            src="<?php echo htmlspecialchars($Module->record['preview_img_large'] ?: $Module->record['preview_img']) ?>"/>
 </div>
 <div style="float: left; margin-right: 1em;">
-    <?php echo $request['header'] ? '<h1>' . $request['header'] . '</h1>' : '' ?>
-    <?php echo $request['subheader'] ? '<h2>' . $request['subheader'] . '</h2>' : '' ?>
+    <?php echo $request['header'] ? '<h1>' . htmlspecialchars($request['header']) . '</h1>' : '' ?>
+    <?php echo $request['subheader'] ? '<h2>' . htmlspecialchars($request['subheader']) . '</h2>' : '' ?>
 </div>
 <div style="clear: both;"></div>
 
-<div class="info"><?php echo $request['description'] ?></div>
+<div class="info"><?php echo htmlspecialchars($request['description']) ?></div>
 
 <table>
     <tbody>

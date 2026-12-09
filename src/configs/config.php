@@ -1,5 +1,7 @@
 <?php
 return array(
+    'site_url' => 'https://events.retroscene.org',
+
     'zxgfx' => array(
         'output_type' => 'png',
         'output_scale' => 2,
@@ -35,7 +37,7 @@ return array(
 
     'cookie' => array(
         'name' => 'e1703',
-        'domain' => '.' . $_SERVER['HTTP_HOST'],
+        'domain' => '',
         'path' => '/',
         'secure' => true,
         'expire' => 1209600    // The cookie expires after 14 days

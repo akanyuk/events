@@ -194,7 +194,7 @@ echo '<style>' . $css . '</style>';
                                 </a>
                                 <div class="info">
                                     <div>Uploaded: <?php echo date('d.m.Y H:i', $record['posted']) ?>
-                                        by <?php echo $record['posted_username'] ?></div>
+                                        by <?php echo htmlspecialchars($record['posted_username']) ?></div>
                                     <div>
                                         Filesize: <?php echo $record['filesize_str'] ?> <?php echo $record['image_size'] ?></div>
                                 </div>

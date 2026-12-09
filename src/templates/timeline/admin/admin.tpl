@@ -131,16 +131,20 @@ ob_start(); ?>
             return false;
         });
 
+        function escapeHtml(value) {
+            return $('<div>').text(value === null || value === undefined ? '' : String(value)).html();
+        }
+
         f.addValue = function (uid, begin, end, competitionID, isPublic, title, description, type, location, beginSource, endSource) {
             const record = $('<div id="record" class="record">');
             record.append($('div[id="timeline-record-template"]').html()
-                .replace(/%uid%/g, uid)
-                .replace(/%begin%/g, begin)
-                .replace(/%end%/g, end)
-                .replace(/%title%/g, title.replace(/"/g, '&quot;'))
-                .replace(/%description%/g, description)
-                .replace(/%type%/g, type)
-                .replace(/%location%/g, location))
+                .replace(/%uid%/g, escapeHtml(uid))
+                .replace(/%begin%/g, escapeHtml(begin))
+                .replace(/%end%/g, escapeHtml(end))
+                .replace(/%title%/g, escapeHtml(title))
+                .replace(/%description%/g, escapeHtml(description))
+                .replace(/%type%/g, escapeHtml(type))
+                .replace(/%location%/g, escapeHtml(location)))
             if (isPublic) {
                 record.find('input[data-role="is_public"]').attr('checked', 'checked');
                 record.find('input[name="is_public[]"]').val(1);

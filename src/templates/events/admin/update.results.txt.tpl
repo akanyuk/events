@@ -36,5 +36,5 @@ foreach ($release_works as $w) {
             $val = ' ' . $w['average_vote'];
     }
 
-    echo ($w['place'] ? sprintf("%2s", $w['place']) . '. ' : ' - ') . $desc . str_repeat(' ', $pad) . str_pad(($w['total_scores']), 3, " ", STR_PAD_LEFT) . $val . "\n";
+    echo ($w['place'] ? sprintf("%2s", $w['place']) . '. ' : ' - ') . htmlspecialchars($desc) . str_repeat(' ', $pad) . str_pad(($w['total_scores']), 3, " ", STR_PAD_LEFT) . $val . "\n";
 }

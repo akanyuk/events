@@ -105,10 +105,12 @@ class timeline extends active_record {
         // Prune previous timeline
         NFW::i()->db->query_build(array('DELETE' => $this->db_table, 'WHERE' => 'event_id=' . $CEvents->record['id']));
 
+        $position = 0;
         foreach ($_POST['title'] as $key => $title) {
+            ++$position;
             $values = [
                 '\'' . NFW::i()->db->escape($_POST['uid'][$key] ?: uniqid("", true)) . '\'',
-                $key,
+                $position,
                 $CEvents->record['id'],
                 intval($_POST['competition_id'][$key]),
                 strtotime($_POST['begin'][$key]),

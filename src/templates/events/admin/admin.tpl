@@ -112,7 +112,7 @@ $(document).ready(function(){
 					<span class="fas fa-lock text-muted" style="font-size: .85em; opacity: .6;" title="Disable the creation of release archives"></span>
 				<?php } ?>
 			</td>
-			<td><?php echo $e['alias']?></td>
+			<td><?php echo htmlspecialchars($e['alias']) ?></td>
 			<td><?php echo $e['date_from']?></td>
 			<td><?php echo $e['date_to']?></td>
 		</tr>

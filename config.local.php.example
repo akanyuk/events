@@ -1,8 +1,10 @@
 <?php
 return array(
+    'site_url' => 'http://localhost',
+
     'cookie' => array(
         'name' => 'e2410',
-        'domain' => '.' . $_SERVER['HTTP_HOST'],
+        'domain' => '',
         'path' => '/',
         'secure' => false,
         'expire' => 99999999

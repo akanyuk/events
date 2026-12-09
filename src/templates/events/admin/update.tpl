@@ -4,7 +4,8 @@
  */
 
 // Custom rendering: votelist, results.txt, etc...
-$customRender = isset($_REQUEST['force-render']) ? 'update.' . $_REQUEST['force-render'] : false;
+$forceRender = isset($_REQUEST['force-render']) && is_string($_REQUEST['force-render']) ? $_REQUEST['force-render'] : '';
+$customRender = in_array($forceRender, array('votelist', 'results.txt'), true) ? 'update.' . $forceRender : false;
 if ($customRender && file_exists(SRC_ROOT . '/templates/events/admin/' . $customRender . '.tpl')) {
     NFW::i()->stop($Module->renderAction(array('request' => $_REQUEST), $customRender));
 }
@@ -288,7 +289,7 @@ $successDialog->render();
                                 <?php foreach ($Module->options_attributes as $key => $a) { ?>
                                     <div class="cell"><input type="text" class="form-control"
                                                              name="options[<?php echo $key ?>][]"
-                                                             value="<?php echo $v[$key] ?>"
+                                                             value="<?php echo htmlspecialchars($v[$key]) ?>"
                                                              style="<?php echo $a['style'] ?>"
                                                              placeholder="<?php echo $a['desc'] ?>" <?php echo isset($a['required']) && $a['required'] ? 'required' : '' ?> />
                                     </div>

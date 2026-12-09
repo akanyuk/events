@@ -188,7 +188,7 @@ NFWX::i()->mainContainerAdditionalClasses = 'd-grid mx-auto col-sm-10 col-md-8';
 <script type="module">
     const platforms = [];
     <?php foreach ($Module->attributes['platform']['options'] as $platform): ?>
-    platforms.push({title: '<?php echo $platform?>'});
+    platforms.push(<?php echo json_encode(array('title' => $platform)) ?>);
     <?php endforeach; ?>
     Autocomplete.init("input#platform", {
         items: platforms,

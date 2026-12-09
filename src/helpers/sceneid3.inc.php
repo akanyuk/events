@@ -126,7 +126,8 @@ class SceneID3OAuth
         'content'=>$data
       ),
       'ssl' => array(
-        'verify_peer' => false,
+        'verify_peer' => true,
+        'verify_peer_name' => true,
       ),
     ) ) );
 
@@ -161,8 +162,9 @@ class SceneID3OAuth
 
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headerStrArray);
 
     $data = curl_exec($ch);

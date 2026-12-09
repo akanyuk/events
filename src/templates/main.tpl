@@ -45,7 +45,7 @@ if ($authorActivityCnt + $adminActivityCnt > 99) {
 <!DOCTYPE html>
 <html lang="<?php echo NFW::i()->lang['lang'] ?>" data-bs-theme="<?php echo $theme ?>">
 <head>
-    <title><?php echo $page_title ?? $page['title'] ?></title>
+    <title><?php echo htmlspecialchars($page_title ?? $page['title']) ?></title>
     <link href="<?php echo NFW::i()->base_path ?>vendor/bootstrap5/theme/bootstrap.min.css" rel="stylesheet"
           crossorigin="anonymous">
 

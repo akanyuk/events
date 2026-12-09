@@ -4,6 +4,13 @@ $langMain = NFW::i()->getLang('main');
 
 // Do action
 if (isset($_GET['action'])) {
+    if (NFW::i()->user['is_guest']) {
+        NFWX::i()->jsonError(403, 'Authorization required');
+    }
+    if (NFW::i()->user['is_blocked']) {
+        NFWX::i()->jsonError(403, 'Account disabled');
+    }
+
     switch ($_GET['action']) {
         case 'work_files':
             $CWorks = new works($_GET['work_id']);
@@ -12,8 +19,9 @@ if (isset($_GET['action'])) {
                 NFWX::i()->jsonError(400, $this->last_msg);
             }
 
-            if ($CWorks->record['posted_by'] != NFW::i()->user['id']) {
-                NFWX::i()->jsonError(400, NFW::i()->lang['Errors']['Bad_request']);
+            if ((int) $CWorks->record['posted_by'] !== (int) NFW::i()->user['id']
+                && !NFW::i()->checkPermissions('check_manage_event', $CWorks->record['event_id'])) {
+                NFWX::i()->jsonError(403, 'No permissions');
             }
 
             $files = [];
@@ -49,6 +57,11 @@ if (isset($_GET['action'])) {
                 NFWX::i()->jsonError(400, $this->last_msg);
             }
 
+            if ((int) $CWorks->record['posted_by'] !== (int) NFW::i()->user['id']
+                && !NFW::i()->checkPermissions('check_manage_event', $CWorks->record['event_id'])) {
+                NFWX::i()->jsonError(403, 'No permissions');
+            }
+
             $CWorksActivity = new works_activity();
             $records = $CWorksActivity->records($CWorks->record);
             if ($CWorksActivity->error) {
@@ -66,6 +79,11 @@ if (isset($_GET['action'])) {
             $CWorks = new works($req->workID);
             if (!$CWorks->record['id']) {
                 NFWX::i()->jsonError(400, 'Bad request');
+            }
+
+            if ((int) $CWorks->record['posted_by'] !== (int) NFW::i()->user['id']
+                && !NFW::i()->checkPermissions('check_manage_event', $CWorks->record['event_id'])) {
+                NFWX::i()->jsonError(403, 'No permissions');
             }
 
             if (!$req->message) {
@@ -105,8 +123,13 @@ if (isset($_GET['action'])) {
             }
 
             $r = [];
-            foreach ($req as $k => $v) $r[$k] = $v;
+            foreach (array('competition_id', 'title', 'author', 'platform', 'format', 'author_note') as $field) {
+                if (isset($req->$field)) {
+                    $r[$field] = $req->$field;
+                }
+            }
             $CWorks->formatAttributes($r);
+            $CWorks->record['status'] = WORKS_STATUS_UNCHECKED;
 
             if ($req->author_note) {
                 $CWorks->record['author_note'] = $req->author_note;

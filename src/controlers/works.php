@@ -22,7 +22,7 @@ switch (count($pathParts) == 2 ? $pathParts[1] : false) {
             ]);
             $numPages = ceil($filtered / SEARCH_LIMIT);
             $curPage = ($page <= 1 || $page > $numPages) ? 1 : $page;
-            $pagingLinks = $numPages > 1 ? NFWX::i()->paginate($numPages, $curPage, NFW::i()->absolute_path . '/works/search?q=' . $searchString, ' ') : '';
+            $pagingLinks = $numPages > 1 ? NFWX::i()->paginate($numPages, $curPage, NFW::i()->absolute_path . '/works/search?q=' . urlencode($searchString), ' ') : '';
         }
         $content = $CWorks->renderAction([
             'searchString' => $searchString,

@@ -3,6 +3,7 @@ const NFW_CLASSNAME = 'NFWX';
 
 class NFWX extends NFW {
     private static NFWX $_ext_instance;
+    private static bool $csrfChecked = false;
 
     // Come from `settings` DB table
     var $project_settings = array();
@@ -29,6 +30,9 @@ class NFWX extends NFW {
         // Subdomain aliases: requests to `<alias_group>.<main_domain>` redirect to the main domain
         $this->subdomainAliasRedirect();
 
+        // Same-origin checks for state-changing requests
+        $this->enforceCsrfRequest();
+
         // Preload all available settings
         $CSettings = new settings();
         foreach ($CSettings->getConfigs() as $key => $config) {
@@ -45,6 +49,79 @@ class NFWX extends NFW {
         if (isset($this->cfg['dbg']['userId']) && $this->user['id'] == $this->cfg['dbg']['userId'] && isset($this->cfg['dbg']['actualDate']) && $result = strtotime($this->cfg['dbg']['actualDate'])) {
             $this->actual_date = $result;
         }
+    }
+
+    /**
+     * Rejects cross-origin state-changing requests.
+     *
+     * Requests from non-browser clients without Origin/Referer/Sec-Fetch-Site
+     * headers are still accepted, as are signed machine-to-machine API paths.
+     */
+    private function enforceCsrfRequest(): void {
+        if (self::$csrfChecked) {
+            return;
+        }
+        self::$csrfChecked = true;
+
+        $path = isset($_SERVER['REQUEST_URI']) ? parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+        if (is_string($path) && strpos($path, '/api/') === 0) {
+            return;
+        }
+
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+        $action = isset($_GET['action']) && is_string($_GET['action']) ? $_GET['action'] : '';
+
+        $getMutating = array(
+            'delete', 'make_release', 'remove_release', 'add_vote', 'update_status',
+            'set_pos', 'set_dates', 'update_state', 'sort', 'make_tmb', 'remove',
+            'update_comment', 'activity_message', 'upload_work', 'add_comment',
+            'deleteComment', 'requestVotekey', 'liveVote', 'vote', 'setCurrent', 'clearCurrent',
+            'open_voting',
+        );
+        $isStateChanging = !in_array($method, array('GET', 'HEAD', 'OPTIONS'), true)
+            || ($method === 'GET' && $action !== '' && in_array($action, $getMutating, true));
+        if (!$isStateChanging) {
+            return;
+        }
+
+        $allowedHosts = $this->csrfAllowedHosts();
+        $fetchSite = isset($_SERVER['HTTP_SEC_FETCH_SITE']) ? $_SERVER['HTTP_SEC_FETCH_SITE'] : '';
+        if ($fetchSite !== '' && !in_array($fetchSite, array('same-origin', 'none'), true)) {
+            $this->csrfReject();
+        }
+
+        $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+        if ($origin !== '' && !$this->csrfHostAllowed(parse_url($origin, PHP_URL_HOST), $allowedHosts)) {
+            $this->csrfReject();
+        }
+
+        $referer = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '';
+        if ($referer !== '' && !$this->csrfHostAllowed(parse_url($referer, PHP_URL_HOST), $allowedHosts)) {
+            $this->csrfReject();
+        }
+    }
+
+    private function csrfAllowedHosts(): array {
+        $hosts = array('localhost', '127.0.0.1', '::1');
+        foreach (array('site_url', 'main_domain') as $key) {
+            $value = isset($this->cfg[$key]) ? $this->cfg[$key] : '';
+            if (!is_string($value) || $value === '') {
+                continue;
+            }
+            $host = strpos($value, '://') !== false ? parse_url($value, PHP_URL_HOST) : $value;
+            if (is_string($host) && $host !== '') {
+                $hosts[] = strtolower($host);
+            }
+        }
+        return array_values(array_unique($hosts));
+    }
+
+    private function csrfHostAllowed($host, array $allowed): bool {
+        return is_string($host) && $host !== '' && in_array(strtolower($host), $allowed, true);
+    }
+
+    private function csrfReject(): void {
+        $this->jsonError(403, 'Cross-origin request blocked');
     }
 
     /**
@@ -153,8 +230,6 @@ class NFWX extends NFW {
             'admin' => array(''),
             'profile' => array('admin'),
             'events' => array('admin'),
-            'users' => array('admin', 'ip2geo'),
-            'view_logs' => array('admin', 'export'),
         );
         if (!empty($managed_events) && isset($allow_cp[$module]) && in_array($action, $allow_cp[$module])) {
             return true;

@@ -8,6 +8,10 @@
 $langMedia = NFW::i()->getLang('media');
 ?>
 $(function () {
+    function escapeHtml(value) {
+        return $('<div>').text(value === null || value === undefined ? '' : String(value)).html();
+    }
+
     const form = $('form[id="<?php echo $session_id?>"]');
     const mediaContainer = form.find('#media-list');
 
@@ -99,13 +103,13 @@ $(function () {
         let tpl = form.find('#record-template').html();
 
         tpl = tpl.replace(/%id%/g, data.id);
-        tpl = tpl.replace(/%basename%/g, data.basename);
+        tpl = tpl.replace(/%basename%/g, escapeHtml(data.basename));
         tpl = tpl.replace(/%filesize%/g, data.filesize_str);
         tpl = tpl.replace(/%type%/g, data.type);
         tpl = tpl.replace(/%url%/g, data.url);
-        tpl = tpl.replace(/%comment%/g, data.comment);
+        tpl = tpl.replace(/%comment%/g, escapeHtml(data.comment));
         tpl = tpl.replace(/%posted%/g, data.posted);
-        tpl = tpl.replace(/%posted_username%/g, data['posted_username']);
+        tpl = tpl.replace(/%posted_username%/g, escapeHtml(data['posted_username']));
         tpl = tpl.replace(/%posted_str%/g, formatDateTime(data.posted, true, true));
 
         if (data.type === 'image') {

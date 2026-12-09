@@ -28,7 +28,7 @@ if (!empty(NFW::i()->breadcrumb)) {
     <ul class="breadcrumb">
         <?php foreach (NFW::i()->breadcrumb as $b) {
             if (!isset($b['url']) || !$b['url']) {
-                echo '<li class="active">' . $b['desc'] . '</li>';
+                echo '<li class="active">' . htmlspecialchars($b['desc']) . '</li>';
                 continue;
             }
             $url = strstr($b['url'], 'https://') ? $b['url'] : NFW::i()->base_path . $b['url'];
@@ -57,7 +57,7 @@ if (!empty(NFW::i()->breadcrumb)) {
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo NFW::i()->lang['lang'] ?>">
-<head><title><?php echo $page_title ?? $page['title'] ?></title>
+<head><title><?php echo htmlspecialchars($page_title ?? $page['title']) ?></title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">

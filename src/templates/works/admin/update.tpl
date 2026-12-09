@@ -123,7 +123,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                     <div class="col-md-12">
                         <label>Status reason (displayed to the author)</label>
                         <textarea class="form-control"
-                                  name="status_reason"><?php echo $Module->record['status_reason'] ?></textarea>
+                                  name="status_reason"><?php echo htmlspecialchars($Module->record['status_reason']) ?></textarea>
                     </div>
                 </div>
 
