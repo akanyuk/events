@@ -1,5 +1,7 @@
 <?php
 
+require_once SRC_ROOT . '/helpers/zip_security.inc.php';
+
 /**
  * @desc Manage works media
  */
@@ -331,15 +333,43 @@ class works_media extends media {
             if ($a['mime_type'] == 'application/zip') {
                 // Repack zip-archive
                 $eZip = zip_open($a['fullpath']);
+                if (!$eZip) {
+                    $zip->close();
+                    @unlink($pack_dir . '/' . $release_basename);
+                    $this->error('Unable to open uploaded zip-archive', __FILE__, __LINE__);
+                    NFWX::i()->jsonError(400, $this->last_msg);
+                }
+
+                $entryCount = 0;
+                $totalBytes = 0;
                 while ($zip_entry = zip_read($eZip)) {
+                    ++$entryCount;
+                    $entrySize = (int) zip_entry_filesize($zip_entry);
+                    $totalBytes += $entrySize;
+
+                    if (zip_archive_exceeds_limits($entryCount, $totalBytes)) {
+                        zip_close($eZip);
+                        $zip->close();
+                        @unlink($pack_dir . '/' . $release_basename);
+                        $this->error('Uploaded zip-archive is too large to repack', __FILE__, __LINE__);
+                        NFWX::i()->jsonError(400, $this->last_msg);
+                    }
+
                     if (zip_entry_open($eZip, $zip_entry, "r")) {
-                        $already_added[] = strtolower(zip_entry_name($zip_entry));
-                        $zip->addFromString(zip_entry_name($zip_entry), zip_entry_read($zip_entry, zip_entry_filesize($zip_entry)));
+                        $entryName = zip_safe_entry_name(zip_entry_name($zip_entry));
+                        if ($entryName !== null) {
+                            $already_added[] = strtolower($entryName);
+                            $zip->addFromString($entryName, zip_entry_read($zip_entry, $entrySize));
+                        }
                         zip_entry_close($zip_entry);
                     }
                 }
+                zip_close($eZip);
             } else {
-                $basename = strtolower($a['basename']);
+                $basename = strtolower((string) zip_safe_entry_name($a['basename']));
+                if ($basename === '') {
+                    $basename = $a['id'] . '_file';
+                }
                 $basename = in_array($basename, $already_added) ? $a['id'] . '_' . $basename : $basename;
                 $already_added[] = $basename;
                 $zip->addFile($a['fullpath'], $basename);

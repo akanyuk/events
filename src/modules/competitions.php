@@ -325,8 +325,10 @@ class competitions extends active_record {
             return $this->renderAction();
         }
 
-        // Save
-        $this->formatAttributes($_POST);
+        // Save (event_id is fixed by the current event)
+        $attributes = $this->attributes;
+        unset($attributes['event_id']);
+        $this->formatAttributes($_POST, $attributes);
         $errors = $this->validate();
         if (!empty($errors)) {
             NFW::i()->renderJSON(array('result' => 'error', 'errors' => $errors));

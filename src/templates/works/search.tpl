@@ -29,7 +29,7 @@ $noImage = NFW::i()->assets('main/current-event-large.png');
     <?php elseif ($searchString): ?>
         <?php foreach ($works as $work):
             $url = NFW::i()->absolute_path . '/' . $work['event_alias'] . '/' . $work['competition_alias'] . '/' . $work['id'];
-            $title = $work['title'] . ' by ' . $work['author'];
+            $title = $work['display_title'] ?: $work['title'];
 
             $platformFormat = '<div class="badge badge-platform me-1 mb-2" title="' . $langMain['works attributes']['platform'] . '">' . htmlspecialchars($work['platform']) . '</div>';
             if ($work['format']) {

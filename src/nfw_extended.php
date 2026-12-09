@@ -182,18 +182,8 @@ class NFWX extends NFW {
 
         // Adding works comments - all registered
         if ($module == 'works_comments' && $action == 'add_comment') {
-            if (NFW::i()->user['is_guest']) return false;    // Guests never adding comments
-
-            if (empty($_POST) || !isset($_POST['work_id'])) return true;
-
-            $CWorks = new works($_POST['work_id']);
-            if (!$CWorks->record['id']) return false;
-
-            $CCompetitions = new competitions($CWorks->record['competition_id']);
-            if (!$CCompetitions->record['id']) return false;
-
-            // Add comments only if voting opened, or release opened
-            return $CCompetitions->record['voting_status']['available'] || $CCompetitions->record['release_status']['available'];
+            // Guests never add comments. The module checks the work and the phase.
+            return !NFW::i()->user['is_guest'];
         }
 
         // --- special permissions for works authors and event's managers ---

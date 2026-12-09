@@ -232,6 +232,38 @@ class works_comments extends active_record {
         return array_merge($this->groupComments($comments), [$numPages, $curPage]);
     }
 
+    private function commentsAvailable(array $work): bool {
+        if (empty($work['event_id'])) {
+            return false;
+        }
+
+        $CEvents = new events($work['event_id']);
+        if (!$CEvents->record['id'] || !empty($CEvents->record['is_hidden'])) {
+            return false;
+        }
+
+        $CCompetitions = new competitions($work['competition_id']);
+        if (!$CCompetitions->record['id']) {
+            return false;
+        }
+
+        $voting = !empty($CCompetitions->record['voting_status']['available']);
+        $release = !empty($CCompetitions->record['release_status']['available']);
+        if (!$voting && !$release) {
+            return false;
+        }
+
+        $statusInfo = isset($work['status_info']) && is_array($work['status_info']) ? $work['status_info'] : array();
+        if ($voting && empty($statusInfo['voting']) && (int) $work['status'] !== 4) {
+            return false;
+        }
+        if (!$voting && $release && empty($statusInfo['release'])) {
+            return false;
+        }
+
+        return true;
+    }
+
     function workComments(int $workID) {
         $this->error_report_type = 'active_form';
 
@@ -239,6 +271,10 @@ class works_comments extends active_record {
         if (!$CWorks->record['id']) {
             $this->error($CWorks->last_msg, __FILE__, __LINE__);
             return false;
+        }
+
+        if (!$this->commentsAvailable($CWorks->record)) {
+            return array();
         }
 
         NFW::i()->registerFunction('friendly_date');
@@ -259,6 +295,11 @@ class works_comments extends active_record {
         $CWorks = new works($workID);
         if (!$CWorks->record['id']) {
             $this->error($CWorks->last_msg, __FILE__, __LINE__);
+            return false;
+        }
+
+        if (!$this->commentsAvailable($CWorks->record)) {
+            $this->error('Comments are closed for this work', __FILE__, __LINE__);
             return false;
         }
 

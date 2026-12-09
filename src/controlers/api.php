@@ -2,14 +2,6 @@
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-// The SSO endpoint has its own allowlist and must never echo back a foreign
-// Origin. The stream-to-events endpoint is server-to-server only, so it must
-// not answer CORS preflights or reflect an Origin either.
-if ($path !== '/api/sso/identity' && $path !== '/api/stream/live-voting' && $path !== '/api/stream/admin-access' && $path !== '/api/telegram/outbox' && isset($_SERVER['HTTP_ORIGIN'])) {
-    header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
-    header('Access-Control-Allow-Credentials: true');
-}
-
 require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
 require_once SRC_ROOT . '/helpers/stream_admin_access.inc.php';
