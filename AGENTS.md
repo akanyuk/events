@@ -109,6 +109,18 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Тесты current: `bash tests/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/live_voting_stream_test.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
 
+## CORS для 53c-эндпоинтов
+
+Редактор `https://53c.retroscene.org` (`app/53c.js`) обращается к `GET /api/competitions/get53c` и `POST /api/competitions/upload53c` кросс-доменно, с `XMLHttpRequest.withCredentials = true`. CORS включён **только** для этих двух путей; остальной API остаётся same-origin.
+
+- Разрешённые origin — ключ `api.cors_origins` в `src/configs/config.php` (по умолчанию `['https://53c.retroscene.org']`). Сравнение точное, с учётом схемы, хоста и нестандартного порта; хвостовой `/` игнорируется. В `config.local.php` блок заменяется целиком (merge неглубокий).
+- Разрешённому origin отдаются `Access-Control-Allow-Origin: <origin>` (никогда `*`), `Access-Control-Allow-Credentials: true`, `Allow-Methods: GET, POST, OPTIONS`, `Allow-Headers: Content-Type`, `Max-Age: 600`, `Vary: Origin`.
+- `OPTIONS` завершается `204` в начале `src/controlers/api.php` до `switch`, поэтому обработчик `upload53c` не выполняется. Заголовки выставляются до `switch`, поэтому `apiError()` их тоже несёт.
+- Чужой или отсутствующий `Origin` не получает CORS-заголовков, но запрос обрабатывается как раньше (без `403`).
+- Хелпер: `src/helpers/api_cors.inc.php` (`api_cors_endpoint()`, `api_cors_origin_allowed()`, `api_cors_headers()`, `api_cors_apply()`).
+
+Тесты: `php tests/api_cors_test.php` (чистые функции) и `bash tests/api_cors_http_test.sh` (заголовки на стенде; без приложения/БД — skip).
+
 ## Telegram notifications (outbox + Go worker)
 
 Сайт **не вызывает** `api.telegram.org`: на проде прямой HTTPS к Telegram недоступен. PHP только рендерит сообщения в таблицу `telegram_posts` и отдаёт подписанный endpoint, а отдельное CLI-приложение на Go (воркер на хосте с доступом) забирает очередь и отправляет её в Bot API. Токен бота хранится только на воркер-хосте.
@@ -250,7 +262,8 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `vendor/akanyuk/nfw/modules/base_module.php` | `action()`, `formatURL()`, `renderAction()`, `validate()` |
 | `vendor/akanyuk/nfw/modules/active_record.php` | CRUD, метаданные `$attributes` |
 | `src/controlers/admin.php` | Диспетчеризация `/admin/<module>?action=` |
-| `src/controlers/api.php` | JSON/XML API: SSO, `POST /api/stream/live-voting`, `POST /api/stream/admin-access`, `POST /api/telegram/outbox`, публичные выборки |
+| `src/controlers/api.php` | JSON/XML API: SSO, CORS для 53c, `POST /api/stream/live-voting`, `POST /api/stream/admin-access`, `POST /api/telegram/outbox`, публичные выборки |
+| `src/helpers/api_cors.inc.php` | CORS-allowlist 53c: матчинг origin, набор заголовков, ответ на `OPTIONS` |
 | `src/helpers/live_voting_stream.inc.php` | Подпись/проверка запросов stream, публичная проекция состояния, санитизация IP/UA |
 | `src/helpers/telegram_outbox.inc.php` | Чистые хелперы Telegram: рендер 4 сообщений, чаты, окна, HMAC воркера |
 | `src/modules/telegram.php` | Outbox: sync окон, enqueue live-постов, claim/ack, статусы для админки |
@@ -270,6 +283,8 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `tests/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
 | `tests/telegram_test.php` | TAP-тест рендера 5 сообщений, чатов, окон, HMAC и expiry |
 | `tests/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
+| `tests/api_cors_test.php` | Матчинг origin для 53c, набор CORS-заголовков, отсутствие `*` при credentials |
+| `tests/api_cors_http_test.sh` | Smoke CORS `get53c`/`upload53c` и `OPTIONS` (skip без приложения/БД) |
 | `tests/subdomain_alias_test.php` | Тест subdomain aliases |
 
 ## Runtime/Tooling Preferences
@@ -293,6 +308,8 @@ bash tests/live_voting_admin_markup_test.sh        # звезда current в а�
 bash tests/live_voting_current_markup_test.sh      # current на публичной странице /live_voting
 php tests/telegram_test.php                        # рендер, чаты, окна, HMAC, expiry
 bash tests/telegram_outbox_api_test.sh              # endpoint; без секрета/БД — skip, код 0
+php tests/api_cors_test.php                        # CORS 53c: origin, заголовки
+bash tests/api_cors_http_test.sh                   # CORS 53c на стенде; без БД — skip, код 0
 EVENTS_API_TEST_URL=http://localhost bash tests/live_voting_stream_api_test.sh  # против запущенного стенда
 docker compose exec -T php php /opt/www/tests/subdomain_alias_test.php
 php -l path/to/file.php                            # для linter.php применим только этот синтаксис-чек

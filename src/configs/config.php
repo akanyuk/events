@@ -100,4 +100,11 @@ return array(
         'chat_origins' => array('https://stream.retroscene.org'),
         'jwt_ttl' => 300,
     ),
+
+    // Browser clients of the public API. CORS is enabled only for the 53c
+    // endpoints (`/api/competitions/get53c`, `/api/competitions/upload53c`).
+    // Exact origins; a local override in config.local.php replaces this block.
+    'api' => array(
+        'cors_origins' => array('https://53c.retroscene.org'),
+    ),
 );

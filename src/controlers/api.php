@@ -6,6 +6,19 @@ require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
 require_once SRC_ROOT . '/helpers/stream_admin_access.inc.php';
 require_once SRC_ROOT . '/helpers/telegram_outbox.inc.php';
+require_once SRC_ROOT . '/helpers/api_cors.inc.php';
+
+// Browser access to the 53c endpoints. Headers are set before the switch so
+// error responses carry them too; foreign origins get no headers.
+if (api_cors_endpoint((string) $path)) {
+    $corsOrigins = isset(NFW::i()->cfg['api']['cors_origins']) && is_array(NFW::i()->cfg['api']['cors_origins'])
+        ? NFW::i()->cfg['api']['cors_origins']
+        : array();
+    $corsMethod = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+    if (api_cors_apply((string) ($_SERVER['HTTP_ORIGIN'] ?? ''), $corsOrigins, $corsMethod)) {
+        exit;
+    }
+}
 
 if (strpos($path, 'api/v2') !== false) {
     require(SRC_ROOT . "/helpers/api_v2.inc.php");
