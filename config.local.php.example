@@ -33,9 +33,9 @@ return array(
     ),
     // Telegram notifications: the site only renders posts into `telegram_posts`
     // and exposes the signed `/api/telegram/outbox` endpoint. The Go worker
-    // (`telegram-worker/`) pulls them from a host that can reach Telegram. The
-    // bot token lives on that host only, never in this file. The merge is
-    // shallow, so the whole block is repeated.
+    // (github.com/akanyuk/events-telegram-worker) pulls them from a host that
+    // can reach Telegram. The bot token lives on that host only, never in this
+    // file. The merge is shallow, so the whole block is repeated.
     'telegram' => array(
         // Public site URL used in message links and photo URLs.
         'site_url' => 'http://localhost',
