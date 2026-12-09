@@ -374,7 +374,7 @@ if ($authorActivityCnt + $adminActivityCnt > 99) {
     </div>
 <?php endif; ?>
 
-<script src="<?php echo NFW::i()->base_path ?>vendor/bootstrap5/js/bootstrap.bundle.js"></script>
+<script src="<?php echo NFW::i()->base_path ?>vendor/bootstrap5/js/bootstrap.bundle.min.js"></script>
 <?php echo NFW::i()->fetch(NFW::i()->findTemplatePath('_main_bottom_script.tpl'), ['theme' => $theme]); ?>
 </body>
 </html>

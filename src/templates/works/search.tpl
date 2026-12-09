@@ -57,9 +57,9 @@ $noImage = NFW::i()->assets('main/current-event-large.png');
             ?>
             <div class="card card-comment mb-3">
                 <a href="<?php echo htmlspecialchars($url) ?>"><img
-                            src="<?php echo $work['screenshot'] ? cache_media($work['screenshot']) : $noImage ?>"
+                            src="<?php echo $work['screenshot'] ? cache_media($work['screenshot'], 800) : $noImage ?>"
                             class="card-img-top mt-0 mt-md-2 pe-md-3 <?php echo $work['screenshot'] ? '' : 'no-screenshot' ?>"
-                            alt=""></a>
+                            alt="" loading="lazy" decoding="async"></a>
                 <div class="card-body px-0 pt-md-0">
                     <p class="lead"><a
                                 href="<?php echo htmlspecialchars($url) ?>"><?php echo htmlspecialchars($title) ?></a>

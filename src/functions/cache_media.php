@@ -104,13 +104,15 @@ function _cache_media_tmb($basename, $tmb_width = 0, $tmb_height = 0) {
 			$src_img = @imagecreatefromjpeg(PUBLIC_HTML.'/cache/'.$basename);
 			$img = imagecreatetruecolor($width, $height);
 			imagecopyresampled ($img, $src_img, 0,0,0,0, $width, $height, $src_width, $src_height);
-			imagejpeg($img, PUBLIC_HTML.'/cache/'.$tmb_filename, media::JPEG_QUALITY);
+			// Превью пережимаем в q90: quality 100 (media::JPEG_QUALITY)
+			// даёт файлы почти как оригинал и не даёт выигрыша по весу.
+			imagejpeg($img, PUBLIC_HTML.'/cache/'.$tmb_filename, 90);
 			break;
 		case 'png':
 			$src_img = @imagecreatefrompng(PUBLIC_HTML.'/cache/'.$basename);
 			$img = imagecreatetruecolor($width, $height);
 			imagecopyresampled ($img, $src_img, 0,0,0,0, $width, $height, $src_width, $src_height);
-			imagepng($img, PUBLIC_HTML.'/cache/'.$tmb_filename);
+			imagepng($img, PUBLIC_HTML.'/cache/'.$tmb_filename, 9);
 			break;
 		case 'gif':
 			$src_img = @imagecreatefromgif(PUBLIC_HTML.'/cache/'.$basename);
