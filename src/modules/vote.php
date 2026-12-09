@@ -484,14 +484,28 @@ class vote extends active_record {
             return false;
         }
 
+        if (!NFW::i()->checkPermissions('check_manage_event', $CEvents->record['id'])) {
+            NFWX::i()->jsonError(403, 'No permissions');
+        }
+
         $votekey = votekey::getVotekey(isset($_POST['votekey']) ? trim($_POST['votekey']) : false, $CEvents->record['id']);
         $useragent = NFW::i()->db->escape($_SERVER['HTTP_USER_AGENT'] ?? '');
         $poster_ip = logs::get_remote_address();
         $now = time();
-        $username = NFW::i()->db->escape($_POST['username']);
+        $username = NFW::i()->db->escape(isset($_POST['username']) ? (string) $_POST['username'] : '');
 
-        foreach ($_POST['votes'] as $workID => $vote) {
+        $votes = isset($_POST['votes']) && is_array($_POST['votes']) ? $_POST['votes'] : array();
+        foreach ($votes as $workID => $vote) {
+            $workID = intval($workID);
             $vote = intval($vote);
+            if ($workID <= 0) {
+                continue;
+            }
+
+            $CWorks = new works($workID);
+            if (!$CWorks->record['id'] || (int) $CWorks->record['event_id'] !== (int) $CEvents->record['id']) {
+                continue;
+            }
 
             $accepted = NFWX::i()->hook(
                 "vote_accept_vote",

@@ -14,7 +14,7 @@ $lang_main = NFW::i()->getLang('main');
 
 $eventAlias = count($pathParts) > 1 ? $pathParts[1] : '';
 $competitionAlias = count($pathParts) > 2 ? $pathParts[2] : '';
-$workID = count($pathParts) > 3 ? $pathParts[3] : '';
+$workID = count($pathParts) > 3 ? intval($pathParts[3]) : 0;
 
 if (!$eventAlias || !$CEvents->loadByAlias($eventAlias)) {
     // Normal page

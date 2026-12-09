@@ -241,7 +241,7 @@ class works extends active_record {
                 return $skip_pagination ? array() : array(array(), 0, 0);
             }
 
-            $where[] = 'w.id IN (' . implode(',', $filter['work_id']) . ')';
+            $where[] = 'w.id IN (' . implode(',', array_map('intval', $filter['work_id'])) . ')';
         }
 
         if (!(isset($filter['allow_hidden']) && $filter['allow_hidden'])) {

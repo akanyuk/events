@@ -3,6 +3,8 @@
  * @desc Managing events
  */
 
+require_once SRC_ROOT . '/helpers/event_results_file.inc.php';
+
 class events extends active_record {
     static $action_aliases = array(
         'update' => array(
@@ -385,21 +387,34 @@ class events extends active_record {
         }
 
         if (isset($_POST['save_results_txt']) && $_POST['save_results_txt']) {
-            if (!file_exists(PUBLIC_HTML . '/files/' . $this->record['alias'])) {
-                mkdir(PUBLIC_HTML . '/files/' . $this->record['alias'], 0777);
+            $alias = (string) $this->record['alias'];
+            if (preg_match('/\A[A-Za-z0-9_-]{1,32}\z/', $alias) !== 1) {
+                $this->error('Invalid event alias for results file', __FILE__, __LINE__);
+                return false;
             }
 
-            $results_txt = $_POST['results_txt'];
-            $results_filename = $_POST['results_filename'] ? htmlspecialchars($_POST['results_filename']) : 'results.txt';
+            $resultsInput = isset($_POST['results_filename']) ? (string) $_POST['results_filename'] : '';
+            $results_filename = event_results_filename($resultsInput === '' ? 'results.txt' : $resultsInput);
+            if ($results_filename === null) {
+                $this->error('Invalid results file name', __FILE__, __LINE__);
+                return false;
+            }
 
-            if (!$fp = fopen(PUBLIC_HTML . '/files/' . $this->record['alias'] . '/' . $results_filename, 'w')) {
+            $results_dir = PUBLIC_HTML . '/files/' . $alias;
+            if (!file_exists($results_dir)) {
+                mkdir($results_dir, 0777);
+            }
+
+            $results_txt = isset($_POST['results_txt']) && is_string($_POST['results_txt']) ? $_POST['results_txt'] : '';
+
+            if (!$fp = fopen($results_dir . '/' . $results_filename, 'w')) {
                 $this->error('Unable to open results file', __FILE__, __LINE__);
                 return false;
             }
             fwrite($fp, $results_txt);
             fclose($fp);
 
-            NFW::i()->renderJSON(array('result' => 'success', 'url' => NFW::i()->absolute_path . '/files/' . $this->record['alias'] . '/' . $results_filename));
+            NFW::i()->renderJSON(array('result' => 'success', 'url' => NFW::i()->absolute_path . '/files/' . $alias . '/' . $results_filename));
         }
 
         // Save
