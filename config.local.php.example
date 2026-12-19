@@ -1,6 +1,7 @@
 <?php
 return array(
-    'site_url' => 'http://localhost',
+    // Empty value derives the origin from the current request (http/https, host, port).
+    'site_url' => '',
 
     'cookie' => array(
         'name' => 'e2410',
