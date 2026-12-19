@@ -37,6 +37,13 @@ $(document).ready(function(){
 
 	var oTable = $('table[id="users"]').dataTable(config);
 
+	// Managed events badge tooltip (delegated because Scroller re-renders rows)
+	$('table[id="users"]').tooltip({
+		'selector': '[data-managed-events-tooltip]',
+		'container': 'body',
+		'html': true
+	});
+
 	// Custom filtering function
 	$('div[id="users_length"]').empty().html($('div[id="custom-filters"]').html());
 	$('div[id="custom-filters"]').remove();
@@ -189,7 +196,7 @@ $(document).ready(function(){
 ?>
 			<tr>
 				<td><?php echo NFW::i()->checkPermissions('users', 'update') ? '<a href="'.$Module->formatURL('update').'&record_id='.$record['id'].'"'.$bannedAttr.'>'.$username.'</a>' : '<span'.$bannedAttr.'>'.$username.'</span>'?></td>
-				<td><?php foreach ($record['_roles'] as $role) { ?><span class="label <?php echo $role['inherited'] ? 'label-default' : 'label-info' ?>"<?php if ($role['inherited']) { ?> title="From group <?php echo htmlspecialchars($role['group_name'], ENT_QUOTES, 'UTF-8') ?>"<?php } ?>><?php echo htmlspecialchars($role['role']) ?></span> <?php } ?></td>
+				<td><?php if (!empty($record['_managed_events_count'])) { ?><span class="label label-default" data-managed-events-tooltip title="<?php echo $record['_managed_events_tooltip']; ?>"><?php echo intval($record['_managed_events_count']); ?></span> <?php } ?><?php foreach ($record['_roles'] as $role) { ?><span class="label <?php echo $role['inherited'] ? 'label-default' : 'label-info' ?>"<?php if ($role['inherited']) { ?> title="From group <?php echo htmlspecialchars($role['group_name'], ENT_QUOTES, 'UTF-8') ?>"<?php } ?>><?php echo htmlspecialchars($role['role']) ?></span> <?php } ?></td>
 				<td><?php echo htmlspecialchars($record['realname']); ?></td>
 				<td><?php echo htmlspecialchars(implode(' / ', $location)); ?></td>
 				<td><?php echo htmlspecialchars($record['email']); ?></td>

@@ -1,5 +1,7 @@
 <?php
 
+require_once SRC_ROOT . '/helpers/users_admin_events.inc.php';
+
 /**
  * Class users_ext
  * @desc Расширенное управления пользователями: регистрация, авторизация, смена пароля, редактирование профиля
@@ -236,15 +238,20 @@ class users_ext extends users {
         }
 
         $managerIds = array();
+        $managedEventsByUser = array();
         $query = array(
-            'SELECT' => 'DISTINCT em.user_id',
+            'SELECT' => 'em.user_id, e.title, e.is_hidden',
             'FROM' => 'events_managers AS em',
             'JOINS' => array(array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=em.event_id')),
+            'ORDER BY' => 'e.date_from DESC, e.id DESC',
         );
         if ($result = NFW::i()->db->query_build($query)) {
+            $rows = array();
             while ($row = NFW::i()->db->fetch_assoc($result)) {
+                $rows[] = $row;
                 $managerIds[intval($row['user_id'])] = true;
             }
+            $managedEventsByUser = users_admin_managed_events_group($rows);
         }
 
         $unverifiedGroupId = intval(NFW::i()->cfg['users_group_id_unverified']);
@@ -278,7 +285,12 @@ class users_ext extends users {
                 }
             }
 
+            $userManagedEvents = isset($managedEventsByUser[$userId]) ? $managedEventsByUser[$userId] : array();
+            $managedEventsCount = isset($userManagedEvents['count']) ? intval($userManagedEvents['count']) : 0;
+
             $record['_roles'] = $roles;
+            $record['_managed_events_count'] = $managedEventsCount;
+            $record['_managed_events_tooltip'] = $managedEventsCount > 0 ? users_admin_managed_events_tooltip($userManagedEvents) : '';
             $record['_is_admin'] = !$record['is_blocked'] && empty($record['is_group']) && ($hasRolePermissions || isset($managerIds[$userId])) ? 1 : 0;
             $record['_is_unverified'] = $groupId == $unverifiedGroupId ? 1 : 0;
         }
