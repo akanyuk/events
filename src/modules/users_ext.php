@@ -185,4 +185,126 @@ class users_ext extends users {
 
         return true;
     }
+
+    function actionAdminAdmin() {
+        $this->loadServicettributes();
+
+        return $this->renderAction(array('records' => $this->prepareAdminListRecords($this->getRecords())));
+    }
+
+    /**
+     * Add effective roles and admin flags to the users list records
+     */
+    protected function prepareAdminListRecords($records) {
+        if (empty($records)) {
+            return array();
+        }
+
+        $userIds = array();
+        $groupIds = array();
+        foreach ($records as $record) {
+            $userIds[] = intval($record['id']);
+            if (!empty($record['group_id'])) {
+                $groupIds[] = intval($record['group_id']);
+            }
+        }
+        $userIds = array_values(array_unique($userIds));
+        $groupIds = array_values(array_unique($groupIds));
+
+        $directRoles = $this->fetchAdminListRoles($userIds);
+        $groupRoles = !empty($groupIds) ? $this->fetchAdminListRoles($groupIds) : array();
+
+        $groupNames = array();
+        if (!empty($groupIds)) {
+            $query = array(
+                'SELECT' => 'id, username',
+                'FROM' => 'users',
+                'WHERE' => 'is_group=1 AND id IN (' . implode(',', $groupIds) . ')',
+            );
+            if ($result = NFW::i()->db->query_build($query)) {
+                while ($row = NFW::i()->db->fetch_assoc($result)) {
+                    $groupNames[intval($row['id'])] = $row['username'];
+                }
+            }
+        }
+
+        $permissionRoles = array();
+        if ($result = NFW::i()->db->query_build(array('SELECT' => 'DISTINCT role', 'FROM' => 'permissions'))) {
+            while ($row = NFW::i()->db->fetch_assoc($result)) {
+                $permissionRoles[$row['role']] = true;
+            }
+        }
+
+        $managerIds = array();
+        $query = array(
+            'SELECT' => 'DISTINCT em.user_id',
+            'FROM' => 'events_managers AS em',
+            'JOINS' => array(array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=em.event_id')),
+        );
+        if ($result = NFW::i()->db->query_build($query)) {
+            while ($row = NFW::i()->db->fetch_assoc($result)) {
+                $managerIds[intval($row['user_id'])] = true;
+            }
+        }
+
+        $unverifiedGroupId = intval(NFW::i()->cfg['users_group_id_unverified']);
+
+        foreach ($records as &$record) {
+            $userId = intval($record['id']);
+            $groupId = intval($record['group_id']);
+
+            $roles = array();
+            $seenRoles = array();
+            $direct = isset($directRoles[$userId]) ? $directRoles[$userId] : array();
+            $inherited = $groupId && isset($groupRoles[$groupId]) ? $groupRoles[$groupId] : array();
+
+            foreach ($direct as $role) {
+                if (isset($seenRoles[$role])) continue;
+                $seenRoles[$role] = true;
+                $roles[] = array('role' => $role, 'inherited' => false, 'group_name' => '');
+            }
+            foreach ($inherited as $role) {
+                if (isset($seenRoles[$role])) continue;
+                $seenRoles[$role] = true;
+                $groupName = isset($groupNames[$groupId]) ? $groupNames[$groupId] : ('#' . $groupId);
+                $roles[] = array('role' => $role, 'inherited' => true, 'group_name' => $groupName);
+            }
+
+            $hasRolePermissions = false;
+            foreach ($roles as $role) {
+                if (isset($permissionRoles[$role['role']])) {
+                    $hasRolePermissions = true;
+                    break;
+                }
+            }
+
+            $record['_roles'] = $roles;
+            $record['_is_admin'] = !$record['is_blocked'] && empty($record['is_group']) && ($hasRolePermissions || isset($managerIds[$userId])) ? 1 : 0;
+            $record['_is_unverified'] = $groupId == $unverifiedGroupId ? 1 : 0;
+        }
+        unset($record);
+
+        return $records;
+    }
+
+    protected function fetchAdminListRoles($userIds) {
+        $roles = array();
+        if (empty($userIds)) {
+            return $roles;
+        }
+
+        $query = array(
+            'SELECT' => 'user_id, role',
+            'FROM' => 'users_role',
+            'WHERE' => 'user_id IN (' . implode(',', $userIds) . ')',
+            'ORDER BY' => 'role',
+        );
+        if ($result = NFW::i()->db->query_build($query)) {
+            while ($row = NFW::i()->db->fetch_assoc($result)) {
+                $roles[intval($row['user_id'])][] = $row['role'];
+            }
+        }
+
+        return $roles;
+    }
 }

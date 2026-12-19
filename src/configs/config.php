@@ -11,7 +11,8 @@ return array(
 
     # Classes wrapping map
     'module_map' => array(
-        'users_ext' => 'users'
+        'users_ext' => 'users',
+        'permissions_ext' => 'permissions',
     ),
 
     'users_group_id_unverified' => 4,
