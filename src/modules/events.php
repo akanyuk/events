@@ -100,6 +100,52 @@ class events extends active_record {
         return $managers;
     }
 
+    /**
+     * Load event managers (id, username) for a batch of events, grouped by event id and sorted by username
+     */
+    static function getManagersForEvents(array $eventIds): array {
+        $ids = array();
+        foreach ($eventIds as $id) {
+            $id = intval($id);
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        if (empty($ids)) {
+            return array();
+        }
+
+        $query = array(
+            'SELECT' => 'em.event_id, u.id, u.username',
+            'FROM' => 'events_managers AS em',
+            'JOINS' => array(
+                array(
+                    'INNER JOIN' => 'users AS u',
+                    'ON' => 'u.id=em.user_id',
+                ),
+            ),
+            'WHERE' => 'em.event_id IN (' . implode(',', $ids) . ')',
+            'ORDER BY' => 'u.username ASC, u.id ASC',
+        );
+        if (!$result = NFW::i()->db->query_build($query)) {
+            return array();
+        }
+
+        $managers = array();
+        while ($row = NFW::i()->db->fetch_assoc($result)) {
+            $eventId = intval($row['event_id']);
+            if (!isset($managers[$eventId])) {
+                $managers[$eventId] = array();
+            }
+            $managers[$eventId][] = array(
+                'id' => intval($row['id']),
+                'username' => $row['username'],
+            );
+        }
+
+        return $managers;
+    }
+
     private function formatRecord($record) {
         $record['options'] = NFW::i()->unserializeArray($this->record['options']);
 
@@ -261,7 +307,7 @@ class events extends active_record {
         }
 
         $query = array(
-            'SELECT' => 'e.id, e.is_hidden, e.is_release_disabled, e.hide_works_count, e.title, e.alias, e.announcement, e.date_from, e.date_to, e.posted',
+            'SELECT' => 'e.id, e.is_hidden, e.is_release_disabled, e.hide_works_count, e.title, e.alias, e.alias_group, e.announcement, e.date_from, e.date_to, e.posted',
             'FROM' => $this->db_table . ' AS e',
             'WHERE' => empty($where) ? null : implode(' AND ', $where),
             'LIMIT' => isset($options['limit']) && $options['limit'] ? intval($options['limit']) : null,
@@ -341,8 +387,18 @@ class events extends active_record {
 
         $this->loadServicettributes();
 
+        $records = $this->getRecords(array('filter' => array('managed_events' => true)));
+        if (!is_array($records)) {
+            $records = array();
+        }
+        $managers = self::getManagersForEvents(array_column($records, 'id'));
+        foreach ($records as &$record) {
+            $record['managers'] = $managers[intval($record['id'])] ?? array();
+        }
+        unset($record);
+
         return $this->renderAction(array(
-            'records' => $this->getRecords(array('filter' => array('managed_events' => true)))
+            'records' => $records
         ));
     }
 

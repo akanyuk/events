@@ -18,16 +18,18 @@ $(document).ready(function(){
 	// Create columns
 	config.columns = [
 	    { 'width': '100%' },									// Title
-		{ 'className': 'nowrap-column' },						// Alias
 	    { 'searchable': false, 'className': 'nowrap-column' },	// From
-	    { 'searchable': false, 'className': 'nowrap-column' }	// To
+	    { 'searchable': false, 'className': 'nowrap-column' },	// To
+		{ 'className': 'nowrap-column' },						// Alias
+		{ 'className': 'nowrap-column' },						// Group
+		{ 'orderable': false }									// Managers
     ];
-	config.order = [[2,'desc']];
+	config.order = [[1,'desc']];
 
 	config.rowCallback = function(row, data, index) {
 		// Dates
+		$('td:eq(1)', row).html(formatDateTime(data[1]));
 		$('td:eq(2)', row).html(formatDateTime(data[2]));
-		$('td:eq(3)', row).html(formatDateTime(data[3]));
 	}
 	
 	var oTable = $('table[id="events"]').dataTable(config);
@@ -98,13 +100,17 @@ $(document).ready(function(){
 	<thead>
 		<tr>
 			<th>Title</th>
-			<th>Alias</th>
 			<th>From</th>
 			<th>To</th>
+			<th>Alias</th>
+			<th>Group</th>
+			<th>Managers</th>
 		</tr>
 	</thead>
 	<tbody>
-		<?php foreach ($records as $e) { ?>
+		<?php
+		$show_user_links = NFW::i()->checkPermissions('users', 'admin');
+		foreach ($records as $e) { ?>
 		<tr>
 			<td>
 				<?php echo '<a ' . ($e['is_hidden'] ? ' class="text-muted" title="Hidden event"' : '') . ' href="' . $Module->formatURL('update') . '&record_id=' . $e['id'] . '">' . htmlspecialchars($e['title']) . '</a>' ?>
@@ -112,9 +118,20 @@ $(document).ready(function(){
 					<span class="fas fa-lock text-muted" style="font-size: .85em; opacity: .6;" title="Disable the creation of release archives"></span>
 				<?php } ?>
 			</td>
-			<td><?php echo htmlspecialchars($e['alias']) ?></td>
 			<td><?php echo $e['date_from']?></td>
 			<td><?php echo $e['date_to']?></td>
+			<td><?php echo htmlspecialchars($e['alias']) ?></td>
+			<td><?php echo htmlspecialchars((string)($e['alias_group'] ?? '')) ?></td>
+			<td><?php
+				$manager_names = array();
+				foreach ($e['managers'] ?? array() as $m) {
+					$username = htmlspecialchars($m['username']);
+					$manager_names[] = $show_user_links
+						? '<a href="/admin/users?filter=' . urlencode($m['username']) . '">' . $username . '</a>'
+						: $username;
+				}
+				echo implode(', ', $manager_names);
+			?></td>
 		</tr>
 		<?php } ?>
 	</tbody>
