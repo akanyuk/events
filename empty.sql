@@ -194,13 +194,18 @@ INSERT INTO `permissions` (`role`, `module`, `action`, `description`) VALUES
 ('dm-000.base',	'profile',	'admin',	'Editing own profile'),
 ('dm-000.base',	'events',	'admin',	'Events: view'),
 ('dm-000.base',	'users',	'read',	'Users: view'),
-('dm-100.admin',	'events',	'manage',	'Events: full control'),
-('dm-100.admin',	'pages',	'admin',	'Pages: administration'),
-('dm-100.admin',	'permissions',	'update',	'Users permissions: edit'),
-('dm-100.admin',	'settings',	'update',	'Settings: view and edit'),
-('dm-100.admin',	'users',	'update',	'Users: edit'),
-('dm-100.admin',	'view_logs',	'admin',	'View logs'),
-('dm-100.admin',	'timeline',	'admin',	'Manage timeline');
+('admin',	'events',	'manage',	'Events: full control'),
+('admin',	'pages',	'admin',	'Pages: administration'),
+('admin',	'permissions',	'update',	'Users permissions: edit'),
+('admin',	'settings',	'update',	'Settings: view and edit'),
+('admin',	'users',	'update',	'Users: edit'),
+('admin',	'view_logs',	'admin',	'View logs'),
+('admin',	'timeline',	'admin',	'Manage timeline'),
+('org', 'users', 'admin', 'Advanced organizator: users list'),
+('org', 'view_logs', 'admin', 'Advanced organizator: view logs'),
+('admin', 'monitoring', 'admin', 'Monitoring: view all videos and Telegram posts'),
+('admin', 'monitoring', 'delete', 'Monitoring: delete videos'),
+('org', 'monitoring', 'admin', 'Monitoring: view all videos and Telegram posts');
 
 DROP TABLE IF EXISTS `settings`;
 CREATE TABLE `settings` (
@@ -253,10 +258,10 @@ CREATE TABLE `telegram_state` (
   PRIMARY KEY (`name`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 
-INSERT INTO `telegram_state` (`name`, `value`) VALUES ('baseline_at', '0');
+INSERT INTO `telegram_state` (`name`, `value`) VALUES ('baseline_at', UNIX_TIMESTAMP());
 
 INSERT INTO `settings` (`is_admin`, `name`, `varname`, `attributes`, `values`, `edited`, `edited_by`, `edited_username`, `edited_ip`) VALUES
-(1, 'Telegram channels', 'telegram_channels', 'group.desc = Event alias group\r\ngroup.type = str\r\n\r\nchat_id.desc = Telegram chat id (-100... or @channel)\r\nchat_id.type = str', 'YTowOnto=', UNIX_TIMESTAMP(), 1, 'admin', NULL);
+(1, 'Telegram channels', 'telegram_channels', 'group.desc = Event alias group\r\ngroup.type = str\r\n\r\nchat_id.desc = Telegram chat id (-100... or @channel)\r\nchat_id.type = str', 'YTowOnt9', UNIX_TIMESTAMP(), 1, 'admin', NULL);
 
 DROP TABLE IF EXISTS `timeline`;
 CREATE TABLE `timeline` (
@@ -312,7 +317,7 @@ CREATE TABLE `users_role` (
 
 INSERT INTO `users_role` (`user_id`, `role`) VALUES
 (5,	'dm-000.base'),
-(5,	'dm-100.admin');
+(5,	'admin');
 
 DROP TABLE IF EXISTS `votekeys`;
 CREATE TABLE `votekeys` (
@@ -425,6 +430,22 @@ CREATE TABLE `works_activity_unread` (
   `work_id` int unsigned NOT NULL DEFAULT '0',
   `user_id` int unsigned NOT NULL DEFAULT '0',
   UNIQUE KEY `work_id_user_id` (`work_id`,`user_id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+
+
+DROP TABLE IF EXISTS `works_video`;
+CREATE TABLE `works_video` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `work_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `storage_key` char(32) CHARACTER SET ascii NOT NULL,
+  `filename` varchar(255) NOT NULL,
+  `title` varchar(100) NOT NULL DEFAULT '',
+  `filesize` int unsigned NOT NULL,
+  `created_at` int unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `storage_key` (`storage_key`),
+  KEY `work_id` (`work_id`, `id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 
 

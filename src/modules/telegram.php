@@ -450,14 +450,13 @@ class telegram extends base_module {
     }
 
     /**
-     * Last posts for the admin dashboard (managed events only).
+     * Pass null for all events in Monitoring; an empty selection still returns no posts.
      */
-    public function lastPosts(array $eventIDs, int $limit = 10): array {
-        if (!$this->isInstalled() || empty($eventIDs)) {
+    public function lastPosts(?array $eventIDs, int $limit = 10): array {
+        if (!$this->isInstalled() || $eventIDs === []) {
             return [];
         }
 
-        $ids = array_map('intval', $eventIDs);
         $query = [
             'SELECT' => 'p.*, e.title AS event_title, c.title AS competition_title',
             'FROM' => 'telegram_posts AS p',
@@ -465,10 +464,12 @@ class telegram extends base_module {
                 ['LEFT JOIN' => 'events AS e', 'ON' => 'e.id=p.event_id'],
                 ['LEFT JOIN' => 'competitions AS c', 'ON' => 'c.id=p.competition_id'],
             ],
-            'WHERE' => 'p.event_id IN (' . implode(',', $ids) . ')',
-            'ORDER BY' => 'p.id DESC',
+            'ORDER BY' => 'p.created_at DESC, p.id DESC',
             'LIMIT' => max(1, $limit),
         ];
+        if ($eventIDs !== null) {
+            $query['WHERE'] = 'p.event_id IN (' . implode(',', array_map('intval', $eventIDs)) . ')';
+        }
         if (!$result = NFW::i()->db->query_build($query)) {
             return [];
         }

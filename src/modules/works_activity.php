@@ -21,6 +21,8 @@ class works_activity extends base_module {
     const ADMIN_UPDATE = 209;
     const ADMIN_LINK_ADDED = 210;
     const ADMIN_LINK_REMOVED = 211;
+    const ADMIN_VIDEO_ADD = 212;
+    const ADMIN_VIDEO_DELETE = 213;
 
     public static function authorAddWork(array $work) {
         self::addNoMessage(self::AUTHOR_ADD_WORK, $work['id']);
@@ -114,6 +116,18 @@ class works_activity extends base_module {
     public static function adminLinkRemoved(int $workID, string $url) {
         self::addNoMessage(self::ADMIN_LINK_REMOVED, $workID, json_encode([
             'url' => $url,
+        ]));
+    }
+
+    public static function adminVideoAdded(int $workID, string $filename) {
+        self::addNoMessage(self::ADMIN_VIDEO_ADD, $workID, json_encode([
+            'filename' => $filename,
+        ]));
+    }
+
+    public static function adminVideoDeleted(int $workID, string $filename) {
+        self::addNoMessage(self::ADMIN_VIDEO_DELETE, $workID, json_encode([
+            'filename' => $filename,
         ]));
     }
 
@@ -441,6 +455,11 @@ class works_activity extends base_module {
                 $metadata = json_decode($record['metadata'], true);
                 $message = sprintf($lang[$record['type']], $metadata['url']);
                 break;
+            case self::ADMIN_VIDEO_ADD:
+            case self::ADMIN_VIDEO_DELETE:
+                $metadata = json_decode($record['metadata'], true);
+                $message = sprintf($lang[$record['type']], $metadata['filename']);
+                break;
             default:
                 $message = $record['message'];
         }
@@ -479,7 +498,7 @@ class works_activity extends base_module {
                 ),
             ),
             'WHERE' => 'work_id=' . $work['id'],
-            'ORDER BY' => 'posted',
+            'ORDER BY' => 'wi.posted, wi.id',
         );
         if (!$result = NFW::i()->db->query_build($query)) {
             $this->error('Unable to load work activities', __FILE__, __LINE__, NFW::i()->db->error());

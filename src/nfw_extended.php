@@ -169,6 +169,9 @@ class NFWX extends NFW {
     }
 
     function checkPermissions($module = 1, $action = '', $additional = false): bool {
+        if ($module === 'works' && $action === 'video') {
+            return $this->checkPermissions('works', 'update', $additional);
+        }
         if (parent::checkPermissions($module, $action, $additional)) {
             return true;
         }

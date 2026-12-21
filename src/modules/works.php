@@ -6,6 +6,24 @@
 const WORKS_STATUS_UNCHECKED = 0;
 
 class works extends active_record {
+    private const VIDEO_ERRORS = [
+        'request' => 'Invalid video request.',
+        'forbidden' => 'You cannot edit videos for this work.',
+        'missing' => 'Video not found.',
+        'storage' => 'Video storage error. Please try again later.',
+        'probe' => 'Video verification is unavailable. Please contact the administrator.',
+        'filename' => 'Choose an .mp4 file with a name of up to 255 characters without emoji.',
+        'busy' => 'Other uploads are in progress for this work. Please try again later.',
+        'replace' => 'Cancel your unfinished uploads for this work, including uploads in other tabs, and start this one?',
+        'title' => 'Use a single line of up to 100 characters for the video title.',
+        'format' => 'Use an MP4 file with H.264 video and AAC audio or no audio.',
+        'limit' => 'Each work allows up to 3 non-empty videos totalling at most 256 MiB.',
+        'chunk' => 'Invalid chunk size or order. Please restart the upload.',
+        'expired' => 'Upload session not found. Please restart the upload.',
+        'url' => 'Enter a valid http:// or https:// link.',
+        'url_blocked' => 'This link points to a restricted address.',
+        'download' => 'Unable to download the video from this link.',
+    ];
     var $attributes = array(
         'competition_id' => array('type' => 'select', 'desc' => 'Competition', 'required' => true, 'options' => array()),
         'position' => array('type' => 'int', 'desc' => 'Position'),
@@ -693,6 +711,26 @@ class works extends active_record {
         NFWX::i()->jsonSuccess();
     }
 
+    function actionAdminVideo() {
+        $app = NFWX::i();
+        $lang = self::VIDEO_ERRORS;
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $app->jsonError(405, $lang['request']);
+        }
+        if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
+            $app->jsonError(403, $lang['forbidden']);
+        }
+        try {
+            $result = works_video::edit((int)($_GET['record_id'] ?? 0), $_POST, $_FILES);
+        } catch (RuntimeException $error) {
+            $key = $error->getMessage();
+            $status = ['storage' => 503, 'probe' => 503, 'forbidden' => 403, 'missing' => 404, 'replace' => 409,
+                'url' => 400, 'url_blocked' => 400, 'download' => 400];
+            $app->jsonError($status[$key] ?? 400, $lang[$key] ?? $lang['request']);
+        }
+        $app->jsonSuccess($result);
+    }
+
     function actionAdminUpdateLinks() {
         if (!$this->load($_GET['record_id'])) {
             NFWX::i()->jsonError(400, $this->last_msg);
@@ -773,19 +811,24 @@ class works extends active_record {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        // Remove attachments
-        $CMedia = new media();
-        if (isset($this->record['media_info'])) foreach ($this->record['media_info'] as $a) {
-            $CMedia->reload($a['id']);
-            $CMedia->delete();
-        }
+        $workID = (int)$this->record['id'];
+        $logMsg = 'Work `' . $this->record['title'] . '` (ID=' . $workID . ') deleted';
 
-        works_activity::workDeleted($this->record['id']);
-
-        $logMsg = 'Work `' . $this->record['title'] . '` (ID=' . $this->record['id'] . ') deleted';
-
-        if (!$this->delete()) {
-            NFWX::i()->jsonError(400, $this->last_msg);
+        try {
+            $deleted = works_video::deleteWithWork($workID, function () use ($workID) {
+                $CMedia = new media();
+                foreach ($this->record['media_info'] ?? [] as $a) {
+                    $CMedia->reload($a['id']);
+                    $CMedia->delete();
+                }
+                works_activity::workDeleted($workID);
+                return $this->delete();
+            });
+            if (!$deleted) {
+                NFWX::i()->jsonError(400, $this->last_msg);
+            }
+        } catch (RuntimeException $error) {
+            NFWX::i()->jsonError(503, self::VIDEO_ERRORS['storage']);
         }
 
         logs::write($logMsg);

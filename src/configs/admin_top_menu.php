@@ -30,6 +30,11 @@ return array(
         'perm' => 'settings,admin',
     ),
     array(
+        'name' => 'Monitoring',
+        'url' => 'monitoring',
+        'perm' => 'monitoring,admin',
+    ),
+    array(
         'name' => 'Logs',
         'url' => 'view_logs',
         'perm' => 'view_logs,admin',
