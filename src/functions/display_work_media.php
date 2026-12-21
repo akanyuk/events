@@ -100,7 +100,7 @@ function display_work_media(array $work = array(), array $options = array()) {
 
     list($linksHTML, $navHTML) = prepareWorkLinks($langMain, $work, $linksProps, $options['rel']);
 
-    echo '<div class="mb-3">' . $work['external_html'] . '</div>' . $navHTML . '<div id="work-iframe"></div>';
+    echo '<div class="mb-3">' . $work['external_html'] . '</div>' . $navHTML . '<div class="work-iframe"></div>';
 
     if (!empty($work['audio_files'])) {
         echo '<div class="mb-3"><audio controls="controls" preload="">';
@@ -174,9 +174,37 @@ function prepareWorkLinks($langMain, $work, $linksProps, $rel): array {
     $linksHTML = [];
     $navHTML = [];
 
+    $videos = works_video::forWork((int)$work['id']);
+    $cover = !empty($work['screenshot']) ? $work['screenshot'] : null;
+    $coverId = $cover && isset($cover['id']) ? (int)$cover['id'] : 0;
     foreach ($work['image_files'] as $f) {
+        // With uploaded videos the cover is used as the first player's poster instead of a tab.
+        if ($videos && $coverId && isset($f['id']) && (int)$f['id'] === $coverId) {
+            continue;
+        }
         $iframe = '<div class="img-container mb-3"><img src="' . cache_media($f, IMAGE_WIDTH) . '" alt="" /></div>';
         $navHTML[] = '<li class="nav-item"><a class="nav-link" data-role="work-iframe-toggle" data-iframe="' . htmlspecialchars($iframe) . '" href="' . $f['url'] . '">' . ucfirst($f['filename']) . '</a></li>';
+    }
+
+    if ($videos) {
+        $langVideo = NFW::i()->getLang('video_player');
+        $number = 0;
+        foreach ($videos as $video) {
+            $number++;
+            $title = trim((string)$video['title']);
+            if ($title === '') {
+                $title = count($videos) === 1 ? $langVideo['video'] : sprintf($langVideo['video number'], $number);
+            }
+            $title = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $url = '/work_video?id=' . (int)$video['id'];
+            $poster = '';
+            if ($number === 1 && $cover) {
+                $posterUrl = cache_media($cover, IMAGE_WIDTH);
+                $poster = ' poster="' . htmlspecialchars($posterUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+            }
+            $player = '<video controls preload="none" width="640" class="mw-100 mb-3"' . $poster . ' src="' . $url . '" aria-label="' . $title . '"></video>';
+            $navHTML[] = '<li class="nav-item"><a class="nav-link" data-role="work-iframe-toggle" data-iframe="' . htmlspecialchars($player, ENT_QUOTES, 'UTF-8') . '" href="' . $url . '">' . $title . '</a></li>';
+        }
     }
 
     foreach ($work['links'] as $l) {
@@ -216,7 +244,7 @@ function prepareWorkLinks($langMain, $work, $linksProps, $rel): array {
 
     return [
         empty($linksHTML) ? '' : '<div class="links">' . implode('', $linksHTML) . '</div>',
-        empty($navHTML) ? '' : '<ul id="work-frames-nav" class="nav nav-underline mb-2" style="display: ' . (count($navHTML) > 1 ? 'flex' : 'none') . '">' . implode('', $navHTML) . '</ul>',
+        empty($navHTML) ? '' : '<ul class="work-frames-nav nav nav-underline mb-2" style="display: ' . (count($navHTML) > 1 ? 'flex' : 'none') . '">' . implode('', $navHTML) . '</ul>',
     ];
 }
 

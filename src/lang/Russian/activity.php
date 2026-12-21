@@ -14,4 +14,6 @@ $lang_activity = array(
     works_activity::ADMIN_UPDATE => 'Изменено "%s" на "%s"',
     works_activity::ADMIN_LINK_ADDED => 'Добавлена ссылка "%s"',
     works_activity::ADMIN_LINK_REMOVED => 'Удалена ссылка "%s"',
+    works_activity::ADMIN_VIDEO_ADD => 'Видео "%s" загружено организатором',
+    works_activity::ADMIN_VIDEO_DELETE => 'Видео "%s" удалено',
 );

@@ -24,3 +24,6 @@ RUN docker-php-ext-install mysqli pdo_mysql
 # apcu
 RUN pecl install apcu
 RUN docker-php-ext-enable apcu
+
+# Probe uploaded MP4s without installing an encoder or additional shared libraries.
+COPY --from=mwader/static-ffmpeg:8.1.1 /ffprobe /usr/local/bin/ffprobe

@@ -147,15 +147,7 @@ if (!$CWorks->record['id'] || $CWorks->record['competition_id'] != $CCompetition
     NFW::i()->stop(404);
 }
 
-if (!$CCompetitions->record['voting_status']['available'] && !$CCompetitions->record['release_status']['available']) {
-    NFW::i()->stop(404);
-}
-
-if ($CCompetitions->record['voting_status']['available'] && !$CWorks->record['status_info']['voting'] && !works_is_out_of_compo($CWorks->record)) {
-    NFW::i()->stop(404);
-}
-
-if ($CCompetitions->record['release_status']['available'] && !$CWorks->record['status_info']['release']) {
+if (!work_is_public($CWorks->record, $CCompetitions->record)) {
     NFW::i()->stop(404);
 }
 
@@ -221,6 +213,7 @@ function renderWorksBlock(array $event, array $compo, $workID = 0): array {
             'skip_pagination' => true,
         ));
         $releaseWorks = works_release_display_items(is_array($releaseWorks) ? $releaseWorks : []);
+        works_video::preload(array_column($releaseWorks, 'id'));
         foreach ($releaseWorks as $work) {
             $worksBlock .= display_work_media($work, [
                 'rel' => 'release',
@@ -267,6 +260,7 @@ function renderWorksBlock(array $event, array $compo, $workID = 0): array {
 
         $votingWorks = is_array($votingWorks) ? $votingWorks : [];
         $outOfCompoWorks = is_array($outOfCompoWorks) ? $outOfCompoWorks : [];
+        works_video::preload(array_column(array_merge($votingWorks, $outOfCompoWorks), 'id'));
 
         foreach (works_voting_display_items($votingWorks, $outOfCompoWorks) as $item) {
             $work = $item['work'];

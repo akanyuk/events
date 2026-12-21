@@ -3,6 +3,8 @@
  * @desc Managing competitions
  */
 
+require_once __DIR__ . '/../helpers/works_display.inc.php';
+
 class competitions extends active_record {
     static $action_aliases = array(
         'update' => array(
@@ -44,14 +46,15 @@ class competitions extends active_record {
             'past' => false,
             'newer' => false,
         );
+        $window = works_public_window((int)$record['voting_from'], (int)$record['voting_to'], NFWX::i()->actual_date);
         $record['voting_status'] = array(
-            'available' => false,
+            'available' => $window['voting_status']['available'],
             'future' => false,
             'now' => false,
             'past' => false,
             'newer' => false,
         );
-        $record['release_status'] = array('available' => false);
+        $record['release_status'] = $window['release_status'];
 
         if (!$record['reception_from'] && !$record['reception_to']) {
             $record['reception_status']['desc'] = '-';
@@ -73,17 +76,12 @@ class competitions extends active_record {
         } elseif ($record['voting_from'] > NFWX::i()->actual_date) {
             $record['voting_status']['desc'] = '+' . NFWX::i()->formatTimeDelta($record['voting_from']);
             $record['voting_status']['future'] = true;
-        } elseif ($record['voting_from'] <= NFWX::i()->actual_date && $record['voting_to'] >= NFWX::i()->actual_date) {
+        } elseif ($record['voting_status']['available']) {
             $record['voting_status']['desc'] = 'NOW! +' . NFWX::i()->formatTimeDelta($record['voting_to']);
-            $record['voting_status']['available'] = true;
             $record['voting_status']['now'] = true;
         } else {
             $record['voting_status']['desc'] = $lang_main['voting closed'];
             $record['voting_status']['past'] = true;
-        }
-
-        if ((!$record['voting_from'] && !$record['voting_to']) || ($record['voting_to'] && $record['voting_to'] < NFWX::i()->actual_date)) {
-            $record['release_status']['available'] = true;
         }
 
         if ($record['release_status']['available']) {

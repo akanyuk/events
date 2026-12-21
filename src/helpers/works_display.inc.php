@@ -19,6 +19,29 @@ function works_can_vote(array $work): bool {
     return !empty($work['status_info']['voting']);
 }
 
+/** Publication windows for competition pages and lightweight work listings. */
+function works_public_window(int $from, int $to, int $now): array {
+    return [
+        'voting_status' => ['available' => ($from || $to) && $from <= $now && $to >= $now],
+        'release_status' => ['available' => (!$from && !$to) || ($to && $to < $now)],
+    ];
+}
+
+/** For joined rows without the full competition and work records. */
+function works_row_is_public(array $row, array $statuses, int $now): bool {
+    if ($row['is_hidden']) return false;
+    $row['status_info'] = $statuses[$row['status']] ?? [];
+    return work_is_public($row, works_public_window((int)$row['voting_from'], (int)$row['voting_to'], $now));
+}
+
+/** The work page and direct video requests must use the same publication windows. */
+function work_is_public(array $work, array $competition): bool {
+    if (!empty($competition['release_status']['available'])) {
+        return !empty($work['status_info']['release']);
+    }
+    return !empty($competition['voting_status']['available']) && (works_can_vote($work) || works_is_out_of_compo($work));
+}
+
 /**
  * Builds the voting list: numbered competition works first, out-of-compo works after them.
  *

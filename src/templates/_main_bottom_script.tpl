@@ -86,23 +86,21 @@
     }
     <?php endif; ?>
 
-    document.querySelectorAll("#work-frames-nav a").forEach(activeFrameA => {
-        activeFrameA.onclick = function (e) {
-            e.preventDefault();
+    document.querySelectorAll('.work-frames-nav').forEach(nav => {
+        const frame = nav.closest('.work-container').querySelector('.work-iframe');
+        const tabs = nav.querySelectorAll('[data-role="work-iframe-toggle"]');
+        tabs.forEach(tab => {
+            tab.onclick = function (e) {
+                e.preventDefault();
+                if (tab.classList.contains('active')) return;
 
-            const container = activeFrameA.closest('.work-container');
-            const iframeContainer = container.querySelector('#work-iframe');
-            iframeContainer.innerHTML = activeFrameA.getAttribute('data-iframe');
-
-            const nav = activeFrameA.closest('#work-frames-nav');
-            nav.querySelectorAll("a").forEach((frameA) => {
-                frameA.classList.remove("active");
-            });
-            activeFrameA.classList.add("active");
-        }
-    });
-    document.querySelectorAll("#work-frames-nav").forEach(frm => {
-        frm.querySelector('a').click();
+                const video = frame.querySelector('video');
+                if (video) video.pause();
+                frame.innerHTML = tab.dataset.iframe;
+                tabs.forEach(item => item.classList.toggle('active', item === tab));
+            };
+        });
+        tabs[0].click();
     });
 
     // Stop other audio's

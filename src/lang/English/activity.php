@@ -14,4 +14,6 @@ $lang_activity = array(
     works_activity::ADMIN_UPDATE => 'Changed "%s" to "%s"',
     works_activity::ADMIN_LINK_ADDED => 'Added the "%s" link',
     works_activity::ADMIN_LINK_REMOVED => 'Removed the "%s" link',
+    works_activity::ADMIN_VIDEO_ADD => 'The video "%s" was uploaded by the organizer',
+    works_activity::ADMIN_VIDEO_DELETE => 'The video "%s" was deleted',
 );

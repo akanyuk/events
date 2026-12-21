@@ -172,6 +172,12 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
 
         <br/>
 
+        <?php if ((int)$Module->record['id'] > 0 && works_video::installed()): ?>
+            <?php echo NFW::i()->fetch(NFW::i()->findTemplatePath('_videos.tpl', $Module), ['Module' => $Module]); ?>
+        <?php endif; ?>
+
+        <br/>
+
         <form id="works-update-links"
               action="<?php echo $Module->formatURL('update_links') . '&record_id=' . $Module->record['id'] ?>">
             <fieldset>
@@ -229,9 +235,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
             </fieldset>
         </form>
 
-        <br/>
-
-        <button id="works-preview" class="btn btn-info btn-lg btn-full-xs"
+        <button id="works-preview" class="btn btn-info btn-lg btn-full-xs" style="margin-top: 15px;"
                 title="Preview with current values of fields and links">Preview
         </button>
     </div>
