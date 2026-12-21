@@ -42,7 +42,10 @@ foreach (['English', 'Russian'] as $language) {
     if (is_file($partial)) include $partial;
     $html = ob_get_clean();
     assert_same("$language: admin video controls are always English", true,
-        strpos($html, '<legend>Videos</legend>') !== false && strpos($html, 'Upload video') !== false);
+        strpos($html, '<legend>Videos</legend>') !== false && strpos($html, 'MP4 file') !== false);
+    assert_same("$language: explain automatic upload instead of a separate button", true,
+        strpos($html, 'Upload starts automatically when you select a file.') !== false
+        && strpos($html, 'id="video-upload"') === false);
     assert_same("$language: admin video controls have no Russian text", false,
         (bool) preg_match('~Видео|Загрузить|Подпись|Удалить~u', $html));
     assert_same("$language: no storage keys or executable filenames", false, (bool) preg_match('~private-key|</script><img~i', $html));

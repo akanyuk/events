@@ -2,7 +2,7 @@
 /** @var object $Module */
 $videoLang = [
     'heading' => 'Videos',
-    'hint' => 'Upload one MP4 at a time (H.264 with AAC audio or no audio) or import it from a direct URL. Up to 3 videos, 256 MiB in total.',
+    'hint' => 'Upload starts automatically when you select a file. Upload one MP4 at a time (H.264 with AAC audio or no audio) or import it from a direct URL. Up to 3 videos, 256 MiB in total.',
     'free' => 'Space left:',
     'mib' => 'MiB',
     'bytes' => 'bytes',
@@ -60,7 +60,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
             <label for="video-file"><?php echo htmlspecialchars($videoLang['file']); ?></label>
             <input id="video-file" type="file" accept=".mp4,video/mp4">
         </div>
-        <button id="video-upload" type="button" class="btn btn-primary"><?php echo htmlspecialchars($videoLang['upload']); ?></button>
         <div class="form-group" style="margin-top: 15px;">
             <label for="video-url"><?php echo htmlspecialchars($videoLang['url']); ?></label>
             <input id="video-url" class="form-control" type="url" placeholder="https://…" autocomplete="off">
@@ -177,7 +176,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
         }
     });
 
-    function reset(clearInputs = true) {
+    function reset() {
         upload = null;
         transfer.hidden = true;
         progress.removeAttribute('value');
@@ -185,7 +184,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
         resume.style.display = 'none';
         cancel.style.display = '';
         cancel.disabled = resume.disabled = false;
-        if (clearInputs) picker.value = '';
+        picker.value = '';
         lock(false);
     }
 
@@ -243,7 +242,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                         session.replace = true;
                         continue;
                     }
-                    reset(false);
+                    reset();
                     message('');
                     return;
                 }
@@ -257,7 +256,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                     resume.style.display = '';
                     message(error.message + ' ' + lang.paused, true);
                 } else {
-                    reset(false);
+                    reset();
                     message(error.message, true);
                 }
                 return;
@@ -265,10 +264,14 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
         }
     }
 
-    document.getElementById('video-upload').addEventListener('click', () => {
+    picker.addEventListener('change', () => {
         const file = picker.files[0];
-        if (!file || !file.size || !/\.mp4$/i.test(file.name)) return message(lang.invalid, true);
-        if (full || file.size > free) return message(lang.limit, true);
+        if (!file || list.disabled) return;
+        const invalid = !file.size || !/\.mp4$/i.test(file.name);
+        if (invalid || full || file.size > free) {
+            picker.value = '';
+            return message(invalid ? lang.invalid : lang.limit, true);
+        }
         lock(true);
         upload = {file, offset: 0};
         transfer.hidden = false;
@@ -293,7 +296,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
             urlInput.value = '';
             reset();
         } catch (error) {
-            reset(false);
+            reset();
             message(error.message, true);
         }
     });

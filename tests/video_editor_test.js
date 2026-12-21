@@ -40,6 +40,9 @@ async function testVideoEditor() {
         if (body.op === 'start' && holdStart) {
             return new Promise(resolve => { pendingStart = () => resolve(Response.json({token: 'def456'})); });
         }
+        if (body.op === 'start' && body.filename === 'conflict.mp4' && !body.replace) {
+            return Response.json({errors: {general: 'Replace unfinished upload?'}}, {status: 409});
+        }
         if (body.op === 'start' && body.filename === 'reject.mp4') {
             return Response.json({errors: {general: 'bad filename'}}, {status: 400});
         }
@@ -57,7 +60,6 @@ async function testVideoEditor() {
         return Response.json(replies[body.op]);
     };
     const file = find('#video-file');
-    const upload = find('#video-upload');
     function select(name, bytes) {
         const data = new DataTransfer();
         data.items.add(new File([new Uint8Array(bytes)], name, {type: 'video/mp4'}));
@@ -70,14 +72,15 @@ async function testVideoEditor() {
     check(!find('#video-title') && find('#video-list input').maxLength === 100, 'caption only after upload');
     check(find('#video-url') && find('#video-url-upload').textContent === 'Upload by URL', 'URL upload controls');
     check(find('#video-space').textContent.includes('2 '), '2 MiB remaining');
+    file.dispatchEvent(new Event('change', {bubbles: true}));
+    check(!requests.length && !find('#video-status').textContent, 'empty selection does nothing');
     for (const [name, bytes] of [['bad.mov', 10], ['empty.mp4', 0], ['big.mp4', 2097153]]) {
         select(name, bytes);
-        upload.click();
-        check(!requests.length, 'rejected ' + name);
+        check(!requests.length && !file.files.length && find('#video-status').textContent, 'reject and clear ' + name);
     }
     select('clip.mp4', 1048581);
-    upload.click();
-    upload.click();
+    check(requests.length === 1 && requests[0].body.op === 'start', 'selection starts the upload immediately');
+    file.dispatchEvent(new Event('change', {bubbles: true}));
     check(!find('#video-resume').getClientRects().length, 'resume must be hidden while sending');
     await until(() => !!find('#video-resume').getClientRects().length, 'resume after retry limit');
     const sent = op => requests.filter(r => r.body.op === op).map(r => r.body);
@@ -114,24 +117,34 @@ async function testVideoEditor() {
     check(sent('delete')[0].id === '7' && !file.matches(':disabled'), 'deletion frees a slot');
     cancelTest = true;
     select('clip.mp4', 2097152);
-    upload.click();
     await until(() => requests.at(-1).body.op === 'chunk', 'new upload started');
     find('#video-cancel').click();
     await until(unlocked, 'cancel completes');
     check(sent('cancel').length === 1 && sent('cancel')[0].token === token && requests.at(-1).body.op === 'cancel' && !file.matches(':disabled'), 'cancel at exact quota, no stale retry');
     select('reject.mp4', 42);
-    upload.click();
     await until(unlocked, 'rejected upload');
-    check(sent('start').length === 3 && file.files.length === 1, 'keep the selected file after a validation failure');
+    check(sent('start').length === 3 && !file.files.length && find('#video-status').textContent === 'bad filename',
+        'clear the selected file and show the server error');
     holdStart = true;
     select('pending.mp4', 42);
-    upload.click();
     await until(() => !!pendingStart, 'start request is pending');
     find('#video-cancel').click();
     holdStart = false;
     pendingStart();
     await until(() => sent('cancel').length === 2, 'cancel while start request is pending');
     check(sent('cancel')[1].token === 'def456' && !sent('chunk').some(c => c.token === 'def456'), 'release the delayed token without sending a chunk');
+
+    const conflicts = () => sent('start').filter(body => body.filename === 'conflict.mp4');
+    window.confirm = () => false;
+    select('conflict.mp4', 42);
+    await until(unlocked, 'decline replacement');
+    check(conflicts().length === 1 && !conflicts()[0].replace && !file.files.length, 'declining clears the picker without replacing');
+    window.confirm = () => true;
+    select('conflict.mp4', 42);
+    await until(() => requests.at(-1).body.op === 'chunk', 'reselect same file and confirm replacement');
+    check(conflicts().length === 3 && !conflicts()[1].replace && conflicts()[2].replace === '1', 'replace only after confirmation');
+    find('#video-cancel').click();
+    await until(unlocked, 'cancel replacement');
 
     const url = find('#video-url');
     const urlUpload = find('#video-url-upload');
