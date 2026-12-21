@@ -258,10 +258,10 @@ CREATE TABLE `telegram_state` (
   PRIMARY KEY (`name`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 
-INSERT INTO `telegram_state` (`name`, `value`) VALUES ('baseline_at', '0');
+INSERT INTO `telegram_state` (`name`, `value`) VALUES ('baseline_at', UNIX_TIMESTAMP());
 
 INSERT INTO `settings` (`is_admin`, `name`, `varname`, `attributes`, `values`, `edited`, `edited_by`, `edited_username`, `edited_ip`) VALUES
-(1, 'Telegram channels', 'telegram_channels', 'group.desc = Event alias group\r\ngroup.type = str\r\n\r\nchat_id.desc = Telegram chat id (-100... or @channel)\r\nchat_id.type = str', 'YTowOnto=', UNIX_TIMESTAMP(), 1, 'admin', NULL);
+(1, 'Telegram channels', 'telegram_channels', 'group.desc = Event alias group\r\ngroup.type = str\r\n\r\nchat_id.desc = Telegram chat id (-100... or @channel)\r\nchat_id.type = str', 'YTowOnt9', UNIX_TIMESTAMP(), 1, 'admin', NULL);
 
 DROP TABLE IF EXISTS `timeline`;
 CREATE TABLE `timeline` (
