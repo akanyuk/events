@@ -1,6 +1,7 @@
 <?php
 
 require_once SRC_ROOT . '/helpers/zip_security.inc.php';
+require_once SRC_ROOT . '/helpers/works_media_archive.inc.php';
 
 /**
  * @desc Manage works media
@@ -476,7 +477,11 @@ class works_media extends media {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        $dirName = $CWorks->record['competition_title'] . '/' . str_replace('/', '^', $CWorks->record['title'] . ' by ' . $CWorks->record['author']);
+        $dirName = works_media_archive_work_directory(
+            $CWorks->record['competition_title'],
+            $CWorks->record['title'],
+            $CWorks->record['author']
+        );
         $tmpName = tempnam(sys_get_temp_dir(), "_WORK_FILES_");
 
         $zip = new ZipArchive;
@@ -492,6 +497,20 @@ class works_media extends media {
             $basename = in_array($basename, $alreadyAdded) ? $a['id'] . '/' . $basename : $basename;
             $alreadyAdded[] = $basename;
             $zip->addFile($a['fullpath'], $dirName . '/' . $basename);
+        }
+
+        $videoIndex = 0;
+        foreach (works_video::archiveFiles((int) $CWorks->record['id']) as $video) {
+            if (!is_file($video['path'])) {
+                continue;
+            }
+            $entry = works_media_archive_video_entry(
+                $CWorks->record['competition_title'],
+                $CWorks->record['title'],
+                $CWorks->record['author'],
+                $videoIndex++
+            );
+            $zip->addFile($video['path'], $entry);
         }
 
         $zip->close();

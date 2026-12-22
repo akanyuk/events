@@ -38,6 +38,24 @@ class works_video {
         return self::$videos[$workID];
     }
 
+    /** Existing video files of a work for the admin archive download, ordered by id. */
+    public static function archiveFiles(int $workID): array {
+        if (!self::installed()) return [];
+        $result = self::query([
+            'SELECT' => 'id, storage_key', 'FROM' => 'works_video',
+            'WHERE' => 'work_id=' . $workID, 'ORDER BY' => 'id',
+        ]);
+        $files = [];
+        while ($row = NFW::i()->db->fetch_assoc($result)) {
+            if (!preg_match('/^[a-f0-9]{32}$/D', $row['storage_key'])) continue;
+            $files[] = [
+                'id' => (int)$row['id'],
+                'path' => self::FILES . '/' . $row['storage_key'] . '.mp4',
+            ];
+        }
+        return $files;
+    }
+
     private static function find(int $id): array {
         $result = self::query(['SELECT' => '*', 'FROM' => 'works_video', 'WHERE' => 'id=' . $id]);
         $video = NFW::i()->db->fetch_assoc($result);
