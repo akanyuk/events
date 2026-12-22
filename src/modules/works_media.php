@@ -328,43 +328,101 @@ class works_media extends media {
         }
 
         $already_added = array();
+        $tempFiles = array();
+        $eZip = null;
+        $releasePath = $pack_dir . '/' . $release_basename;
+
+        // jsonError() stops the request via exit(), so finally blocks never run:
+        // every error branch must clean up temp files and the partial release itself.
+        $cleanupTempFiles = function () use (&$tempFiles) {
+            foreach ($tempFiles as $tmpFile) {
+                if (is_file($tmpFile)) {
+                    @unlink($tmpFile);
+                }
+            }
+            $tempFiles = array();
+        };
+
+        $abortRelease = function () use (&$eZip, &$tempFiles, $zip, $releasePath, $cleanupTempFiles) {
+            if (is_resource($eZip)) {
+                zip_close($eZip);
+                $eZip = null;
+            }
+            $cleanupTempFiles();
+            @$zip->close();
+            if (is_file($releasePath)) {
+                @unlink($releasePath);
+            }
+        };
 
         foreach ($CWorks->record['release_files'] as $a) {
             if ($a['mime_type'] == 'application/zip') {
                 // Repack zip-archive
                 $eZip = zip_open($a['fullpath']);
                 if (!$eZip) {
-                    $zip->close();
-                    @unlink($pack_dir . '/' . $release_basename);
+                    $abortRelease();
                     $this->error('Unable to open uploaded zip-archive', __FILE__, __LINE__);
                     NFWX::i()->jsonError(400, $this->last_msg);
                 }
 
                 $entryCount = 0;
-                $totalBytes = 0;
+                $declaredTotalBytes = 0;
+                $actualTotalBytes = 0;
                 while ($zip_entry = zip_read($eZip)) {
                     ++$entryCount;
                     $entrySize = (int) zip_entry_filesize($zip_entry);
-                    $totalBytes += $entrySize;
+                    $declaredTotalBytes += $entrySize;
 
-                    if (zip_archive_exceeds_limits($entryCount, $totalBytes)) {
-                        zip_close($eZip);
-                        $zip->close();
-                        @unlink($pack_dir . '/' . $release_basename);
+                    if (zip_archive_exceeds_limits($entryCount, $declaredTotalBytes)) {
+                        $abortRelease();
                         $this->error('Uploaded zip-archive is too large to repack', __FILE__, __LINE__);
                         NFWX::i()->jsonError(400, $this->last_msg);
                     }
 
-                    if (zip_entry_open($eZip, $zip_entry, "r")) {
-                        $entryName = zip_safe_entry_name(zip_entry_name($zip_entry));
-                        if ($entryName !== null) {
-                            $already_added[] = strtolower($entryName);
-                            $zip->addFromString($entryName, zip_entry_read($zip_entry, $entrySize));
+                    if (!zip_entry_open($eZip, $zip_entry, "r")) {
+                        $abortRelease();
+                        $this->error('Unable to read uploaded zip-archive entry "' . zip_entry_name($zip_entry) . '"', __FILE__, __LINE__);
+                        NFWX::i()->jsonError(400, $this->last_msg);
+                    }
+
+                    $entryName = zip_safe_entry_name(zip_entry_name($zip_entry));
+                    if ($entryName !== null) {
+                        $tmpFile = tempnam(sys_get_temp_dir(), 'release_');
+                        if ($tmpFile === false) {
+                            zip_entry_close($zip_entry);
+                            $abortRelease();
+                            $this->error('Unable to create temporary file to repack zip-archive', __FILE__, __LINE__);
+                            NFWX::i()->jsonError(400, $this->last_msg);
                         }
+                        $tempFiles[] = $tmpFile;
+
+                        $limitExceeded = false;
+                        $entryBytes = zip_stream_entry_to_file($eZip, $zip_entry, $tmpFile, $entrySize, function ($bytesWritten) use (&$limitExceeded, $entryCount, $actualTotalBytes) {
+                            if (zip_archive_exceeds_limits($entryCount, $actualTotalBytes + $bytesWritten)) {
+                                $limitExceeded = true;
+                                return false;
+                            }
+                            return true;
+                        });
+                        zip_entry_close($zip_entry);
+
+                        if ($entryBytes === false) {
+                            $abortRelease();
+                            $this->error($limitExceeded
+                                ? 'Uploaded zip-archive is too large to repack'
+                                : 'Unable to read uploaded zip-archive entry "' . $entryName . '"', __FILE__, __LINE__);
+                            NFWX::i()->jsonError(400, $this->last_msg);
+                        }
+
+                        $actualTotalBytes += $entryBytes;
+                        $already_added[] = strtolower($entryName);
+                        $zip->addFile($tmpFile, $entryName);
+                    } else {
                         zip_entry_close($zip_entry);
                     }
                 }
                 zip_close($eZip);
+                $eZip = null;
             } else {
                 $basename = strtolower((string) zip_safe_entry_name($a['basename']));
                 if ($basename === '') {
@@ -381,6 +439,7 @@ class works_media extends media {
         $zip->setArchiveComment($description);
 
         $zip->close();
+        $cleanupTempFiles();
         chmod($pack_dir . '/' . $release_basename, 0666);
 
         if (!NFW::i()->db->query_build(array('UPDATE' => 'works', 'SET' => 'release_basename=\'' . NFW::i()->db->escape($release_basename) . '\'', 'WHERE' => 'id=' . $CWorks->record['id']))) {
