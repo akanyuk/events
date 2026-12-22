@@ -480,6 +480,15 @@ class works extends active_record {
             'skip_pagination' => true,
         ));
 
+        if ($records === false) return false;
+
+        require_once SRC_ROOT . '/helpers/admin_work_video.inc.php';
+        works_video::preload(array_column($records, 'id'));
+        foreach ($records as $key => $record) {
+            $records[$key]['has_youtube'] = admin_work_has_youtube($record['links']);
+            $records[$key]['video_count'] = count(works_video::forWork((int)$record['id']));
+        }
+
         return $this->renderAction([
             'event' => $CEvents->record,
             'records' => $records,

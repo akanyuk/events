@@ -76,6 +76,14 @@ NFW::i()->breadcrumb_status = ob_get_clean();
     }
 
     @media (max-width: 768px) {
+        .works-list .video-indicators {
+            flex-direction: column;
+        }
+
+        .video-indicators > .fa-fw {
+            min-height: 1.4em;
+        }
+
         .works-menu BUTTON {
             margin-bottom: 20px;
             width: 100%;
@@ -94,6 +102,19 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
     .works-list .table > tbody > tr > td {
         vertical-align: middle;
+    }
+
+    .works-list .video-indicators {
+        display: flex;
+        font-size: 18px;
+    }
+
+    .video-indicators .fa-youtube {
+        color: #c00;
+    }
+
+    .video-indicators .fa-video {
+        color: #174979;
     }
 
     .works-list .label-platform {
@@ -162,6 +183,21 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                                 <?php echo htmlspecialchars($r['title']) ?>
                                 by <?php echo htmlspecialchars($r['author']) ?>
                             </a>
+                        </td>
+                        <td>
+                            <div class="video-indicators">
+                                <span class="fa-fw">
+                                    <?php if ($r['has_youtube']): ?>
+                                        <span class="fab fa-youtube" role="img" title="YouTube" aria-label="YouTube"></span>
+                                    <?php endif; ?>
+                                </span>
+                                <span class="fa-fw">
+                                    <?php if ($r['video_count']): ?>
+                                        <span class="fas fa-video" role="img" title="Uploaded videos: <?php echo $r['video_count'] ?>"
+                                              aria-label="Uploaded videos: <?php echo $r['video_count'] ?>"></span>
+                                    <?php endif; ?>
+                                </span>
+                            </div>
                         </td>
                         <td style="text-align: center;">
                             <div class="label label-platform"><?php echo htmlspecialchars($r['platform']) ?></div>
