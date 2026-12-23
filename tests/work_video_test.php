@@ -24,6 +24,10 @@ if (!is_file($helper)) {
     exit(1);
 }
 require_once $helper;
+$key = str_repeat('a', 32);
+$newYear = mktime(0, 0, 0, 1, 1, 2027);
+assert_same('before midnight', "2026/$key.mp4", work_video_relative_path($key, $newYear - 1));
+assert_same('after midnight', "2027/$key.mp4", work_video_relative_path($key, $newYear));
 foreach ([
     [[], 268435456, true], [[], 268435457, false], [[], 0, false], [[], -1, false],
     [[10, 20], 268435426, true], [[10, 20], 268435427, false], [[1, 2, 3], 1, false],

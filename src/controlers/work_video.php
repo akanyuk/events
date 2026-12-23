@@ -7,15 +7,15 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
 }
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 try {
-    $key = $id ? works_video::playbackKey($id) : '';
+    $path = $id ? works_video::playbackPath($id) : '';
 } catch (RuntimeException $error) {
     http_response_code($error->getMessage() === 'missing' ? 404 : 503);
     NFW::i()->stop();
 }
-if (!$key) {
+if (!$path) {
     http_response_code(404);
     NFW::i()->stop();
 }
 header('Content-Type: video/mp4');
-header('X-Accel-Redirect: /_works_video/' . $key . '.mp4');
+header('X-Accel-Redirect: /_works_video/' . $path);
 NFW::i()->stop();

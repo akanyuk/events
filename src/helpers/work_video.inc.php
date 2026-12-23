@@ -2,6 +2,10 @@
 require_once __DIR__ . '/works_display.inc.php';
 require_once __DIR__ . '/work_video_url.inc.php';
 
+function work_video_relative_path(string $key, int $createdAt): string {
+    return date('Y', $createdAt) . '/' . $key . '.mp4';
+}
+
 function work_video_fits(array $sizes, int $bytes): bool {
     return $bytes > 0 && count($sizes) < 3 && array_sum($sizes) + $bytes <= 256 * 1024 * 1024;
 }
