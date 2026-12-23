@@ -190,10 +190,6 @@ CREATE TABLE `permissions` (
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 
 INSERT INTO `permissions` (`role`, `module`, `action`, `description`) VALUES
-('dm-000.base',	'admin',	'',	'Entering in control panel'),
-('dm-000.base',	'profile',	'admin',	'Editing own profile'),
-('dm-000.base',	'events',	'admin',	'Events: view'),
-('dm-000.base',	'users',	'read',	'Users: view'),
 ('admin',	'events',	'manage',	'Events: full control'),
 ('admin',	'pages',	'admin',	'Pages: administration'),
 ('admin',	'permissions',	'update',	'Users permissions: edit'),
@@ -316,7 +312,6 @@ CREATE TABLE `users_role` (
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
 
 INSERT INTO `users_role` (`user_id`, `role`) VALUES
-(5,	'dm-000.base'),
 (5,	'admin');
 
 DROP TABLE IF EXISTS `votekeys`;
