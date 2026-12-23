@@ -349,8 +349,9 @@ class works_media extends media {
                 zip_close($eZip);
                 $eZip = null;
             }
-            $cleanupTempFiles();
+            $zip->unchangeAll();
             @$zip->close();
+            $cleanupTempFiles();
             if (is_file($releasePath)) {
                 @unlink($releasePath);
             }
@@ -359,8 +360,8 @@ class works_media extends media {
         foreach ($CWorks->record['release_files'] as $a) {
             if ($a['mime_type'] == 'application/zip') {
                 // Repack zip-archive
-                $eZip = zip_open($a['fullpath']);
-                if (!$eZip) {
+                $eZip = @zip_open($a['fullpath']);
+                if (!is_resource($eZip)) {
                     $abortRelease();
                     $this->error('Unable to open uploaded zip-archive', __FILE__, __LINE__);
                     NFWX::i()->jsonError(400, $this->last_msg);
@@ -417,7 +418,10 @@ class works_media extends media {
 
                         $actualTotalBytes += $entryBytes;
                         $already_added[] = strtolower($entryName);
-                        $zip->addFile($tmpFile, $entryName);
+                        if (!@$zip->addFile($tmpFile, $entryName)) {
+                            $abortRelease();
+                            NFWX::i()->jsonError(400, 'Unable to add archive entry: ' . $entryName);
+                        }
                     } else {
                         zip_entry_close($zip_entry);
                     }
@@ -431,7 +435,10 @@ class works_media extends media {
                 }
                 $basename = in_array($basename, $already_added) ? $a['id'] . '_' . $basename : $basename;
                 $already_added[] = $basename;
-                $zip->addFile($a['fullpath'], $basename);
+                if (!@$zip->addFile($a['fullpath'], $basename)) {
+                    $abortRelease();
+                    NFWX::i()->jsonError(400, 'Unable to add file: ' . $basename);
+                }
             }
         }
 
@@ -439,9 +446,15 @@ class works_media extends media {
         $description .= "\n" . 'Download: ' . $release_link;
         $zip->setArchiveComment($description);
 
-        $zip->close();
+        if (!@$zip->close() || !is_file($releasePath)) {
+            $cleanupTempFiles();
+            if (is_file($releasePath)) {
+                @unlink($releasePath);
+            }
+            NFWX::i()->jsonError(400, 'Unable to write release archive.');
+        }
         $cleanupTempFiles();
-        chmod($pack_dir . '/' . $release_basename, 0666);
+        chmod($releasePath, 0666);
 
         if (!NFW::i()->db->query_build(array('UPDATE' => 'works', 'SET' => 'release_basename=\'' . NFW::i()->db->escape($release_basename) . '\'', 'WHERE' => 'id=' . $CWorks->record['id']))) {
             $this->error('Unable to update release file', __FILE__, __LINE__, NFW::i()->db->error());

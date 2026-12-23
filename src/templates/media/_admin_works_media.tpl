@@ -286,7 +286,7 @@ echo '<style>' . $css . '</style>';
 </form>
 
 <?php if (!$isReleaseDisabled): ?>
-    <form id="make-release" class="form-inline" style="padding-top: 20px;">
+    <form id="make-release" data-id="<?php echo intval($owner_id) ?>" class="form-inline" style="padding-top: 20px;">
         <fieldset style="overflow: hidden">
             <legend>Manage release link:</legend>
             <span
@@ -294,7 +294,7 @@ echo '<style>' . $css . '</style>';
 
 
             <div class="form-group">
-                <button id="media-remove-release"
+                <button type="button" id="media-remove-release"
                         class="btn btn-sm btn-danger btn-full-xs" <?php echo $owner['release_link'] ? '' : 'style="display: none;"' ?>
                         title="Delete file"><span class="hidden-xs"><span class="fa fa-times"></span></span><span
                             class="hidden-sm hidden-md hidden-lg"> Delete file</span></button>
@@ -309,7 +309,7 @@ echo '<style>' . $css . '</style>';
                     <div class="input-group-addon">.zip</div>
                 </div>
             </div>
-            <button class="btn btn-primary btn-full-xs">Generate release archive</button>
+            <button type="submit" class="btn btn-primary btn-full-xs">Generate release archive</button>
         </fieldset>
     </form>
 <?php endif; ?>

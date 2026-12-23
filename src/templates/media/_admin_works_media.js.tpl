@@ -318,38 +318,31 @@ $(function () {
     });
 
     <?php if (!$isReleaseDisabled):?>
-    $('form[id="make-release"]').activeForm({
-        action: '<?php echo NFW::i()->base_path . 'admin/works_media?action=make_release&record_id=' . $owner_id?>',
-        error: function (response) {
-            alert(response.message);
-        },
-        success: function (response) {
-            const sUrl = decodeURIComponent(response.url);
-            $('span[id="permanent-link"]').html('<a href="' + sUrl + '">' + sUrl + '</a>');
-            $('button[id="media-remove-release"]').show();
-            loadActivity();
-        }
-    });
+    <?php include __DIR__ . '/_make_release.js.tpl'; ?>
 
     $('button[id="media-remove-release"]').click(function () {
         if (!confirm('Remove release file?')) {
             return false;
         }
 
+        const buttons = $(this).closest('form').find('button');
+        buttons.prop('disabled', true);
         $.ajax('<?php echo NFW::i()->base_path . 'admin/works_media?action=remove_release&record_id=' . $owner_id?>',
             {
                 dataType: "json",
                 success: function () {
                     $('span[id="permanent-link"]').html('<em>none</em>');
                     $('button[id="media-remove-release"]').hide();
+                    $('#make-release .release-status').remove();
                     $.jGrowl('File removed');
                     loadActivity();
                 },
                 error: function (response) {
-                    if (response['responseJSON']['errors']['general'] === undefined) {
-                        return
-                    }
-                    alert(response['responseJSON']['errors']['general']);
+                    const errors = response.responseJSON && response.responseJSON.errors;
+                    alert((errors && errors.general) || 'Unable to confirm removal. Refresh the page to check.');
+                },
+                complete: function () {
+                    buttons.prop('disabled', false);
                 }
             }
         );

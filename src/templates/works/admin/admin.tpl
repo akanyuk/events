@@ -211,8 +211,8 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                                    title="Permanent archive link"><span class="fa fa-download"
                                                                         aria-hidden="true"></span></a>
                             <?php else: ?>
-                                <a id="make-release-link" data-id="<?php echo $r['id'] ?>" href="#"
-                                   class="btn btn-sm btn-default"
+                                <a data-id="<?php echo $r['id'] ?>" href="#"
+                                   class="make-release-link btn btn-sm btn-default"
                                    title="Create permanent archive link"><span class="fa fa-download"
                                                                                aria-hidden="true"></span></a>
                             <?php endif; ?>
@@ -358,32 +358,7 @@ NFW::i()->breadcrumb_status = ob_get_clean();
             insertDialog.find('form').submit();
         });
 
-        // Make release button
-        $(document).on('click', '#make-release-link', function (e) {
-            e.preventDefault();
-
-            const obj = $(this);
-            const recordID = obj.data('id');
-
-            $.ajax(
-                '<?php echo NFW::i()->base_path?>admin/works_media?action=make_release&record_id=' + recordID,
-                {
-                    dataType: "json",
-                    success: function (response) {
-                        obj.removeAttr('id');
-                        obj.removeAttr('title');
-                        obj.attr('href', decodeURIComponent(response['url']));
-                        obj.addClass('btn-success').removeClass('btn-default');
-                    },
-                    error: function (response) {
-                        if (response['responseJSON']['errors']['general'] === undefined) {
-                            return
-                        }
-                        alert(response['responseJSON']['errors']['general']);
-                    }
-                }
-            );
-        });
+        <?php include SRC_ROOT . '/templates/media/_make_release.js.tpl'; ?>
     });
 </script>
 
