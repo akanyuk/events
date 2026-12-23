@@ -27,3 +27,6 @@ RUN docker-php-ext-enable apcu
 
 # Probe uploaded MP4s without installing an encoder or additional shared libraries.
 COPY --from=mwader/static-ffmpeg:8.1.1 /ffprobe /usr/local/bin/ffprobe
+
+COPY install-7zz.sh /tmp/install-7zz.sh
+RUN sh /tmp/install-7zz.sh && rm /tmp/install-7zz.sh

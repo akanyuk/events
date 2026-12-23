@@ -4,8 +4,12 @@ A system of events focused on demoparty: acceptance of works, voting, counting a
 
 ## Requires
 
-* PHP 5.6 or 7.x (8.x never tested)
-* MySQL database (PostgreSQL and SQLite supported too, but never tested)
+* PHP 7.x
+* MySQL or MariaDB database (PostgreSQL and SQLite supported too, but never tested)
+* `7zz` at `/usr/local/bin/7zz` to unpack RAR and 7z files when building releases. On Linux x86_64, use the [installation script](docker/php/install-7zz.sh). Without `7zz`, these archives are included as-is with a warning.
+* `ffprobe` (part of FFmpeg) on the PHP process's `PATH` to validate uploaded MP4 videos.
+
+The PHP Docker image includes both tools.
 
 ## Installation and run with docker
 

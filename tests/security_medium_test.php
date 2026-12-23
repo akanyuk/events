@@ -122,22 +122,22 @@ if (file_exists($zipHelper)) {
 assert_source_contains(
     'release repack sanitizes entry names',
     'zip_safe_entry_name(',
-    'src/modules/works_media.php'
+    'src/helpers/release_zip.inc.php'
 );
 assert_source_contains(
     'release repack enforces size limits',
     'zip_archive_exceeds_limits(',
-    'src/modules/works_media.php'
+    'src/helpers/release_zip.inc.php'
 );
 assert_source_contains(
     'release repack streams zip entries through temp files',
-    'zip_stream_entry_to_file(',
-    'src/modules/works_media.php'
+    '->getStream(',
+    'src/helpers/release_zip.inc.php'
 );
 assert_source_not_contains(
     'release repack does not load zip entries into memory',
-    'zip_entry_read($zip_entry, $entrySize)',
-    'src/modules/works_media.php'
+    '->getFromIndex(',
+    'src/helpers/release_zip.inc.php'
 );
 
 // M9: competitions update must not accept event_id from the request.

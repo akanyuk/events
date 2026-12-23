@@ -1,6 +1,6 @@
 <?php
 
-require_once SRC_ROOT . '/helpers/zip_security.inc.php';
+require_once SRC_ROOT . '/helpers/release_archive.inc.php';
 require_once SRC_ROOT . '/helpers/works_media_archive.inc.php';
 
 /**
@@ -282,188 +282,46 @@ class works_media extends media {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        if (!file_exists(PUBLIC_HTML . '/files/' . $CWorks->record['event_alias'])) {
-            if (!mkdir(PUBLIC_HTML . '/files/' . $CWorks->record['event_alias'])) {
-                $this->error('Unable to make event directory', __FILE__, __LINE__);
-                NFWX::i()->jsonError(400, $this->last_msg);
-            }
+        $work = $CWorks->record;
+        $relativeDir = '/files/' . $work['event_alias'] . '/' . $work['competition_alias'];
+        $packDir = PUBLIC_HTML . $relativeDir;
+        if (!is_dir($packDir) && !@mkdir($packDir, 0777, true) && !is_dir($packDir)) {
+            NFWX::i()->jsonError(400, 'Unable to create release directory.');
         }
 
-        // Remove old release
-        if (!$this->deleteReleaseFile($CWorks->record)) {
+        $custom = $_POST['release_basename'] ?? '';
+        $name = is_string($custom) ? NFWX::i()->safeFilename($custom) : '';
+        $basename = ($name ?: NFWX::i()->safeFilename($work['title'])) . '.zip';
+        $url = NFW::i()->absolute_path . $relativeDir . '/' . $basename;
+        $previous = $work['release_basename'] ? $packDir . '/' . basename($work['release_basename']) : '';
+        $description = $this->generateDescription($work) . "\nDownload: " . $url;
+        try {
+            $warnings = release_build($work['release_files'], $packDir . '/' . $basename, $previous, $description,
+                function () use ($work, $basename) {
+                    $db = NFW::i()->db;
+                    $result = $db->query_build([
+                        'SELECT' => 'release_basename',
+                        'FROM' => 'works',
+                        'WHERE' => 'id=' . intval($work['id']),
+                    ]);
+                    $current = $result ? $db->fetch_assoc($result) : false;
+                    if (!$current || $current['release_basename'] !== $work['release_basename']) {
+                        throw new RuntimeException('Release changed during generation. Refresh the page to check.');
+                    }
+                    if ($current['release_basename'] === $basename) return true;
+                    return $db->query_build([
+                        'UPDATE' => 'works',
+                        'SET' => "release_basename='" . $db->escape($basename) . "'",
+                        'WHERE' => 'id=' . intval($work['id']),
+                    ]);
+                });
+        } catch (RuntimeException $error) {
+            $this->error($error->getMessage(), __FILE__, __LINE__);
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        $pack_dir = PUBLIC_HTML . '/files/' . $CWorks->record['event_alias'] . '/' . $CWorks->record['competition_alias'];
-        if (!file_exists($pack_dir)) {
-            if (!mkdir($pack_dir)) {
-                $this->error('Unable to make competition directory', __FILE__, __LINE__);
-                NFWX::i()->jsonError(400, $this->last_msg);
-            }
-        }
-
-        // Try to generate custom release basename
-        if (isset($_POST['release_basename']) && $_POST['release_basename'] && $result = NFWX::i()->safeFilename($_POST['release_basename'])) {
-            if (file_exists($pack_dir . '/' . $result . '.zip')) {
-                $this->error('File "' . $result . '.zip" already exist!', __FILE__, __LINE__);
-                NFWX::i()->jsonError(400, $this->last_msg);
-            }
-
-            $release_basename = $result . '.zip';
-        } else {
-            // Try to generate release basename from title
-            $release_basename = NFWX::i()->safeFilename($CWorks->record['title']) . '.zip';
-
-            if (file_exists($pack_dir . '/' . $release_basename)) {
-                $this->error('File "' . $release_basename . '" already exist!', __FILE__, __LINE__);
-                NFWX::i()->jsonError(400, $this->last_msg);
-            }
-        }
-
-        $release_link = NFW::i()->absolute_path . '/files/' . $CWorks->record['event_alias'] . '/' . $CWorks->record['competition_alias'] . '/' . $release_basename;
-
-        $zip = new ZipArchive();
-        if ($zip->open($pack_dir . '/' . $release_basename, ZIPARCHIVE::OVERWRITE | ZIPARCHIVE::CREATE) !== TRUE) {
-            $this->error('Unable to create zip-archive', __FILE__, __LINE__);
-            NFWX::i()->jsonError(400, $this->last_msg);
-        }
-
-        $already_added = array();
-        $tempFiles = array();
-        $eZip = null;
-        $releasePath = $pack_dir . '/' . $release_basename;
-
-        // jsonError() stops the request via exit(), so finally blocks never run:
-        // every error branch must clean up temp files and the partial release itself.
-        $cleanupTempFiles = function () use (&$tempFiles) {
-            foreach ($tempFiles as $tmpFile) {
-                if (is_file($tmpFile)) {
-                    @unlink($tmpFile);
-                }
-            }
-            $tempFiles = array();
-        };
-
-        $abortRelease = function () use (&$eZip, &$tempFiles, $zip, $releasePath, $cleanupTempFiles) {
-            if (is_resource($eZip)) {
-                zip_close($eZip);
-                $eZip = null;
-            }
-            $zip->unchangeAll();
-            @$zip->close();
-            $cleanupTempFiles();
-            if (is_file($releasePath)) {
-                @unlink($releasePath);
-            }
-        };
-
-        foreach ($CWorks->record['release_files'] as $a) {
-            if ($a['mime_type'] == 'application/zip') {
-                // Repack zip-archive
-                $eZip = @zip_open($a['fullpath']);
-                if (!is_resource($eZip)) {
-                    $abortRelease();
-                    $this->error('Unable to open uploaded zip-archive', __FILE__, __LINE__);
-                    NFWX::i()->jsonError(400, $this->last_msg);
-                }
-
-                $entryCount = 0;
-                $declaredTotalBytes = 0;
-                $actualTotalBytes = 0;
-                while ($zip_entry = zip_read($eZip)) {
-                    ++$entryCount;
-                    $entrySize = (int) zip_entry_filesize($zip_entry);
-                    $declaredTotalBytes += $entrySize;
-
-                    if (zip_archive_exceeds_limits($entryCount, $declaredTotalBytes)) {
-                        $abortRelease();
-                        $this->error('Uploaded zip-archive is too large to repack', __FILE__, __LINE__);
-                        NFWX::i()->jsonError(400, $this->last_msg);
-                    }
-
-                    if (!zip_entry_open($eZip, $zip_entry, "r")) {
-                        $abortRelease();
-                        $this->error('Unable to read uploaded zip-archive entry "' . zip_entry_name($zip_entry) . '"', __FILE__, __LINE__);
-                        NFWX::i()->jsonError(400, $this->last_msg);
-                    }
-
-                    $entryName = zip_safe_entry_name(zip_entry_name($zip_entry));
-                    if ($entryName !== null) {
-                        $tmpFile = tempnam(sys_get_temp_dir(), 'release_');
-                        if ($tmpFile === false) {
-                            zip_entry_close($zip_entry);
-                            $abortRelease();
-                            $this->error('Unable to create temporary file to repack zip-archive', __FILE__, __LINE__);
-                            NFWX::i()->jsonError(400, $this->last_msg);
-                        }
-                        $tempFiles[] = $tmpFile;
-
-                        $limitExceeded = false;
-                        $entryBytes = zip_stream_entry_to_file($eZip, $zip_entry, $tmpFile, $entrySize, function ($bytesWritten) use (&$limitExceeded, $entryCount, $actualTotalBytes) {
-                            if (zip_archive_exceeds_limits($entryCount, $actualTotalBytes + $bytesWritten)) {
-                                $limitExceeded = true;
-                                return false;
-                            }
-                            return true;
-                        });
-                        zip_entry_close($zip_entry);
-
-                        if ($entryBytes === false) {
-                            $abortRelease();
-                            $this->error($limitExceeded
-                                ? 'Uploaded zip-archive is too large to repack'
-                                : 'Unable to read uploaded zip-archive entry "' . $entryName . '"', __FILE__, __LINE__);
-                            NFWX::i()->jsonError(400, $this->last_msg);
-                        }
-
-                        $actualTotalBytes += $entryBytes;
-                        $already_added[] = strtolower($entryName);
-                        if (!@$zip->addFile($tmpFile, $entryName)) {
-                            $abortRelease();
-                            NFWX::i()->jsonError(400, 'Unable to add archive entry: ' . $entryName);
-                        }
-                    } else {
-                        zip_entry_close($zip_entry);
-                    }
-                }
-                zip_close($eZip);
-                $eZip = null;
-            } else {
-                $basename = strtolower((string) zip_safe_entry_name($a['basename']));
-                if ($basename === '') {
-                    $basename = $a['id'] . '_file';
-                }
-                $basename = in_array($basename, $already_added) ? $a['id'] . '_' . $basename : $basename;
-                $already_added[] = $basename;
-                if (!@$zip->addFile($a['fullpath'], $basename)) {
-                    $abortRelease();
-                    NFWX::i()->jsonError(400, 'Unable to add file: ' . $basename);
-                }
-            }
-        }
-
-        $description = $this->generateDescription($CWorks->record);
-        $description .= "\n" . 'Download: ' . $release_link;
-        $zip->setArchiveComment($description);
-
-        if (!@$zip->close() || !is_file($releasePath)) {
-            $cleanupTempFiles();
-            if (is_file($releasePath)) {
-                @unlink($releasePath);
-            }
-            NFWX::i()->jsonError(400, 'Unable to write release archive.');
-        }
-        $cleanupTempFiles();
-        chmod($releasePath, 0666);
-
-        if (!NFW::i()->db->query_build(array('UPDATE' => 'works', 'SET' => 'release_basename=\'' . NFW::i()->db->escape($release_basename) . '\'', 'WHERE' => 'id=' . $CWorks->record['id']))) {
-            $this->error('Unable to update release file', __FILE__, __LINE__, NFW::i()->db->error());
-            NFWX::i()->jsonError(400, $this->last_msg);
-        }
-
-        works_activity::adminMakeRelease($CWorks->record['id'], $release_basename);
-
-        NFWX::i()->jsonSuccess(['result' => 'success', 'url' => rawurlencode($release_link)]);
+        works_activity::adminMakeRelease($work['id'], $basename);
+        NFWX::i()->jsonSuccess(['result' => 'success', 'url' => rawurlencode($url), 'warnings' => $warnings]);
     }
 
     function actionAdminRemoveRelease() {
