@@ -66,7 +66,7 @@ async function testVideoEditor() {
         file.files = data.files;
         file.dispatchEvent(new Event('change', {bubbles: true}));
     }
-    check(file && !file.multiple && file.accept.includes('.mp4'), 'single MP4 picker');
+    check(file && file.multiple && file.accept.includes('.mp4'), 'multiple MP4 picker');
     check(find('#video-list a').getAttribute('href') === '/work_video?id=5' && find('#video-list a').target === '_blank', 'ID-only link in a new tab');
     check(!find('img') && find('#video-list input').value === 'A "<title>"', 'escaped video metadata');
     check(!find('#video-title') && find('#video-list input').maxLength === 100, 'caption only after upload');
@@ -168,6 +168,59 @@ async function testVideoEditor() {
     check(activityLoads === 3, 'successful URL import refreshes Activity');
     check(find('#video-list a[href="/work_video?id=8"]'), 'URL video added to the list');
     check(url.value === '' && find('#video-status').textContent === 'Video uploaded.', 'URL cleared after success');
+    initial.length = 1;
+    find('[data-op="delete"]').click();
+    await until(unlocked, 'two slots');
+    const oversized = new DataTransfer();
+    for (const name of ['a.mp4', 'b.mp4']) oversized.items.add(new File([new Uint8Array(2 * 1048576)], name));
+    const prior = requests.length;
+    file.files = oversized.files;
+    file.dispatchEvent(new Event('change'));
+    check(prior === requests.length && !file.files.length, 'combined size exceeds remaining 3 MiB');
+    initial.length = 0;
+    find('[data-op="delete"]').click();
+    await until(unlocked, 'empty list');
+    const zone = find('#video-drop');
+    function batch(names, picker = false) {
+        const data = new DataTransfer();
+        names.forEach(name => data.items.add(new File(['x'], name)));
+        if (picker) {
+            file.files = data.files;
+            file.dispatchEvent(new Event('change'));
+        } else {
+            check(!zone.dispatchEvent(new DragEvent('drop', {dataTransfer: data, cancelable: true})), 'prevent navigation');
+        }
+    }
+    const before = requests.length;
+    batch(['a.mp4', 'bad.avi']);
+    check(find('#video-status').textContent.includes('bad.avi'), 'invalid name');
+    batch(Array(4).fill('a.mp4'));
+    check(requests.length === before, 'atomic validation');
+    batch(['a.mp4', 'skip.mp4', 'last.MP4']);
+    await until(() => requests.at(-1).body.op === 'chunk', 'active first');
+    batch(['blocked.mp4']);
+    check(urlUpload.matches(':disabled'), 'URL locked');
+    find('#video-queue .waiting button').click();
+    cancelTest = false;
+    find('#video-cancel').click();
+    await until(unlocked, 'advance after cancel');
+    check(requests.slice(before).map(r => r.body.op).join() === 'start,chunk,cancel,start,chunk,finish' && sent('start').at(-1).filename === 'last.MP4', 'sequential cancellation');
+    batch(['reject.mp4', 'ok.mp4'], true);
+    await until(unlocked, 'advance on error');
+    const results = find('#video-queue').textContent;
+    check(results.includes('bad filename') && results.includes('Uploaded') && sent('start').at(-1).filename === 'ok.mp4', 'per-file results');
+    offline = true;
+    const paused = new DataTransfer();
+    paused.items.add(new File([new Uint8Array(1048577)], 'paused.mp4'));
+    paused.items.add(new File(['x'], 'next.mp4'));
+    file.files = paused.files;
+    file.dispatchEvent(new Event('change'));
+    await until(() => find('#video-resume').getClientRects().length, 'pause queue');
+    check(sent('start').at(-1).filename === 'paused.mp4', 'no next start during pause');
+    offline = false;
+    find('#video-resume').click();
+    await until(unlocked, 'resume queue');
+    check(sent('start').at(-1).filename === 'next.mp4', 'advance after resume');
     check(requests.every(r => r.url === '/admin/works?action=video&record_id=42' && r.options.method === 'POST' && r.options.body instanceof FormData && new Headers(r.options.headers).get('X-Requested-With') === 'XMLHttpRequest'), 'XHR contract');
     check(find('#work').value === 'draft', 'work form intact');
 }

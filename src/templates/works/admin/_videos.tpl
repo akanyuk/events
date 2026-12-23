@@ -2,7 +2,7 @@
 /** @var object $Module */
 $videoLang = [
     'heading' => 'Videos',
-    'hint' => 'Upload starts automatically when you select a file. Upload one MP4 at a time (H.264 with AAC audio or no audio) or import it from a direct URL. Up to 3 videos, 256 MiB in total.',
+    'hint' => 'Upload starts automatically when you select a file. Select or drop MP4 files (H.264 with AAC audio or no audio) or import it from a direct URL. Up to 3 videos, 256 MiB in total.',
     'free' => 'Space left:',
     'mib' => 'MiB',
     'bytes' => 'bytes',
@@ -17,7 +17,7 @@ $videoLang = [
     'url_upload' => 'Upload by URL',
     'cancel' => 'Cancel',
     'resume' => 'Resume',
-    'invalid' => 'Choose a non-empty MP4 file.',
+    'invalid' => 'Invalid or empty MP4 files:',
     'limit' => 'Not enough space or no video slots left. Delete a video to free up space.',
     'retry' => 'Connection interrupted. Retrying…',
     'paused' => 'Upload paused. You can resume in this tab.',
@@ -57,8 +57,16 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
     </template>
     <fieldset id="video-new" class="form-group">
         <div class="form-group">
-            <label for="video-file"><?php echo htmlspecialchars($videoLang['file']); ?></label>
-            <input id="video-file" type="file" accept=".mp4,video/mp4">
+            <style>
+                #video-drop { width:100%; padding:16px; border:2px dashed #aaa; white-space:normal; }
+                #video-drop.dragging { border-color:#337ab7; background:#e9f5ff; }
+                #video-queue > div { margin-bottom:10px; overflow-wrap:anywhere; }
+            </style>
+            <button type="button" class="btn btn-default" id="video-drop">
+                <i class="fas fa-upload" aria-hidden="true"></i><br>
+                Drop MP4 files here or click to select
+            </button>
+            <input id="video-file" type="file" accept=".mp4,video/mp4" multiple hidden style="display:none">
         </div>
         <div class="form-group" style="margin-top: 15px;">
             <label for="video-url"><?php echo htmlspecialchars($videoLang['url']); ?></label>
@@ -66,6 +74,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
         </div>
         <button id="video-url-upload" type="button" class="btn btn-primary"><?php echo htmlspecialchars($videoLang['url_upload']); ?></button>
     </fieldset>
+    <div id="video-queue" aria-live="polite"></div>
     <div id="video-transfer" hidden>
         <progress id="video-progress" style="width: 100%;" aria-label="<?php echo htmlspecialchars($videoLang['upload']); ?>"></progress>
         <span id="video-percent"></span>
@@ -89,7 +98,10 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
     const cancel = document.getElementById('video-cancel');
     const resume = document.getElementById('video-resume');
     const status = document.getElementById('video-status');
-    let free, full, upload;
+    const zone = document.getElementById('video-drop');
+    const queue = document.getElementById('video-queue');
+    const waiting = [];
+    let free, slots, full, upload;
 
     function message(text, error = false) {
         status.className = error ? 'text-danger' : 'text-muted';
@@ -109,7 +121,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
     function render(videos, savedId) {
         if (!Array.isArray(videos)) throw new Error(lang.error);
         free = Math.max(0, 256 * MiB - videos.reduce((sum, video) => sum + Number(video.filesize), 0));
-        full = videos.length >= 3 || free === 0;
+        slots = 3 - videos.length;
+        full = slots <= 0 || free === 0;
         document.getElementById('video-space').textContent = videos.length + ' / 3 · ' + lang.free + ' ' + size(free) + (full ? ' — ' + lang.limit : '');
         const rows = document.createDocumentFragment();
         for (const video of videos) {
@@ -176,6 +189,15 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
         }
     });
 
+    function complete(text, error = false) {
+        upload.result.textContent = text;
+        upload.result.className = error ? 'text-danger' : 'text-muted';
+        queue.after(transfer);
+        reset();
+        if (waiting.length) next();
+        else message(text, error);
+    }
+
     function reset() {
         upload = null;
         transfer.hidden = true;
@@ -203,7 +225,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
     async function run(session) {
         resume.style.display = 'none';
         let retries = 0;
-        while (session === upload) {
+        while (session === upload && !session.stopping) {
             const {file, token, offset} = session;
             const finishing = offset === file.size;
             cancel.disabled = finishing;
@@ -215,35 +237,36 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                     const data = await post('start', fields, session);
                     if (!/^[a-f0-9]+$/i.test(data.token || '')) throw new Error(lang.error);
                     // A cancelled start still needs its token to release the server session.
-                    if (session !== upload) {
+                    if (session.cancelled) {
                         await post('cancel', {token: data.token});
+                        complete(lang.cancelled);
                         return;
                     }
                     session.token = data.token;
                 } else if (!finishing) {
                     const end = Math.min(file.size, offset + MiB);
                     const data = await post('chunk', {token, offset, chunk: file.slice(offset, end)}, session);
-                    if (session !== upload) return;
+                    if (session !== upload || session.stopping) return;
                     if (Number(data.offset) !== end) throw new Error(lang.error);
                     session.offset = end;
                     showProgress(session);
                 } else {
                     const data = await post('finish', {token}, session);
                     showUploaded(data.videos);
-                    reset();
+                    complete('Uploaded');
                     return;
                 }
                 retries = 0;
             } catch (error) {
-                if (session !== upload) return;
+                if (session.cancelled) return complete(error.message, true);
+                if (session !== upload || session.stopping) return;
                 cancel.disabled = false;
                 if (error.replace) {
                     if (confirm(error.message)) {
                         session.replace = true;
                         continue;
                     }
-                    reset();
-                    message('');
+                    complete(lang.cancelled);
                     return;
                 }
                 // Only chunk and finish are idempotent. Keep the last confirmed offset.
@@ -256,30 +279,71 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
                     resume.style.display = '';
                     message(error.message + ' ' + lang.paused, true);
                 } else {
-                    reset();
-                    message(error.message, true);
+                    complete(error.message, true);
                 }
                 return;
             }
         }
     }
 
-    picker.addEventListener('change', () => {
-        const file = picker.files[0];
-        if (!file || list.disabled) return;
-        const invalid = !file.size || !/\.mp4$/i.test(file.name);
-        if (invalid || full || file.size > free) {
-            picker.value = '';
-            return message(invalid ? lang.invalid : lang.limit, true);
-        }
+    function next() {
         lock(true);
-        upload = {file, offset: 0};
+        message('');
+        upload = waiting.shift();
+        upload.row.className = '';
+        upload.result.textContent = '';
+        upload.row.appendChild(transfer);
         transfer.hidden = false;
-        resume.style.display = 'none';
-        cancel.style.display = '';
         showProgress(upload);
         run(upload);
-    });
+    }
+
+    function enqueue(files) {
+        if (!files.length || list.disabled) return;
+        picker.value = '';
+        const invalid = files.filter(file => !file.size || !/\.mp4$/i.test(file.name));
+        if (invalid.length) return message(lang.invalid + ' ' + invalid.map(file => file.name).join(', '), true);
+        if (files.length > slots || files.reduce((total, file) => total + file.size, 0) > free) {
+            return message(lang.limit, true);
+        }
+        queue.replaceChildren();
+        for (const file of files) {
+            const row = document.createElement('div');
+            row.className = 'waiting';
+            const result = document.createElement('span');
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-default btn-sm';
+            remove.textContent = lang.cancel;
+            const item = {file, row, result, offset: 0};
+            remove.onclick = () => {
+                const index = waiting.indexOf(item);
+                if (index < 0) return;
+                waiting.splice(index, 1);
+                row.className = '';
+                result.textContent = lang.cancelled;
+            };
+            result.append('Waiting ', remove);
+            row.append(file.name + ' — ', result);
+            queue.appendChild(row);
+            waiting.push(item);
+        }
+        next();
+    }
+
+    picker.addEventListener('change', () => enqueue(Array.from(picker.files)));
+    zone.onclick = () => picker.click();
+    zone.ondragover = event => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = controls.disabled ? 'none' : 'copy';
+        zone.classList.toggle('dragging', !controls.disabled);
+    };
+    zone.ondragleave = () => zone.classList.remove('dragging');
+    zone.ondrop = event => {
+        event.preventDefault();
+        zone.classList.remove('dragging');
+        if (!controls.disabled) enqueue(Array.from(event.dataTransfer.files));
+    };
     urlUpload.addEventListener('click', async () => {
         if (list.disabled) return;
         if (full) return message(lang.limit, true);
@@ -303,23 +367,21 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
     resume.addEventListener('click', () => run(upload));
     cancel.addEventListener('click', async () => {
         const session = upload;
-        upload = null;
         cancel.disabled = resume.disabled = true;
+        if (!session.token && resume.style.display === 'none') {
+            // Wait for start to release its reservation before advancing.
+            session.cancelled = true;
+            return;
+        }
+        if (!session.token) return complete(lang.cancelled);
+        session.stopping = true;
+        session.controller.abort();
         try {
-            if (session.token) {
-                session.controller.abort();
-                const data = await post('cancel', {token: session.token});
-                if (data.published) {
-                    showUploaded(data.videos);
-                    return;
-                }
-            }
-            message(lang.cancelled);
+            const data = await post('cancel', {token: session.token});
+            if (data.published) showUploaded(data.videos);
+            complete(data.published ? 'Uploaded' : lang.cancelled);
         } catch (error) {
-            message(error.message, true);
-        } finally {
-            resume.disabled = false;
-            reset();
+            complete(error.message, true);
         }
     });
 
