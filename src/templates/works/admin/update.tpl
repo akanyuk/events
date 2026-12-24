@@ -181,19 +181,8 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         <form id="works-update-links"
               action="<?php echo $Module->formatURL('update_links') . '&record_id=' . $Module->record['id'] ?>">
             <fieldset>
-                <div style="display: flex; justify-content: space-between;">
-                    <legend>Links</legend>
-                    <button class="btn btn-link" type="button" data-toggle="collapse" data-target="#collapseLinksHelp"
-                            aria-expanded="false" aria-controls="collapseExample"><span
-                                class="fa fa-question-circle"></span>
-                    </button>
-                </div>
-
-                <div class="collapse" id="collapseLinksHelp">
-                    <div class="well">
-                        <p>YouTube and RuTube links will be automatically converted to an iframe</p>
-                    </div>
-                </div>
+                <legend>Links</legend>
+                <p class="help-block">YouTube and RuTube links will be automatically converted to an iframe</p>
 
                 <div id="work-links" class="settings" style="padding-bottom: 10px;">
                     <?php foreach ($Module->record['links'] as $v) { ?>

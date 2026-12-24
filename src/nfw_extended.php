@@ -483,7 +483,7 @@ class NFWX extends NFW {
             array('_', 'a', 'b', 'v', 'g', 'd', 'e', 'e', 'zh', 'z', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't', 'u', 'f', 'h', 'c', 'ch', 'sh', 'sch', '', 'y', '', 'e', 'yu', 'ya'),
             mb_convert_case($filename, MB_CASE_LOWER, 'UTF-8'));
 
-        return preg_replace('/[^a-zA-Z0-9.]/', '_', $filename);
+        return preg_replace('/[^a-zA-Z0-9.]+/', '_', $filename);
     }
 
     function formatTimeDelta($time): string {

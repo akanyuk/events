@@ -125,6 +125,18 @@ NFW::i()->breadcrumb_status = ob_get_clean();
         background-color: #31606e;
     }
 
+    .works-list .platform-format {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .works-list .platform-format .label {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
     .panel-works-sort {
         margin-bottom: 10px;
     }
@@ -184,6 +196,14 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                                 by <?php echo htmlspecialchars($r['author']) ?>
                             </a>
                         </td>
+                        <td style="text-align: center;">
+                            <div class="platform-format">
+                                <div class="label label-platform"><?php echo htmlspecialchars($r['platform']) ?></div>
+                                <?php if ($r['format']): ?>
+                                    <div class="label label-format"><?php echo htmlspecialchars($r['format']) ?></div>
+                                <?php endif; ?>
+                            </div>
+                        </td>
                         <td>
                             <div class="video-indicators">
                                 <span class="fa-fw">
@@ -198,12 +218,6 @@ NFW::i()->breadcrumb_status = ob_get_clean();
                                     <?php endif; ?>
                                 </span>
                             </div>
-                        </td>
-                        <td style="text-align: center;">
-                            <div class="label label-platform"><?php echo htmlspecialchars($r['platform']) ?></div>
-                            <?php if ($r['format']): ?>
-                                <div class="label label-format"><?php echo htmlspecialchars($r['format']) ?></div>
-                            <?php endif; ?>
                         </td>
                         <td>
                             <?php if ($r['release_link']): ?>
