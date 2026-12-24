@@ -70,7 +70,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 ## Live voting stream API
 
-`POST /api/stream/admin-access` — подписанный server-to-server endpoint для админки stream: тело `{action:"access", alias, uid, ts}` (≤8192 байт), подпись `X-Stream-Signature` = HMAC-SHA256 от `"stream-admin-access\n" . <raw body>` с `sso.chat_secret`, окно `ts` ±300 с. Ответ `{ok:true, operator:bool}`; `operator` = uid проходит `chat_sso_user_allowed` и либо состоит в `events_managers` события, либо имеет глобальное право `events/manage`. Любой непустой `Origin` — `403`, не-POST — `405`, пустой секрет — `503`, неизвестный alias — `404`, отсутствующий uid — `401`. Помощник — `src/helpers/stream_admin_access.inc.php`, тесты — `tests/stream_admin_access_test.php` и `tests/stream_admin_access_api_test.sh` (skip без приложения/БД).
+`POST /api/stream/admin-access` — подписанный server-to-server endpoint для админки stream: тело `{action:"access", alias, uid, ts}` (≤8192 байт), подпись `X-Stream-Signature` = HMAC-SHA256 от `"stream-admin-access\n" . <raw body>` с `sso.chat_secret`, окно `ts` ±300 с. Ответ `{ok:true, operator:bool}`; `operator` = uid проходит `chat_sso_user_allowed` и либо состоит в `events_managers` события, либо имеет глобальное право `events/manage`. Любой непустой `Origin` — `403`, не-POST — `405`, пустой секрет — `503`, неизвестный alias — `404`, отсутствующий uid — `401`. Помощник — `src/helpers/stream_admin_access.inc.php`, тесты — `tests/legacy/stream_admin_access_test.php` и `tests/integration/stream_admin_access_api_test.sh` (skip без приложения/БД).
 
 `POST /api/stream/live-voting` — подписанный server-to-server endpoint для stream-фронтенда. Браузерные запросы к нему не принимаются: любой непустой `Origin` получает `403`, а метод кроме `POST` — `405`; ответы идут с `Cache-Control: no-store`. Тело — JSON не больше 8192 байт, обязательно с `action`, `alias` и целочисленным `ts`.
 
@@ -83,7 +83,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 - Для `myVotes` и `vote` нужен `uid > 0`: пользователь загружается из `users`, проверяется `chat_sso_user_allowed()` (гость, заблокированный, групповой и неподтверждённый аккаунт получают `401`). `vote` дополнительно требует, чтобы работа принадлежала этому событию; запись идёт через `vote::addLiveVoteForUser()` — `votekey` создаётся/находится по email, старый голос за ту же работу удаляется, новый пишется с `username`, `poster_ip` и `useragent`.
 - `client_ip` и `user_agent` приходят из stream (реальный адрес зрителя, а не адрес stream-сервера): IP валидируется `FILTER_VALIDATE_IP`, UA очищается от управляющих символов, обрезается до 512 байт и тримится; невалидный IP заменяется пустой строкой (в `doVote()` затем используется адрес запроса).
 - Состояние голосования (`live_voting::GetState()`) лежит в APCu (`live-voting-storage-key<eventID>`, TTL 1 час) и наполняется админкой events; `live_voting::IsAllowed()` разрешает голос только для работы из этого состояния. Без APCu голосование не работает.
-- Тесты: `php tests/live_voting_stream_test.php` (подпись, TTL-границы, разбор голоса, публичная проекция) и `bash tests/live_voting_stream_api_test.sh` (endpoint через `php -S`; без БД или при отсутствии события `the_event` печатает `skip` и выходит с кодом 0).
+- Тесты: `php tests/legacy/live_voting_stream_test.php` (подпись, TTL-границы, разбор голоса, публичная проекция) и `bash tests/integration/live_voting_stream_api_test.sh` (endpoint через `php -S`; без БД или при отсутствии события `the_event` печатает `skip` и выходит с кодом 77).
 
 ## Live voting: текущая работа
 
@@ -107,7 +107,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Публичная страница `/live_voting/<event>` (`internal_api.php` → `liveVoting()`, шаблон `main/live_voting.tpl`) использует то же явное current: `state.current` — его id, `state.currentAnnounce` — `NOW: <position>. <title>` для текущей работы (или `null`, когда её нет), строка текущей работы выделена и получает бейдж `CURRENT`, а `stateHash` включает current, поэтому страница обновляется при его смене.
 
-Тесты current: `bash tests/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/live_voting_stream_test.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
+Тесты current: `bash tests/markup/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/markup/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/legacy/live_voting_stream_test.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
 
 ## CORS для 53c-эндпоинтов
 
@@ -119,7 +119,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 - Чужой или отсутствующий `Origin` не получает CORS-заголовков, но запрос обрабатывается как раньше (без `403`).
 - Хелпер: `src/helpers/api_cors.inc.php` (`api_cors_endpoint()`, `api_cors_origin_allowed()`, `api_cors_headers()`, `api_cors_apply()`).
 
-Тесты: `php tests/api_cors_test.php` (чистые функции) и `bash tests/api_cors_http_test.sh` (заголовки на стенде; без приложения/БД — skip).
+- Тесты: `vendor/bin/phpunit tests/unit/ApiCorsTest.php` (чистые функции) и `bash tests/integration/api_cors_http_test.sh` (заголовки на стенде; без приложения/БД — skip, код 77).
 
 ## Telegram notifications (outbox + Go worker)
 
@@ -180,7 +180,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Админка: поле «Reception announcement for Telegram» в форме конкурса и read-only блок «Telegram posts» (последние 10 записей по управляемым событиям) на главной `/admin`. Новых прав не требуется.
 
-Тесты: `php tests/telegram_test.php` (рендер, чаты, окна, HMAC, expiry) и `bash tests/telegram_outbox_api_test.sh` (405/403/400, подпись/TTL, pull/ack; без `telegram.worker_secret` — skip после проверок метода и Origin).
+Тесты: `php tests/legacy/telegram_test.php` (рендер, чаты, окна, HMAC, expiry) и `bash tests/integration/telegram_outbox_api_test.sh` (405/403/400, подпись/TTL, pull/ack; без `telegram.worker_secret` — skip после проверок метода и Origin).
 
 ## Key Directories
 
@@ -198,7 +198,10 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 | `src/resources/` | Исходники CSS/JS/иконок проекта (копируются в `public_html/assets`) |
 | `public_html/` | Docroot; `assets`, `cache`, `files`, `media`, `vendor` — генерируемые |
 | `var/` | `images_cache`, `protected_media`, `SxGeo*.dat` (генерируемые) |
-| `tests/`, `migration/`, `docker/` | Тесты, ручные SQL-миграции, nginx/PHP-образы |
+| `tests/unit/`, `tests/support/`, `tests/legacy/` | PHPUnit-тесты, базовый `TestCase`, ещё не мигрированные TAP-скрипты |
+| `tests/markup/`, `tests/integration/`, `tests/browser/` | Shell-проверки маркапа, HTTP/DB smoke, Chromium headless |
+| `tests/run.sh`, `phpunit.xml.dist` | Единый раннер групп и конфигурация PHPUnit |
+| `migration/`, `docker/` | Ручные SQL-миграции, nginx/PHP-образы |
 | `github.com/akanyuk/events-telegram-worker` | Внешний репозиторий Go-воркера Telegram: код, README, CI |
 | `vendor/akanyuk/nfw/` | Фреймворк: `NFW.php`, `modules/`, `dblayer/`, `controlers/`, `resources/` |
 
@@ -275,17 +278,21 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `empty.sql` | Схема + seed (admin/admin, роли `dm-000.base`, `dm-100.admin`) |
 | `migration/{latest,archive}.sql` | Ручные миграции (runner'а нет) |
 | `docker-compose.yml`, `docker/php/Dockerfile`, `docker/nginx/config/nginx.conf` | Окружение |
-| `tests/live_voting_stream_test.php` | TAP-тест подписи, TTL и публичной проекции live-voting (`current`, категория) |
-| `tests/stream_admin_access_test.php` | TAP-тест подписи, TTL и правила «менеджер события или events/manage» |
-| `tests/stream_admin_access_api_test.sh` | Smoke `POST /api/stream/admin-access`: отказы, устаревший `ts`, плюс позитивный кейс через `EVENTS_API_TEST_ALIAS`/`UID` (skip без приложения/БД) |
-| `tests/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
-| `tests/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
-| `tests/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
-| `tests/telegram_test.php` | TAP-тест рендера 5 сообщений, чатов, окон, HMAC и expiry |
-| `tests/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
-| `tests/api_cors_test.php` | Матчинг origin для 53c, набор CORS-заголовков, отсутствие `*` при credentials |
-| `tests/api_cors_http_test.sh` | Smoke CORS `get53c`/`upload53c` и `OPTIONS` (skip без приложения/БД) |
-| `tests/subdomain_alias_test.php` | Тест subdomain aliases |
+| `tests/legacy/live_voting_stream_test.php` | Legacy TAP-скрипт подписи, TTL и публичной проекции live-voting (`current`, категория) |
+| `tests/legacy/stream_admin_access_test.php` | Legacy TAP-скрипт подписи, TTL и правила «менеджер события или events/manage» |
+| `tests/integration/stream_admin_access_api_test.sh` | Smoke `POST /api/stream/admin-access`: отказы, устаревший `ts`, плюс позитивный кейс через `EVENTS_API_TEST_ALIAS`/`UID` (skip без приложения/БД) |
+| `tests/integration/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
+| `tests/markup/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
+| `tests/markup/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
+| `tests/legacy/telegram_test.php` | Legacy TAP-скрипт рендера 5 сообщений, чатов, окон, HMAC и expiry |
+| `tests/integration/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
+| `tests/unit/ApiCorsTest.php` | PHPUnit-тест матчинга origin для 53c, набора CORS-заголовков, отсутствия `*` при credentials |
+| `tests/unit/MonitoringTest.php` | PHPUnit-тест админки Monitoring: запросы, фильтры, рендер и удаление видео |
+| `tests/run.sh` | Раннер групп `unit|legacy|markup|integration|browser|all` со сводкой и `EVENTS_TEST_STRICT` |
+| `phpunit.xml.dist`, `tests/bootstrap.php`, `tests/support/TestCase.php` | Конфигурация PHPUnit 9.6, bootstrap с `SRC_ROOT`, базовый `TestCase` (`tmpDir`, `rootPath`) |
+| `.github/workflows/tests.yml` | CI на PHP 7.4: `tests/run.sh unit legacy markup` |
+| `tests/integration/api_cors_http_test.sh` | Smoke CORS `get53c`/`upload53c` и `OPTIONS` (skip без приложения/БД) |
+| `tests/legacy/subdomain_alias_test.php` | Тест subdomain aliases |
 
 ## Runtime/Tooling Preferences
 
@@ -298,25 +305,31 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 
 ## Testing & QA
 
-Автоматизированной suite и CI **нет**: ни PHPUnit, ни `phpunit.xml`, ни `make test`, ни `.github/`. Контроль качества — ручной.
+Единый раннер — `tests/run.sh <group>` (или `make test`, `test-unit`, `test-legacy`, `test-markup`, `test-integration`, `test-browser`, `test-all`). Группы:
+
+- `unit` — PHPUnit 9.6 (`composer install` на хосте, `vendor/bin/phpunit`), тесты в `tests/unit/*Test.php`, классы в глобальном namespace наслед от `Tests\Support\TestCase` (`tmpDir()` с автоочисткой, `rootPath()`, `srcPath()`); фейки `NFW`/`БД`/глобалов — локальные классы в файле теста. `skip` в unit запрещён.
+- `legacy` — ещё не мигрированные plain-PHP TAP-скрипты в `tests/legacy/`; после миграции файл переезжает в `tests/unit/<Subject>Test.php`.
+- `markup` — shell-проверки шаблонов (`tests/markup/`), переписываются на проверку отрендеренного поведения по мере миграции.
+- `integration` — HTTP/DB smoke (`tests/integration/`), требуют стенд (`EVENTS_API_TEST_URL`).
+- `browser` — Chromium headless (`tests/browser/`).
+- `all` — все группы.
+
+Конвенция завершения: `0` — успех, `77` — skip (тест сам сообщает `skip - причина`), прочее — провал. `EVENTS_TEST_STRICT=1` превращает skip в провал (CI). CI — `.github/workflows/tests.yml` (PHP 7.4, `tests/run.sh unit legacy markup`).
 
 ```bash
-php tests/subdomain_alias_test.php                 # 21 assertion, exit code 0/1
-php tests/live_voting_stream_test.php              # подпись, TTL, голос, публичная проекция
-bash tests/live_voting_stream_api_test.sh          # endpoint; без БД/события — skip, код 0
-bash tests/live_voting_admin_markup_test.sh        # звезда current в админке
-bash tests/live_voting_current_markup_test.sh      # current на публичной странице /live_voting
-php tests/telegram_test.php                        # рендер, чаты, окна, HMAC, expiry
-bash tests/telegram_outbox_api_test.sh              # endpoint; без секрета/БД — skip, код 0
-php tests/api_cors_test.php                        # CORS 53c: origin, заголовки
-bash tests/api_cors_http_test.sh                   # CORS 53c на стенде; без БД — skip, код 0
-EVENTS_API_TEST_URL=http://localhost bash tests/live_voting_stream_api_test.sh  # против запущенного стенда
-docker compose exec -T php php /opt/www/tests/subdomain_alias_test.php
+make test                                          # unit + legacy
+make test-markup                                   # markup
+php tests/legacy/subdomain_alias_test.php          # legacy-скрипт можно запустить напрямую
+bash tests/integration/live_voting_stream_api_test.sh   # endpoint; без БД/события — skip, код 77
+EVENTS_API_TEST_URL=http://localhost make test-integration
+vendor/bin/phpunit --filter MonitoringTest          # один PHPUnit-класс
+docker compose exec -T -w /opt/www php vendor/bin/phpunit      # PHPUnit в контейнере PHP 7.4
 php -l path/to/file.php                            # для linter.php применим только этот синтаксис-чек
 ```
 
-- Новые тесты: `tests/<snake_case>_test.php`, plain PHP, собственный `assert_same($name, $expected, $actual)` со строгим `===`, TAP-подобный вывод `ok - ...` / `not ok - ...`, итог и `exit($failures ? 1 : 0)`. БД и bootstrap не подключайте — тестируйте чистые функции/хелперы.
+- Новые PHP-тесты — только PHPUnit: `tests/unit/<Subject>Test.php`, `assertSame`, `@dataProvider`, отсутствие вывода (`echo`) и внешнего состояния, временные файлы через `tmpDir()`. Новые shell-тесты — сразу в нужную группу (`markup`/`integration`/`browser`) с кодом `77` для skip.
+- `tests/README.md` — инвентарь тестов, статус миграции и приоритеты.
 - `linter.php` — не тест и не standalone-раннер, а список вызовов `actionAdmin*`/iframe-хелперов для статического анализа IDE; запускать его бессмысленно (нет bootstrap, многие методы завершаются `stop()`/`exit`).
 - Ручная проверка: `/admin` (admin/admin), `http://localhost/api_test` для API, демо-данные из `empty.sql`.
 - `empty.sql` синхронизирован с кодом, включая `timeline` (`uid`, `location`); `migration/01.archive.sql` — исторические изменения, `migration/02.telegram.sql` — текущие (Telegram outbox). Синтаксис миграций проверяйте импортом в чистую БД; `02.telegram.sql` идемпотентен, в `01.archive.sql` устранён дублирующий `ADD content_column`.
-- Перед завершением правки PHP минимум прогоняйте `php -l` затронутых файлов и релевантный `tests/*_test.php`; изменения в шаблонах проверяйте в браузере, так как покрытия нет.
+- Перед завершением правки PHP минимум прогоняйте `php -l` затронутых файлов и `make test` (или релевантную группу `tests/run.sh`); изменения в шаблонах проверяйте в браузере или через `make test-markup`/`make test-browser`, так как покрытия нет.

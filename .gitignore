@@ -4,6 +4,7 @@
 # vendors
 vendor
 composer.lock
+.phpunit.result.cache
 
 # docker-compose related
 .env

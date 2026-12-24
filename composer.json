@@ -27,5 +27,8 @@
       "cp -R src/resources/icons public_html/assets && cp -R vendor/akanyuk/nfw/resources/icons public_html/assets",
       "cd var && rm -f SxGeo*.* && wget https://sypexgeo.net/files/SxGeoCountry.zip && unzip SxGeoCountry.zip && rm SxGeoCountry.zip && wget https://sypexgeo.net/files/SxGeoCity_utf8.zip && unzip SxGeoCity_utf8.zip && rm SxGeoCity_utf8.zip"
     ]
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6"
   }
 }
