@@ -31,6 +31,9 @@ if grep -q 'wa-ratio\|wa-ratio-word' "$LIST" "$CSS" "$ROOT/src/resources/works-a
     exit 1
 fi
 grep -q 'wa-transition-urgent' "$LIST" "$CSS" || { echo 'not ok - urgent transition highlight missing'; exit 1; }
+grep -q 'data-preview=' "$LIST" && grep -q 'wa-thumb-overlay' "$LIST" "$CSS" || { echo 'not ok - preview thumbnail trigger or overlay missing'; exit 1; }
+grep -q 'works-preview-dialog' "$LIST" "$CSS" && grep -q 'wa-preview-state' "$LIST" "$CSS" || { echo 'not ok - preview modal missing'; exit 1; }
+grep -q 'previewUrl' "$ROOT/src/templates/works/admin/admin.tpl" && grep -q "Loading preview…" "$LIST" || { echo 'not ok - preview URL or loading state missing'; exit 1; }
 if grep -q 'wa-dialog\|wa-note-view\|wa-note-delete\|Add personal note\|Edit personal note\|<textarea' "$LIST"; then
     echo 'not ok - personal notes must use confirm and must not be added or edited'
     exit 1

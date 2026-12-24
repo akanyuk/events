@@ -17,6 +17,7 @@ NFW::i()->registerResource('works-admin/list.js');
 $config = [
     'noteUrl' => $Module->formatURL('my_status') . '&record_id=',
     'readUrl' => $Module->formatURL('mark_read'),
+    'previewUrl' => $Module->formatURL('preview') . '&record_id=',
     'sortUrl' => $Module->formatURL('set_pos'),
     'releaseUrl' => NFW::i()->base_path . 'admin/works_media?action=make_release&record_id=',
 ];

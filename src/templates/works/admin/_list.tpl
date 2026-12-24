@@ -104,13 +104,14 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
             ?>
             <article class="wa-row" data-id="<?php echo (int)$work['id'] ?>" data-group="<?php echo (int)$competitionId ?>" data-voting="<?php echo !empty($work['status_info']['voting']) ? '1' : '0' ?>" data-eligible="<?php echo $eligible ? '1' : '0' ?>" data-issue="<?php echo $review['problem'] ? '1' : '0' ?>" data-missing="<?php echo $review['no_release'] ? '1' : '0' ?>" data-files="<?php echo !empty($work['release_files']) ? '1' : '0' ?>" data-empty-other="<?php echo $emptyOther ? '1' : '0' ?>" data-unread="<?php echo $unread ?>" data-marked="<?php echo $note !== '' ? '1' : '0' ?>" data-comment="<?php echo $h($note) ?>" data-search="<?php echo $h($work['title']) ?>">
                 <span class="wa-num"></span>
-                <a class="wa-thumb<?php echo !$hasScreenshot && in_array($type, ['picture', 'demo'], true) ? ' wa-thumb-missing' : '' ?>" href="<?php echo $h($cardUrl) ?>" data-card-link aria-label="<?php echo $h($work['title']) ?>" title="<?php echo $h($hasScreenshot ? 'Screenshot' : ($typeLabels[$type] ?? $type)) ?>">
+                <button type="button" class="wa-thumb<?php echo !$hasScreenshot && in_array($type, ['picture', 'demo'], true) ? ' wa-thumb-missing' : '' ?>" data-preview="<?php echo (int)$work['id'] ?>" aria-label="Preview: <?php echo $h($work['title']) ?>" title="Preview: <?php echo $h($work['title']) ?>">
                     <?php if ($hasScreenshot): ?>
                         <img src="<?php echo $h($work['screenshot']['tmb_prefix'] . '64') ?>" alt="" loading="lazy">
                     <?php else: ?>
                         <span class="fas <?php echo $type === 'music' ? 'fa-music' : ($type === 'picture' ? 'fa-image' : ($type === 'demo' ? 'fa-film' : 'fa-cube')) ?>" aria-hidden="true"></span>
                     <?php endif; ?>
-                </a>
+                    <span class="wa-thumb-overlay" aria-hidden="true"><span class="fas fa-search-plus"></span></span>
+                </button>
                 <div class="wa-identity">
                     <div>
                         <a class="wa-name" href="<?php echo $h($cardUrl) ?>" data-card-link><?php echo $h($work['title']) ?></a>
@@ -177,5 +178,16 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
             <button type="button" class="btn btn-default" data-filter="all">Show all works</button>
         </div>
         <div class="wa-total text-muted"></div>
+    </div>
+</div>
+<div id="works-preview-dialog" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="wa-preview-state" role="status">Loading preview…</div>
+                <iframe class="preview" title="Work preview" hidden></iframe>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+        </div>
     </div>
 </div>

@@ -4,6 +4,11 @@ function initWorksList(root, config) {
     const select = root.querySelector('#filter-compo');
     const batch = root.querySelector('.wa-batch');
     const empty = root.querySelector('.wa-empty');
+    const previewModal = document.getElementById('works-preview-dialog');
+    const previewIframe = previewModal ? previewModal.querySelector('iframe.preview') : null;
+    const previewState = previewModal ? previewModal.querySelector('.wa-preview-state') : null;
+    let previewSeq = 0;
+    let previewController = null;
     const filters = {
         all: () => true,
         approved: r => r.dataset.voting === '1' && r.dataset.eligible === '1',
@@ -66,6 +71,12 @@ function initWorksList(root, config) {
             refresh();
             return;
         }
+        const preview = event.target.closest('[data-preview]');
+        if (preview) {
+            event.preventDefault();
+            openPreview(preview.dataset.preview);
+            return;
+        }
         const link = event.target.closest('[data-card-link]');
         if (link) {
             persist(true);
@@ -104,6 +115,74 @@ function initWorksList(root, config) {
         persist();
         refresh();
     });
+    function fitPreview() {
+        if (!previewIframe) return;
+        previewIframe.style.height = Math.max(240, window.innerHeight - 80) + 'px';
+    }
+
+    function resetPreview() {
+        previewSeq++;
+        if (previewController) {
+            previewController.abort();
+            previewController = null;
+        }
+        if (previewIframe) {
+            previewIframe.hidden = true;
+            previewIframe.removeAttribute('srcdoc');
+        }
+    }
+
+    function openPreview(id) {
+        if (!previewModal || !previewIframe || !previewState || !config.previewUrl) return;
+        const seq = ++previewSeq;
+        if (previewController) previewController.abort();
+        previewController = typeof AbortController === 'function' ? new AbortController() : null;
+        previewState.textContent = 'Loading preview…';
+        previewState.hidden = false;
+        previewIframe.hidden = true;
+        previewIframe.removeAttribute('srcdoc');
+        if (window.jQuery && $.fn.modal) $(previewModal).modal('show');
+        else {
+            previewModal.style.display = 'block';
+            previewModal.classList.add('in');
+        }
+        const options = {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: new URLSearchParams()};
+        if (previewController) options.signal = previewController.signal;
+        fetch(config.previewUrl + encodeURIComponent(id), options)
+            .then(response => {
+                if (!response.ok) throw Error(response.status);
+                return response.json();
+            })
+            .then(data => {
+                if (seq !== previewSeq) return;
+                if (data.empty) {
+                    previewState.textContent = 'No media to preview';
+                    previewState.hidden = false;
+                    previewIframe.hidden = true;
+                    previewIframe.removeAttribute('srcdoc');
+                    fitPreview();
+                    return;
+                }
+                previewIframe.srcdoc = typeof data.content === 'string' ? data.content : '';
+                previewIframe.hidden = false;
+                previewState.hidden = true;
+                fitPreview();
+            })
+            .catch(error => {
+                if (seq !== previewSeq || error && error.name === 'AbortError') return;
+                previewState.textContent = 'Could not load preview';
+                previewState.hidden = false;
+                previewIframe.hidden = true;
+                previewIframe.removeAttribute('srcdoc');
+                fitPreview();
+            });
+    }
+
+    if (previewModal && previewIframe && previewState && window.jQuery && $.fn.modal) {
+        $(previewModal).on('shown.bs.modal', fitPreview);
+        $(previewModal).on('hidden.bs.modal', resetPreview);
+    }
+
     function deleteNote(row) {
         const button = row.querySelector('.wa-note');
         if (button) button.disabled = true;

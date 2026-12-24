@@ -55,11 +55,18 @@ const pick = key => root.querySelector('[data-filter="'+key+'"]').click();
 const ids = () => [...root.querySelectorAll('.wa-row')].filter(e => !e.hidden && e.closest('.wa-group').hidden === false).map(e => e.dataset.id).join(',');
 const until = async (test, message) => { const end = Date.now() + 2500; while (Date.now() < end) { if (test()) return; await new Promise(r => setTimeout(r, 20)); } check(false, message); };
 let calls=[];
-const sync = value => ({then: fn => sync(fn(value)), catch() { return this; }, finally(fn) { fn(); return this; }});
-window.fetch = (url, opts) => {calls.push([url, opts]); return sync({ok: true, json: () => sync({unread: 0})});};
+window.fetch = (url, opts) => {
+    calls.push([url, opts]);
+    if (String(url).startsWith('preview?id=')) {
+        const id = decodeURIComponent(String(url).split('id=')[1]);
+        if (id === '3') return Promise.resolve({ok: false, status: 500, json: () => Promise.resolve({})});
+        return Promise.resolve({ok: true, json: () => Promise.resolve(id === '1' ? {empty: true} : {content: '<p>preview ' + id + '</p>'})});
+    }
+    return Promise.resolve({ok: true, json: () => Promise.resolve({unread: 0})});
+};
 window.UpdateHeaderUnread = function () {};
 (async()=>{
-    initWorksList(root, {noteUrl:'note?id=', readUrl:'read'});
+    initWorksList(root, {noteUrl:'note?id=', readUrl:'read', previewUrl:'preview?id='});
     check(ids()==='1,2,3,4','initial list');
     const eventLink=root.querySelector('.wa-heading h1 small a');
     check(eventLink && eventLink.textContent==='Festival' && eventLink.getAttribute('href')==='/admin/events?action=update&record_id=73','event title is a link');
@@ -96,6 +103,22 @@ window.UpdateHeaderUnread = function () {};
     root.querySelector('.wa-read').click();
     await until(()=>ids()==='' && calls.length===2,'mark read updates filter');
     pick('all'); check(ids()==='1,2,3','keep selected competition');
+    const previewModal = document.querySelector('#works-preview-dialog');
+    const previewIframe = previewModal.querySelector('iframe.preview');
+    const previewState = previewModal.querySelector('.wa-preview-state');
+    const thumbs = root.querySelectorAll('.wa-thumb[data-preview]');
+    check(thumbs.length === 4 && [...thumbs].every(t => t.tagName === 'BUTTON' &&
+        t.querySelector('.wa-thumb-overlay') && t.getAttribute('aria-label').startsWith('Preview: ')), 'preview thumbnails');
+    let before = calls.length;
+    root.querySelector('.wa-row[data-id="2"] .wa-thumb').click();
+    check(calls.length === before + 1 && calls[before][0] === 'preview?id=2' &&
+        calls[before][1].method === 'POST', 'preview request');
+    await until(()=>previewIframe.srcdoc === '<p>preview 2</p>' && !previewIframe.hidden && previewState.hidden,
+        'preview content shown: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, hidden: previewIframe.hidden, state: previewState.textContent, stateHidden: previewState.hidden}));
+    root.querySelector('.wa-row[data-id="1"] .wa-thumb').click();
+    await until(()=>previewState.textContent === 'No media to preview' && !previewState.hidden && previewIframe.hidden, 'empty preview message');
+    root.querySelector('.wa-row[data-id="3"] .wa-thumb').click();
+    await until(()=>previewState.textContent === 'Could not load preview' && !previewState.hidden && previewIframe.hidden, 'preview error message');
     document.body.dataset.result='passed';
 })().catch(err=>document.body.dataset.result=err.message);
 </script>

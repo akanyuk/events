@@ -40,6 +40,13 @@ function admin_work_review(array $work, int $now): array {
     ];
 }
 
+function admin_work_has_preview_media(array $work): bool {
+    if (!empty($work['screenshot']) || !empty($work['media_info']) || !empty($work['links']) || !empty($work['release_link'])) {
+        return true;
+    }
+    return trim((string)($work['external_html'] ?? '')) !== '';
+}
+
 function admin_work_format_countdown(int $seconds): string {
     if ($seconds < 60) return 'less than 1m';
     $minutes = intdiv($seconds, 60);

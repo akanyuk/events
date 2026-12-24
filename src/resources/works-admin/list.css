@@ -58,10 +58,19 @@
 #event-works .wa-row[data-issue="1"] { box-shadow: inset 3px 0 #e88b44; }
 #event-works .wa-row.wa-inactive { background: #f8f9fb; }
 #event-works .wa-num { text-align: center; color: #77889b; font-size: 12px; }
-#event-works .wa-thumb { width: 48px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden; background: #edf2f7; color: #60788f; text-decoration: none; }
+#event-works .wa-thumb { position: relative; width: 48px; height: 38px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 4px; overflow: hidden; background: #edf2f7; color: #60788f; font: inherit; text-decoration: none; cursor: zoom-in; }
 #event-works .wa-thumb img { width: 100%; height: 100%; object-fit: contain; background: #283442; }
 #event-works .wa-thumb.wa-thumb-missing { background: #fff0df; color: #aa4b15; }
 #event-works .wa-thumb:hover { box-shadow: 0 0 0 2px #99c4e6; }
+#event-works .wa-thumb:focus-visible { outline: 2px solid #99c4e6; outline-offset: 1px; }
+#event-works .wa-thumb-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 43, 67, .62); color: #fff; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+@media (hover: hover) {
+    #event-works .wa-thumb:hover .wa-thumb-overlay,
+    #event-works .wa-thumb:focus-visible .wa-thumb-overlay { opacity: 1; }
+}
+@media (hover: none), (max-width: 767px) {
+    #event-works .wa-thumb-overlay { display: none; }
+}
 #event-works .wa-identity { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 #event-works .wa-name { color: #0e629e; font-size: 14px; font-weight: 600; line-height: 1.3; text-decoration: none; }
 #event-works .wa-name:hover { text-decoration: underline; color: #084b7c; }
@@ -106,6 +115,10 @@
 
 #event-works .wa-report { border: 1px solid #bcdbec; background: #eff8fe; border-radius: 6px; padding: 9px 12px; margin-bottom: 9px; }
 #event-works .wa-report ul { margin: 6px 0 0; padding-left: 18px; max-height: 190px; overflow: auto; }
+
+#works-preview-dialog .modal-body { position: relative; }
+#works-preview-dialog .wa-preview-state { min-height: 45vh; display: flex; align-items: center; justify-content: center; padding: 24px; color: #526579; font-size: 16px; text-align: center; }
+#works-preview-dialog .close { position: absolute; top: 8px; right: 14px; z-index: 2; float: none; opacity: .8; padding: 4px 8px; }
 
 
 @media (min-width: 768px) and (max-width: 1199px) {

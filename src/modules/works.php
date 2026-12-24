@@ -651,21 +651,37 @@ class works extends active_record {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        $this->formatAttributes($_POST, array(
-            'title' => $this->attributes['title'],
-            'author' => $this->attributes['author'],
-            'competition_id' => $this->attributes['competition_id'],
-            'platform' => $this->attributes['platform'],
-            'format' => $this->attributes['format'],
-            'author_note' => $this->attributes['author_note'],
-            'external_html' => $this->attributes['external_html'],
-        ));
+        $isFormPreview = false;
+        foreach (['title', 'author', 'competition_id', 'platform', 'format', 'author_note', 'external_html', 'links'] as $field) {
+            if (array_key_exists($field, $_POST)) {
+                $isFormPreview = true;
+                break;
+            }
+        }
+        if ($isFormPreview) {
+            $this->formatAttributes($_POST, array(
+                'title' => $this->attributes['title'],
+                'author' => $this->attributes['author'],
+                'competition_id' => $this->attributes['competition_id'],
+                'platform' => $this->attributes['platform'],
+                'format' => $this->attributes['format'],
+                'author_note' => $this->attributes['author_note'],
+                'external_html' => $this->attributes['external_html'],
+            ));
 
-        $this->record['links'] = array();
-        if (isset($_POST['links'])) foreach ($_POST['links']['url'] as $pos => $url) {
-            if (!$url) continue;
+            $this->record['links'] = array();
+            if (isset($_POST['links']['url']) && is_array($_POST['links']['url'])) {
+                foreach ($_POST['links']['url'] as $pos => $url) {
+                    if (!$url) continue;
 
-            $this->record['links'][] = array('url' => $url, 'title' => $_POST['links']['title'][$pos]);
+                    $this->record['links'][] = array('url' => $url, 'title' => $_POST['links']['title'][$pos]);
+                }
+            }
+        } else {
+            require_once SRC_ROOT . '/helpers/admin_works_list.inc.php';
+            if (!admin_work_has_preview_media($this->record)) {
+                NFWX::i()->jsonSuccess(['empty' => true]);
+            }
         }
 
         NFW::i()->registerFunction("display_work_media");

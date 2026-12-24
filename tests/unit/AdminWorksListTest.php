@@ -64,6 +64,16 @@ class AdminWorksListTest extends TestCase
         }
     }
 
+    public function testPreviewMediaDetection(): void
+    {
+        $this->assertFalse(admin_work_has_preview_media(['external_html' => '  ', 'links' => []]));
+        $this->assertTrue(admin_work_has_preview_media(['screenshot' => ['id' => 1]]));
+        $this->assertTrue(admin_work_has_preview_media(['media_info' => [['id' => 2]]]));
+        $this->assertTrue(admin_work_has_preview_media(['links' => [['url' => 'https://example.org', 'title' => 'Site']]]));
+        $this->assertTrue(admin_work_has_preview_media(['external_html' => '<p>Demo</p>']));
+        $this->assertTrue(admin_work_has_preview_media(['release_link' => ['url' => '/files/test.zip']]));
+    }
+
     public function testNearestStatusChangeCountdown(): void
     {
         $base = 1000000;
