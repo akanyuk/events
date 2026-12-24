@@ -13,7 +13,7 @@ TR.odd TD { background-color:#eeeeee; }
 </style>
 </head>
 <body>
-<h1>Site logs <?php echo $_SERVER['HTTP_HOST']?></h1>
+<h1>Site logs <?php echo htmlspecialchars(parse_url(NFW::i()->absolute_path, PHP_URL_HOST))?></h1>
 <p>for the period from <strong><?php echo date('d.m.Y', $posted_from)?></strong> to <strong><?php echo date('d.m.Y', $posted_to)?></strong></p>
 <p>total filtered: <strong><?php echo count($logs)?> records.</strong></p>
 <p>export date: <strong><?php echo date('d.m.Y H:i:s')?></strong></p>

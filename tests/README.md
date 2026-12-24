@@ -50,6 +50,7 @@ make test-all          # всё
 | `tests/unit/StreamAdminAccessTest.php` | мигрирован (priority 1) |
 | `tests/unit/TelegramTest.php` | мигрирован (priority 1) |
 | `tests/unit/SubdomainAliasTest.php` | мигрирован (priority 1) |
+| `tests/unit/RequestOriginTest.php` | новый тест к фиксу H10 (Host header) |
 
 ### legacy (ожидает миграции в unit)
 

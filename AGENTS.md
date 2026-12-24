@@ -267,6 +267,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `src/controlers/admin.php` | Диспетчеризация `/admin/<module>?action=` |
 | `src/controlers/api.php` | JSON/XML API: SSO, CORS для 53c, `POST /api/stream/live-voting`, `POST /api/stream/admin-access`, `POST /api/telegram/outbox`, публичные выборки |
 | `src/helpers/api_cors.inc.php` | CORS-allowlist 53c: матчинг origin, набор заголовков, ответ на `OPTIONS` |
+| `src/helpers/request_origin.inc.php` | Безопасный origin для `absolute_path`, когда `site_url` пуст: allowlist Host (`localhost`, `127.0.0.1`, `::1`, `main_domain` и поддомены) |
 | `src/helpers/live_voting_stream.inc.php` | Подпись/проверка запросов stream, публичная проекция состояния, санитизация IP/UA |
 | `src/helpers/telegram_outbox.inc.php` | Чистые хелперы Telegram: рендер 4 сообщений, чаты, окна, HMAC воркера |
 | `src/modules/telegram.php` | Outbox: sync окон, enqueue live-постов, claim/ack, статусы для админки |
@@ -288,6 +289,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `tests/integration/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
 | `tests/unit/ApiCorsTest.php` | PHPUnit-тест матчинга origin для 53c, набора CORS-заголовков, отсутствия `*` при credentials |
 | `tests/unit/MonitoringTest.php` | PHPUnit-тест админки Monitoring: запросы, фильтры, рендер и удаление видео |
+| `tests/unit/RequestOriginTest.php` | PHPUnit-тест `request_origin()`: настроенный `site_url`, allowlist Host, порты, IPv6, fallback |
 | `tests/run.sh` | Раннер групп `unit|legacy|markup|integration|browser|all` со сводкой и `EVENTS_TEST_STRICT` |
 | `phpunit.xml.dist`, `tests/bootstrap.php`, `tests/support/TestCase.php` | Конфигурация PHPUnit 9.6, bootstrap с `SRC_ROOT`, базовый `TestCase` (`tmpDir`, `rootPath`) |
 | `.github/workflows/tests.yml` | CI на PHP 7.4: `tests/run.sh unit legacy markup` |

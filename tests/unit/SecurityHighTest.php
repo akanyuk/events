@@ -116,6 +116,9 @@ class SecurityHighTest extends TestCase
             'manager allowlist no longer includes view_logs' => [
                 'src/nfw_extended.php', "'view_logs' => array('admin', 'export')",
             ],
+            'view logs export does not use HTTP_HOST' => [
+                'src/templates/view_logs/export.doc.tpl', 'HTTP_HOST',
+            ],
         ];
     }
 }

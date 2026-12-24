@@ -27,6 +27,17 @@ class NFWX extends NFW {
         // Define kinds for use in logs::write
         require_once(SRC_ROOT . '/configs/logs_kinds_defines.php');
 
+        if (is_array($init_cfg)) {
+            require_once SRC_ROOT . '/helpers/request_origin.inc.php';
+            $scheme = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $init_cfg['site_url'] = request_origin(
+                isset($init_cfg['site_url']) ? $init_cfg['site_url'] : '',
+                $scheme,
+                isset($_SERVER['HTTP_HOST']) ? (string) $_SERVER['HTTP_HOST'] : '',
+                isset($init_cfg['main_domain']) ? $init_cfg['main_domain'] : ''
+            );
+        }
+
         parent::__construct($init_cfg);
         self::$_ext_instance = $this;
 
