@@ -76,10 +76,7 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
     ?>
         <section class="wa-group" data-id="<?php echo (int)$competitionId ?>">
             <div class="wa-compo">
-                <h2><?php echo $h($group['title']) ?></h2>
-                <?php if ($typeLabel !== ''): ?>
-                    <span class="wa-type"><?php echo $h($typeLabel) ?></span>
-                <?php endif; ?>
+                <h2><?php echo $h($group['title']) ?><?php if ($typeLabel !== ''): ?> <span class="wa-type">· <?php echo $h($typeLabel) ?></span><?php endif; ?></h2>
                 <div class="wa-compo-meta">
                     <span class="wa-transition<?php echo $transition['urgent'] ? ' wa-transition-urgent' : '' ?>"><?php echo $h($transition['text']) ?></span>
                     <?php if ($problems): ?>

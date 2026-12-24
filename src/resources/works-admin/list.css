@@ -46,7 +46,8 @@
 #event-works .wa-compo { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 4px 9px; margin: 0; background: #edf2f7; border-bottom: 1px solid #dce3eb; }
 #event-works .wa-compo h2 { margin: 0; font-size: 14px; font-weight: 600; color: #20344b; }
 #event-works .wa-compo-meta { display: contents; }
-#event-works .wa-type { display: inline-flex; padding: 2px 6px; border: 1px solid #d6e0ea; border-radius: 4px; background: #f7fafc; color: #5a6e83; font-size: 11px; font-weight: 500; white-space: nowrap; }
+#event-works .wa-type { color: #65778b; font-size: 11px; font-weight: 400; white-space: nowrap; }
+#event-works .wa-ordering .wa-type { display: none; }
 #event-works .wa-transition { color: #586d84; font-size: 12px; white-space: nowrap; }
 #event-works .wa-transition-urgent { color: #a5400b; background: #ffefe2; border-radius: 4px; padding: 2px 6px; font-weight: 600; }
 #event-works .wa-problems { color: #a84615; font-size: 12px; white-space: nowrap; }
@@ -131,9 +132,9 @@
     #event-works .wa-tab { justify-content: space-between; border-color: #dfe7ef; border-radius: 5px; padding: 5px 6px; font-size: 12px; gap: 3px; white-space: normal; text-align: left; }
     #event-works .wa-tab .fas { display: none; }
     #event-works .wa-columns { display: none; }
-    #event-works .wa-compo { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title type sort" "meta meta meta"; align-items: center; min-height: 35px; padding: 4px 8px; gap: 4px 6px; position: sticky; top: 50px; z-index: 2; }
+    #event-works .wa-compo { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title sort" "meta meta"; align-items: center; min-height: 35px; padding: 4px 8px; gap: 4px 6px; position: sticky; top: 50px; z-index: 2; }
     #event-works .wa-compo h2 { grid-area: title; font-size: 13px; overflow-wrap: anywhere; }
-    #event-works .wa-type { grid-area: type; font-size: 10.5px; padding: 1px 5px; }
+    #event-works .wa-type { font-size: 10.5px; }
     #event-works .wa-compo-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
     #event-works .wa-problems, #event-works .wa-transition { font-size: 11px; }
     #event-works .wa-sort { grid-area: sort; margin-left: 0; padding: 4px 5px; }
