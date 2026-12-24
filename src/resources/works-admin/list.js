@@ -5,8 +5,9 @@ function initWorksList(root, config) {
     const batch = root.querySelector('.wa-batch');
     const empty = root.querySelector('.wa-empty');
     const dialog = document.getElementById('wa-note-dialog');
-    const field = document.getElementById('wa-note-text');
-    const clear = document.getElementById('wa-note-clear');
+    const noteView = document.getElementById('wa-note-view');
+    const remove = document.getElementById('wa-note-delete');
+    const close = document.getElementById('wa-note-cancel');
     const error = document.getElementById('wa-note-error');
     const filters = {
         all: () => true,
@@ -104,11 +105,10 @@ function initWorksList(root, config) {
             event.preventDefault();
             const row = note.closest('.wa-row');
             dialog.dataset.id = row.dataset.id;
-            field.value = row.dataset.comment || '';
+            noteView.textContent = row.dataset.comment || '';
             error.hidden = true;
-            clear.hidden = !field.value;
             dialog.hidden = false;
-            field.focus();
+            close.focus();
         }
     });
     select.addEventListener('change', () => {
@@ -121,7 +121,7 @@ function initWorksList(root, config) {
         const trigger = root.querySelector('.wa-note[data-note="' + dialog.dataset.id + '"]');
         if (trigger) trigger.focus();
     }
-    function saveNote(value, set) {
+    function deleteNote() {
         const row = rows().find(r => r.dataset.id === dialog.dataset.id);
         if (!row) return;
         const buttons = dialog.querySelectorAll('button');
@@ -129,29 +129,25 @@ function initWorksList(root, config) {
         error.hidden = true;
         fetch(config.noteUrl + row.dataset.id, {
             method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'},
-            body: new URLSearchParams({set: set ? '1' : '0', comment: value})
+            body: new URLSearchParams({set: '0', comment: ''})
         }).then(response => {
             if (!response.ok) throw Error(response.status);
             return response.json();
         }).then(() => {
-            row.dataset.comment = set ? value : '';
-            row.dataset.marked = set && value ? '1' : '0';
+            row.dataset.comment = '';
+            row.dataset.marked = '0';
             const button = row.querySelector('.wa-note');
-            button.classList.toggle('wa-note-on', set && !!value);
-            const label = set && value ? 'Edit personal note' : 'Add personal note';
-            button.title = label;
-            button.setAttribute('aria-label', label);
-            closeDialog();
+            if (button) button.remove();
+            dialog.hidden = true;
             refresh();
         }).catch(() => {
-            error.textContent = 'Could not save changes. Please try again.';
+            error.textContent = 'Could not delete personal note. Please try again.';
             error.hidden = false;
         }).finally(() => buttons.forEach(button => button.disabled = false));
     }
     if (dialog) {
-        document.getElementById('wa-note-save').addEventListener('click', () => saveNote(field.value.trim(), field.value.trim() !== ''));
-        clear.addEventListener('click', () => saveNote('', false));
-        document.getElementById('wa-note-cancel').addEventListener('click', closeDialog);
+        remove.addEventListener('click', deleteNote);
+        close.addEventListener('click', closeDialog);
         dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !dialog.hidden) closeDialog();

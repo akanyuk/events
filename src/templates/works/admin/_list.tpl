@@ -58,8 +58,7 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
     <div class="wa-report" role="status" hidden></div>
     <div class="wa-columns" aria-hidden="true">
         <span></span><span></span><span>Work / Author</span><span>Platform / Format</span>
-        <span>Status</span><span>Media</span>
-        <span><span class="fas fa-bookmark"></span></span><span>Release</span>
+        <span>Status</span><span>Media</span><span>Release</span>
     </div>
     <div class="wa-content">
     <?php foreach ($groups as $competitionId => $group):
@@ -125,10 +124,18 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
                     <span class="wa-platform"><?php echo $h($work['platform']) ?></span>
                     <span class="wa-format"><?php echo $h($work['format']) ?></span>
                 </div>
-                <span class="wa-status wa-status-<?php echo $statusId ?>">
-                    <span class="fas <?php echo $statusIcon[$statusId] ?>" aria-hidden="true"></span>
-                    <?php echo $h($work['status_info']['desc']) ?>
-                </span>
+                <div class="wa-status-cell">
+                    <span class="wa-status wa-status-<?php echo $statusId ?>">
+                        <span class="fas <?php echo $statusIcon[$statusId] ?>" aria-hidden="true"></span>
+                        <?php echo $h($work['status_info']['desc']) ?>
+                    </span>
+                    <?php if ($note !== ''): ?>
+                        <button type="button" class="wa-note" data-note="<?php echo (int)$work['id'] ?>" title="View personal note" aria-label="View personal note">
+                            <span class="fas fa-bookmark" aria-hidden="true"></span>
+                            <span class="wa-note-preview"><?php echo $h($note) ?></span>
+                        </button>
+                    <?php endif; ?>
+                </div>
                 <div class="video-indicators">
                     <?php if (in_array('audio', $review['media'], true)): ?><span class="wa-media-ok" title="Audio"><span class="fas fa-headphones" aria-hidden="true"></span><span class="wa-media-text">Audio</span></span><?php endif; ?>
                     <?php if (in_array('image', $review['media'], true)): ?><span class="wa-media-ok" title="Image"><span class="fas fa-image" aria-hidden="true"></span><span class="wa-media-text">Image</span></span><?php endif; ?>
@@ -145,9 +152,6 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
                         </span>
                     <?php endforeach; ?>
                 </div>
-                <button type="button" class="wa-note<?php echo $note !== '' ? ' wa-note-on' : '' ?>" data-note="<?php echo (int)$work['id'] ?>" title="<?php echo $note !== '' ? 'Edit personal note' : 'Add personal note' ?>" aria-label="<?php echo $note !== '' ? 'Edit personal note' : 'Add personal note' ?>">
-                    <span class="fas fa-bookmark" aria-hidden="true"></span>
-                </button>
                 <?php if ($archive): ?>
                     <a class="wa-release wa-ready" href="<?php echo $h($work['release_link']['url']) ?>" title="Download" aria-label="Download"><span class="fas fa-download" aria-hidden="true"></span><span>Download</span></a>
                 <?php elseif ($canCreate): ?>
@@ -170,13 +174,12 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
 </div>
 <div id="wa-note-dialog" class="wa-dialog" role="dialog" aria-modal="true" hidden>
     <div class="wa-dialog-box">
-        <label for="wa-note-text">Personal note (only for you)</label>
-        <textarea id="wa-note-text" class="form-control" rows="4" maxlength="5000"></textarea>
+        <h4>Personal note (only for you)</h4>
+        <div id="wa-note-view" class="wa-note-view"></div>
         <div id="wa-note-error" class="text-danger" role="alert" hidden></div>
         <div class="wa-dialog-actions">
-            <button type="button" class="btn btn-danger pull-left" id="wa-note-clear">Clear note</button>
-            <button type="button" class="btn btn-default" id="wa-note-cancel">Cancel</button>
-            <button type="button" class="btn btn-primary" id="wa-note-save">Save</button>
+            <button type="button" class="btn btn-danger pull-left" id="wa-note-delete">Delete</button>
+            <button type="button" class="btn btn-default" id="wa-note-cancel">Close</button>
         </div>
     </div>
 </div>
