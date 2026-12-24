@@ -25,8 +25,7 @@ make test-all          # всё
 - Shell-тесты: `markup` (статические проверки шаблонов), `integration`
   (HTTP/DB smoke, требуют `EVENTS_API_TEST_URL`), `browser` (Chromium).
   Skip — `echo "skip - причина"; exit 77`.
-- Не мигрированные PHP-скрипты лежат в `tests/legacy/` как есть и запускаются
-  раннером; после перевода на PHPUnit файл удаляется из `legacy/`.
+- Для `ReleaseSevenTest`/`ReleaseArchiveTest` нужен 7-Zip (`7zz`/`7z`, либо `SEVEN_ZIP`).
 - Новые проверки функциональности в ходе миграции не добавляются; правится
   только тест, проверяющий не то, что заявлено.
 
@@ -51,21 +50,20 @@ make test-all          # всё
 | `tests/unit/TelegramTest.php` | мигрирован (priority 1) |
 | `tests/unit/SubdomainAliasTest.php` | мигрирован (priority 1) |
 | `tests/unit/RequestOriginTest.php` | новый тест к фиксу H10 (Host header) |
+| `tests/unit/ReleaseArchiveTest.php` | мигрирован (priority 2) |
+| `tests/unit/ReleaseSevenTest.php` | мигрирован (priority 2), требует 7-Zip |
+| `tests/unit/ReleaseZipTest.php` | мигрирован (priority 2) |
+| `tests/unit/WorksMediaArchiveTest.php` | мигрирован (priority 2) |
+| `tests/unit/WorkVideoTest.php` | мигрирован (priority 2) |
+| `tests/unit/VideoPlayerTest.php` | мигрирован (priority 2), изолированный процесс |
+| `tests/unit/WorksDisplayTest.php` | мигрирован (priority 2) |
+| `tests/unit/EventDisplayTest.php` | мигрирован (priority 2) |
+| `tests/unit/UsersAdminEventsTest.php` | мигрирован (priority 2) |
+| `tests/unit/AdminWorkVideoTest.php` | мигрирован (priority 2) |
 
-### legacy (ожидает миграции в unit)
+### legacy
 
-| Тест | Приоритет |
-|---|---|
-| `tests/legacy/release_archive_test.php` | 2 |
-| `tests/legacy/release_seven_test.php` | 2 |
-| `tests/legacy/release_zip_test.php` | 2 |
-| `tests/legacy/works_media_archive_test.php` | 2 |
-| `tests/legacy/work_video_test.php` | 2 |
-| `tests/legacy/video_player_test.php` | 2 |
-| `tests/legacy/works_display_test.php` | 2 |
-| `tests/legacy/event_display_test.php` | 2 |
-| `tests/legacy/users_admin_events_test.php` | 2 |
-| `tests/legacy/admin_work_video_test.php` | 2 |
+Все PHP-скрипты мигрированы в `tests/unit/`; каталог `tests/legacy/` пуст.
 
 ### markup (переписать на рендер/поведение или удалить)
 

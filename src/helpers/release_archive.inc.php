@@ -5,7 +5,9 @@ require_once __DIR__ . '/release_zip.inc.php';
 require_once __DIR__ . '/release_seven.inc.php';
 
 /** A decoding failure is recoverable. Unsafe entries and storage errors are not. */
-class ReleaseFallback extends RuntimeException {}
+if (!class_exists('ReleaseFallback')) {
+    class ReleaseFallback extends RuntimeException {}
+}
 
 /** Case-insensitive file and directory reservations, including implicit parent directories. */
 class ReleaseNames {

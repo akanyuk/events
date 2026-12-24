@@ -5,3 +5,4 @@ if (!defined('SRC_ROOT')) {
 }
 
 require_once __DIR__ . '/support/TestCase.php';
+require_once __DIR__ . '/support/ReleaseFallback.php';

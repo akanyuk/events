@@ -198,7 +198,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 | `src/resources/` | Исходники CSS/JS/иконок проекта (копируются в `public_html/assets`) |
 | `public_html/` | Docroot; `assets`, `cache`, `files`, `media`, `vendor` — генерируемые |
 | `var/` | `images_cache`, `protected_media`, `SxGeo*.dat` (генерируемые) |
-| `tests/unit/`, `tests/support/`, `tests/legacy/` | PHPUnit-тесты, базовый `TestCase`, ещё не мигрированные TAP-скрипты |
+| `tests/unit/`, `tests/support/` | PHPUnit-тесты и базовый `TestCase` (каталог `tests/legacy/` пуст) |
 | `tests/markup/`, `tests/integration/`, `tests/browser/` | Shell-проверки маркапа, HTTP/DB smoke, Chromium headless |
 | `tests/run.sh`, `phpunit.xml.dist` | Единый раннер групп и конфигурация PHPUnit |
 | `migration/`, `docker/` | Ручные SQL-миграции, nginx/PHP-образы |
@@ -310,7 +310,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 Единый раннер — `tests/run.sh <group>` (или `make test`, `test-unit`, `test-legacy`, `test-markup`, `test-integration`, `test-browser`, `test-all`). Группы:
 
 - `unit` — PHPUnit 9.6 (`composer install` на хосте, `vendor/bin/phpunit`), тесты в `tests/unit/*Test.php`, классы в глобальном namespace наслед от `Tests\Support\TestCase` (`tmpDir()` с автоочисткой, `rootPath()`, `srcPath()`); фейки `NFW`/`БД`/глобалов — локальные классы в файле теста. `skip` в unit запрещён.
-- `legacy` — ещё не мигрированные plain-PHP TAP-скрипты в `tests/legacy/`; после миграции файл переезжает в `tests/unit/<Subject>Test.php`.
+- `legacy` — временная группа для ещё не мигрированных скриптов; сейчас пуста (все PHP-тесты переведены на PHPUnit).
 - `markup` — shell-проверки шаблонов (`tests/markup/`), переписываются на проверку отрендеренного поведения по мере миграции.
 - `integration` — HTTP/DB smoke (`tests/integration/`), требуют стенд (`EVENTS_API_TEST_URL`).
 - `browser` — Chromium headless (`tests/browser/`).
@@ -329,7 +329,7 @@ docker compose exec -T -w /opt/www php vendor/bin/phpunit      # PHPUnit в ко
 php -l path/to/file.php                            # для linter.php применим только этот синтаксис-чек
 ```
 
-- Новые PHP-тесты — только PHPUnit: `tests/unit/<Subject>Test.php`, `assertSame`, `@dataProvider`, отсутствие вывода (`echo`) и внешнего состояния, временные файлы через `tmpDir()`. Новые shell-тесты — сразу в нужную группу (`markup`/`integration`/`browser`) с кодом `77` для skip.
+- Для `ReleaseSevenTest`/`ReleaseArchiveTest` требуется 7-Zip (`7zz`/`7z` или `SEVEN_ZIP`).
 - `tests/README.md` — инвентарь тестов, статус миграции и приоритеты.
 - `linter.php` — не тест и не standalone-раннер, а список вызовов `actionAdmin*`/iframe-хелперов для статического анализа IDE; запускать его бессмысленно (нет bootstrap, многие методы завершаются `stop()`/`exit`).
 - Ручная проверка: `/admin` (admin/admin), `http://localhost/api_test` для API, демо-данные из `empty.sql`.
