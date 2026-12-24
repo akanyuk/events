@@ -71,7 +71,7 @@
 #event-works .video-indicators { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; margin: 0; font-size: 12px; min-width: 0; }
 #event-works .video-indicators > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 #event-works .wa-media-ok { color: #176e5c; }
-#event-works .video-indicators .fa-youtube { color: #b43e43 !important; }
+#event-works .video-indicators .wa-youtube { color: #b43e43 !important; }
 #event-works .wa-rutube { color: #28638a; }
 #event-works .wa-gap { color: #617589; }
 #event-works .wa-gap-issue { color: #a5400b; background: #ffefe2; border-radius: 4px; padding: 3px 5px; font-weight: 600; white-space: normal !important; }
