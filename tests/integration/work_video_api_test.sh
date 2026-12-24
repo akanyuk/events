@@ -15,7 +15,7 @@ call() {
 }
 post() { local code=$1; shift; call "$code" "$editor" "$@"; }
 start() {
-    post 200 -F op=start -F filename=demo.mp4 -F filesize="$size" -F 'title=Test video'
+    post 200 -F op=start -F filename="${1:-demo.mp4}" -F filesize="$size" -F 'title=Test video'
     token=$(jq -er '.token' "$tmp/result")
 }
 chunk() { post 200 -F op=chunk -F token="$token" -F offset="$1" -F "chunk=@$2"; }
@@ -103,4 +103,27 @@ if [[ -n ${VIDEO_TEST_IMPORT_URL:-} ]]; then
     post 200 -F op=delete -F id="$id"
     check_activity 8 'The video "import.mp4" was deleted'
     echo 'ok - URL import and deletion use the filename in Activity'
+fi
+
+# Optional: WebM upload (VP9 + Opus).
+if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q 'libvpx-vp9' && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q 'libopus'; then
+    ffmpeg -loglevel error -f lavfi -i testsrc2=size=480x270:rate=30 -f lavfi -i sine -t 8 -c:v libvpx-vp9 -b:v 300k -c:a libopus "$tmp/clip.webm"
+    size=$(wc -c < "$tmp/clip.webm")
+    ((size > 0))
+    split -b 1048576 "$tmp/clip.webm" "$tmp/webm-part-"
+    activity
+    before=$(jq -er '.records | length' "$tmp/result")
+    start demo.webm
+    offset=0
+    for part in "$tmp"/webm-part-*; do
+        chunk "$offset" "$part"
+        offset=$((offset + $(wc -c < "$part")))
+    done
+    finish 200
+    id=$(jq -er '.videos[-1].id' "$tmp/result")
+    check_activity "$((before - initial_activity + 1))" 'The video "demo.webm" was uploaded by the organizer'
+    [[ $(curl -sS -o /dev/null -D - "$base/work_video?id=$id" | tr -d '\r' | grep -i '^Content-Type: video/webm$') ]]
+    post 200 -F op=delete -F id="$id"
+    check_activity "$((before - initial_activity + 2))" 'The video "demo.webm" was deleted'
+    echo 'ok - WebM upload, Content-Type and deletion'
 fi

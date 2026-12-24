@@ -25,9 +25,9 @@ class WorkVideoTest extends TestCase
     }
 
     /** @dataProvider relativePathCases */
-    public function testRelativePath(string $key, int $time, string $expected): void
+    public function testRelativePath(string $key, int $time, string $extension, string $expected): void
     {
-        $this->assertSame($expected, work_video_relative_path($key, $time));
+        $this->assertSame($expected, work_video_relative_path($key, $time, $extension));
     }
 
     public function relativePathCases(): array
@@ -35,8 +35,10 @@ class WorkVideoTest extends TestCase
         $key = str_repeat('a', 32);
         $newYear = mktime(0, 0, 0, 1, 1, 2027);
         return [
-            'before midnight' => [$key, $newYear - 1, "2026/$key.mp4"],
-            'after midnight' => [$key, $newYear, "2027/$key.mp4"],
+            'before midnight' => [$key, $newYear - 1, 'mp4', "2026/$key.mp4"],
+            'after midnight' => [$key, $newYear, 'mp4', "2027/$key.mp4"],
+            'webm' => [$key, $newYear, 'webm', "2027/$key.webm"],
+            'unknown extension falls back to mp4' => [$key, $newYear, 'avi', "2027/$key.mp4"],
         ];
     }
 
@@ -82,7 +84,7 @@ class WorkVideoTest extends TestCase
         ];
     }
 
-    public function testFormatRejectsQuickTimeAndWebM(): void
+    public function testFormatRejectsQuickTimeAndWebMMismatch(): void
     {
         $video = ['codec_type' => 'video', 'codec_name' => 'h264'];
         $streams = [$video];
@@ -91,7 +93,40 @@ class WorkVideoTest extends TestCase
 
         $format['format_name'] = 'matroska,webm';
         $format['tags']['major_brand'] = 'isom';
-        $this->assertFalse(work_video_format(compact('format', 'streams')), 'reject WebM');
+        $this->assertFalse(work_video_format(compact('format', 'streams'), 'webm'), 'reject H.264 in WebM');
+    }
+
+    /** @dataProvider webmFormatCases */
+    public function testWebmFormat(array $streams, string $docType, bool $expected): void
+    {
+        $format = ['format_name' => 'matroska,webm'];
+        $this->assertSame($expected, work_video_format(['format' => $format, 'streams' => $streams], $docType));
+    }
+
+    public function webmFormatCases(): array
+    {
+        $vp9 = ['codec_type' => 'video', 'codec_name' => 'vp9'];
+        $opus = ['codec_type' => 'audio', 'codec_name' => 'opus'];
+        return [
+            'vp9 opus' => [[$vp9, $opus], 'webm', true],
+            'vp8 vorbis' => [[['codec_type' => 'video', 'codec_name' => 'vp8'], ['codec_type' => 'audio', 'codec_name' => 'vorbis']], 'webm', true],
+            'av1 silent' => [[['codec_type' => 'video', 'codec_name' => 'av1']], 'webm', true],
+            'vp9 aac' => [[$vp9, ['codec_type' => 'audio', 'codec_name' => 'aac']], 'webm', false],
+            'audio only' => [[$opus], 'webm', false],
+            'h264' => [[['codec_type' => 'video', 'codec_name' => 'h264']], 'webm', false],
+            'matroska doc type' => [[$vp9, $opus], 'matroska', false],
+            'missing doc type' => [[$vp9, $opus], '', false],
+            'cover art only' => [[$vp9 + ['disposition' => ['attached_pic' => 1]], $opus], 'webm', false],
+        ];
+    }
+
+    public function testEbmlDocType(): void
+    {
+        $ebml = "\x1A\x45\xDF\xA3\x9F";
+        $this->assertSame('webm', work_video_ebml_doctype($ebml . "\x42\x86\x81\x02" . "\x42\x82\x84webm"));
+        $this->assertSame('matroska', work_video_ebml_doctype($ebml . "\x42\x82\x88matroska"));
+        $this->assertSame('', work_video_ebml_doctype("not ebml \x42\x82\x84webm"));
+        $this->assertSame('', work_video_ebml_doctype($ebml));
     }
 
     /** @dataProvider publicCases */
@@ -147,6 +182,14 @@ class WorkVideoTest extends TestCase
             $this->rejection(fn() => $uploads->start("x\u{10000}.mp4", 1, '')),
             'filename fits DB encoding'
         );
+        $this->assertSame(
+            'filename',
+            $this->rejection(fn() => $uploads->start('clip.mkv', 1, '')),
+            'unsupported container extension'
+        );
+        $webm = $uploads->start('clip.webm', 1, '');
+        $this->assertSame(1, $uploads->append($webm, 0, 'x'), 'webm upload accepted');
+        $uploads->cancel($webm);
         $large = $uploads->start('large.mp4', 268435456, '');
         $other = new WorkVideoUploads($dir, 12, 43);
         $this->assertSame(

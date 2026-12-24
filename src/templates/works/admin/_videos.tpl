@@ -2,11 +2,11 @@
 /** @var object $Module */
 $videoLang = [
     'heading' => 'Videos',
-    'hint' => 'Upload starts automatically when you select a file. Select or drop MP4 files (H.264 with AAC audio or no audio) or import it from a direct URL. Up to 3 videos, 256 MiB in total.',
+    'hint' => 'Upload starts automatically when you select a file. Select or drop MP4 or WebM files (MP4: H.264 with AAC audio; WebM: VP8/VP9/AV1 with Opus or Vorbis audio; audio may be omitted) or import from a direct URL. Up to 3 videos, 256 MiB in total.',
     'free' => 'Space left:',
     'mib' => 'MiB',
     'bytes' => 'bytes',
-    'file' => 'MP4 file',
+    'file' => 'Video file',
     'url' => 'Video URL',
     'caption' => 'Caption (optional, up to 100 characters)',
     'open' => 'Open',
@@ -17,7 +17,7 @@ $videoLang = [
     'url_upload' => 'Upload by URL',
     'cancel' => 'Cancel',
     'resume' => 'Resume',
-    'invalid' => 'Invalid or empty MP4 files:',
+    'invalid' => 'Invalid or empty MP4/WebM files:',
     'limit' => 'Not enough space or no video slots left. Delete a video to free up space.',
     'retry' => 'Connection interrupted. Retrying…',
     'paused' => 'Upload paused. You can resume in this tab.',
@@ -64,9 +64,9 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
             </style>
             <button type="button" class="btn btn-default" id="video-drop">
                 <i class="fas fa-upload" aria-hidden="true"></i><br>
-                Drop MP4 files here or click to select
+                Drop MP4 or WebM files here or click to select
             </button>
-            <input id="video-file" type="file" accept=".mp4,video/mp4" multiple hidden style="display:none">
+            <input id="video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" multiple hidden style="display:none">
         </div>
         <div class="form-group" style="margin-top: 15px;">
             <label for="video-url"><?php echo htmlspecialchars($videoLang['url']); ?></label>
@@ -301,7 +301,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_
     function enqueue(files) {
         if (!files.length || list.disabled) return;
         picker.value = '';
-        const invalid = files.filter(file => !file.size || !/\.mp4$/i.test(file.name));
+        const invalid = files.filter(file => !file.size || !/\.(mp4|webm)$/i.test(file.name));
         if (invalid.length) return message(lang.invalid + ' ' + invalid.map(file => file.name).join(', '), true);
         if (files.length > slots || files.reduce((total, file) => total + file.size, 0) > free) {
             return message(lang.limit, true);

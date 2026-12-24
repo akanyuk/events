@@ -438,6 +438,7 @@ CREATE TABLE `works_video` (
   `title` varchar(100) NOT NULL DEFAULT '',
   `filesize` int unsigned NOT NULL,
   `created_at` int unsigned NOT NULL,
+  `extension` char(4) NOT NULL DEFAULT 'mp4',
   PRIMARY KEY (`id`),
   UNIQUE KEY `storage_key` (`storage_key`),
   KEY `work_id` (`work_id`, `id`)

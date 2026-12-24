@@ -66,7 +66,7 @@ async function testVideoEditor() {
         file.files = data.files;
         file.dispatchEvent(new Event('change', {bubbles: true}));
     }
-    check(file && file.multiple && file.accept.includes('.mp4'), 'multiple MP4 picker');
+    check(file && file.multiple && file.accept.includes('.mp4') && file.accept.includes('.webm'), 'multiple MP4/WebM picker');
     check(find('#video-list a').getAttribute('href') === '/work_video?id=5' && find('#video-list a').target === '_blank', 'ID-only link in a new tab');
     check(!find('img') && find('#video-list input').value === 'A "<title>"', 'escaped video metadata');
     check(!find('#video-title') && find('#video-list input').maxLength === 100, 'caption only after upload');

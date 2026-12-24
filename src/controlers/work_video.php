@@ -16,6 +16,6 @@ if (!$path) {
     http_response_code(404);
     NFW::i()->stop();
 }
-header('Content-Type: video/mp4');
+header('Content-Type: ' . (pathinfo($path, PATHINFO_EXTENSION) === 'webm' ? 'video/webm' : 'video/mp4'));
 header('X-Accel-Redirect: /_works_video/' . $path);
 NFW::i()->stop();

@@ -142,7 +142,7 @@ function work_video_download_url(string $url, string $dest, int $maxBytes, ?call
                 CURLOPT_TIMEOUT => $remaining,
                 CURLOPT_NOSIGNAL => true,
                 CURLOPT_USERAGENT => 'events.retroscope.org video importer',
-                CURLOPT_HTTPHEADER => ['Accept: video/mp4,video/*;q=0.9,*/*;q=0.1'],
+                CURLOPT_HTTPHEADER => ['Accept: video/webm,video/mp4,video/*;q=0.9,*/*;q=0.1'],
                 CURLOPT_WRITEFUNCTION => function ($ch, $data) use ($file, $maxBytes, &$written, &$tooLarge, &$writeFailed) {
                     $length = strlen($data);
                     if ($written + $length > $maxBytes) {

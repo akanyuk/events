@@ -38,9 +38,9 @@ class WorksMediaArchiveTest extends TestCase
     }
 
     /** @dataProvider videoEntryCases */
-    public function testVideoEntry(string $compo, string $title, string $author, int $index, string $expected): void
+    public function testVideoEntry(string $compo, string $title, string $author, int $index, string $expected, string $extension = 'mp4'): void
     {
-        $this->assertSame($expected, works_media_archive_video_entry($compo, $title, $author, $index));
+        $this->assertSame($expected, works_media_archive_video_entry($compo, $title, $author, $index, $extension));
     }
 
     public function videoEntryCases(): array
@@ -51,6 +51,8 @@ class WorksMediaArchiveTest extends TestCase
             'third video entry' => ['Compo', 'Demo', 'A', 2, '!beam/Compo/Demo by A (3).mp4'],
             'video entry with slash in compo and name' => ['ZX/ABC', 'De/mo', 'A/B', 1, '!beam/ZX-ABC/De^mo by A^B (2).mp4'],
             'negative index treated as first' => ['Compo', 'Demo', 'A', -1, '!beam/Compo/Demo by A.mp4'],
+            'webm video entry' => ['Compo', 'Demo', 'A', 0, '!beam/Compo/Demo by A.webm', 'webm'],
+            'unknown extension falls back to mp4' => ['Compo', 'Demo', 'A', 0, '!beam/Compo/Demo by A.mp4', 'avi'],
         ];
     }
 }

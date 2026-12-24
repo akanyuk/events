@@ -2,44 +2,85 @@
 require_once __DIR__ . '/works_display.inc.php';
 require_once __DIR__ . '/work_video_url.inc.php';
 
-function work_video_relative_path(string $key, int $createdAt): string {
-    return date('Y', $createdAt) . '/' . $key . '.mp4';
+function work_video_relative_path(string $key, int $createdAt, string $extension): string {
+    if (!in_array($extension, ['mp4', 'webm'], true)) $extension = 'mp4';
+    return date('Y', $createdAt) . '/' . $key . '.' . $extension;
 }
 
 function work_video_fits(array $sizes, int $bytes): bool {
     return $bytes > 0 && count($sizes) < 3 && array_sum($sizes) + $bytes <= 256 * 1024 * 1024;
 }
 
-function work_video_format(array $probe): bool {
-    // FFmpeg uses the same demuxer for MOV, MP4, 3GP and several other formats.
-    $format = $probe['format'] ?? [];
-    if (!in_array('mp4', explode(',', $format['format_name'] ?? ''), true)
-        || !preg_match('/^(isom|iso[2-9]|mp4[12]|avc1|M4V |MSNV|dash|f4v )$/iD', $format['tags']['major_brand'] ?? '')) {
-        return false;
+/** EBML DocType from the first bytes of a Matroska/WebM file; ffprobe does not expose it. */
+function work_video_ebml_doctype(string $header): string {
+    if (strncmp($header, "\x1A\x45\xDF\xA3", 4) !== 0) return '';
+    $pos = strpos($header, "\x42\x82");
+    if ($pos === false) return '';
+    $pos += 2;
+    if (!isset($header[$pos])) return '';
+    $first = ord($header[$pos]);
+    $width = 1;
+    $mask = 0x80;
+    while ($width <= 8 && !($first & $mask)) {
+        $mask >>= 1;
+        $width++;
     }
+    if ($width > 8) return '';
+    $length = $first & (0xFF >> $width);
+    for ($i = 1; $i < $width; $i++) {
+        if (!isset($header[$pos + $i])) return '';
+        $length = ($length << 8) | ord($header[$pos + $i]);
+    }
+    if ($length <= 0 || $length > 32) return '';
+    $value = substr($header, $pos + $width, $length);
+    return strtolower(rtrim($value, "\x00"));
+}
+
+/** Returns the stored extension (mp4 or webm), or an empty string for unsupported input. */
+function work_video_extension(array $probe, string $docType = ''): string {
+    // FFmpeg uses the same demuxer for MOV, MP4, 3GP and several other formats.
+    // Matroska and WebM also share a demuxer, so the EBML DocType is checked separately.
+    $format = $probe['format'] ?? [];
+    $names = explode(',', $format['format_name'] ?? '');
+    $mp4 = in_array('mp4', $names, true)
+        && preg_match('/^(isom|iso[2-9]|mp4[12]|avc1|M4V |MSNV|dash|f4v )$/iD', $format['tags']['major_brand'] ?? '');
+    $webm = in_array('webm', $names, true) && $docType === 'webm';
+    if (!$mp4 && !$webm) return '';
+    $videoCodecs = $mp4 ? ['h264'] : ['vp8', 'vp9', 'av1'];
+    $audioCodecs = $mp4 ? ['aac'] : ['opus', 'vorbis'];
     $video = false;
     foreach ($probe['streams'] ?? [] as $stream) {
         $codec = $stream['codec_name'] ?? '';
-        if ($stream['codec_type'] === 'video' && empty($stream['disposition']['attached_pic'])) {
-            if ($codec !== 'h264') return false;
+        $type = $stream['codec_type'] ?? '';
+        if ($type === 'video' && empty($stream['disposition']['attached_pic'])) {
+            if (!in_array($codec, $videoCodecs, true)) return '';
             $video = true;
-        } elseif ($stream['codec_type'] === 'audio' && $codec !== 'aac') {
-            return false;
+        } elseif ($type === 'audio' && !in_array($codec, $audioCodecs, true)) {
+            return '';
         }
     }
-    return $video;
+    if (!$video) return '';
+    return $mp4 ? 'mp4' : 'webm';
 }
 
-function work_video_probe(string $path): void {
+function work_video_format(array $probe, string $docType = ''): bool {
+    return work_video_extension($probe, $docType) !== '';
+}
+
+function work_video_probe(string $path): string {
     if (!is_callable('exec')) throw new RuntimeException('probe');
-    $cmd = 'timeout -k 2 15 ffprobe -v error -protocol_whitelist file -f mov -enable_drefs 0 '
+    $header = @file_get_contents($path, false, null, 0, 256);
+    if (!is_string($header)) throw new RuntimeException('probe');
+    $docType = work_video_ebml_doctype($header);
+    $demuxer = $docType !== '' ? '-f matroska' : '-f mov -enable_drefs 0';
+    $cmd = 'timeout -k 2 15 ffprobe -v error -protocol_whitelist file ' . $demuxer . ' '
         . '-show_entries format=format_name:format_tags=major_brand:stream=codec_type,codec_name:stream_disposition=attached_pic '
         . '-of json ' . escapeshellarg($path) . ' 2>/dev/null';
     exec($cmd, $output, $status);
     if (in_array($status, [125, 126, 127], true)) throw new RuntimeException('probe');
-    if ($status !== 0 || !work_video_format(json_decode(implode("\n", $output), true) ?: [])) {
-        throw new RuntimeException('format');
-    }
+    $extension = $status === 0 ? work_video_extension(json_decode(implode("\n", $output), true) ?: [], $docType) : '';
+    if ($extension === '') throw new RuntimeException('format');
+    return $extension;
 }
 
 /** Temporary data is private to one work, uploader and random upload token. */
@@ -55,7 +96,7 @@ class WorkVideoUploads {
     }
 
     public function start(string $filename, int $filesize, string $title, bool $replace = false): string {
-        if (!preg_match('/^[^\x00-\x1f\x{10000}-\x{10ffff}\/\\\\]+\.mp4$/iuD', $filename) || mb_strlen($filename) > 255) {
+        if (!preg_match('/^[^\x00-\x1f\x{10000}-\x{10ffff}\/\\\\]+\.(mp4|webm)$/iuD', $filename) || mb_strlen($filename) > 255) {
             throw new RuntimeException('filename');
         }
         if (!work_video_fits([], $filesize)) throw new RuntimeException('limit');

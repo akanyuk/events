@@ -379,7 +379,8 @@ class works_media extends media {
                 $CWorks->record['competition_title'],
                 $CWorks->record['title'],
                 $CWorks->record['author'],
-                $videoIndex++
+                $videoIndex++,
+                $video['extension'] ?? 'mp4'
             );
             $zip->addFile($video['path'], $entry);
         }

@@ -42,7 +42,7 @@ class works_video {
     public static function archiveFiles(int $workID): array {
         if (!self::installed()) return [];
         $result = self::query([
-            'SELECT' => 'id, storage_key, created_at', 'FROM' => 'works_video',
+            'SELECT' => 'id, storage_key, created_at, extension', 'FROM' => 'works_video',
             'WHERE' => 'work_id=' . $workID, 'ORDER BY' => 'id',
         ]);
         $files = [];
@@ -50,7 +50,8 @@ class works_video {
             if (!preg_match('/^[a-f0-9]{32}$/D', $row['storage_key'])) continue;
             $files[] = [
                 'id' => (int)$row['id'],
-                'path' => self::ROOT . '/' . work_video_relative_path($row['storage_key'], $row['created_at']),
+                'extension' => $row['extension'] === 'webm' ? 'webm' : 'mp4',
+                'path' => self::ROOT . '/' . work_video_relative_path($row['storage_key'], $row['created_at'], $row['extension']),
             ];
         }
         return $files;
@@ -69,7 +70,7 @@ class works_video {
     public static function playbackPath(int $id): string {
         $app = NFW::i();
         $result = self::query([
-            'SELECT' => 'v.storage_key, v.created_at, w.posted_by, w.status, c.event_id, c.voting_from, c.voting_to, e.is_hidden',
+            'SELECT' => 'v.storage_key, v.created_at, v.extension, w.posted_by, w.status, c.event_id, c.voting_from, c.voting_to, e.is_hidden',
             'FROM' => 'works_video AS v',
             'JOINS' => [
                 ['INNER JOIN' => 'works AS w', 'ON' => 'w.id=v.work_id'],
@@ -81,11 +82,11 @@ class works_video {
         $row = $app->db->fetch_assoc($result);
         if (!$row || !preg_match('/^[a-f0-9]{32}$/D', $row['storage_key'])) return '';
         if (works_row_is_public($row, (new works())->attributes['status']['options'], $app->actual_date)) {
-            return work_video_relative_path($row['storage_key'], $row['created_at']);
+            return work_video_relative_path($row['storage_key'], $row['created_at'], $row['extension']);
         }
         if (!$app->user['is_guest'] && ($row['posted_by'] == $app->user['id']
             || $app->checkPermissions('monitoring', 'admin') || in_array($row['event_id'], events::getManaged()))) {
-            return work_video_relative_path($row['storage_key'], $row['created_at']);
+            return work_video_relative_path($row['storage_key'], $row['created_at'], $row['extension']);
         }
         return '';
     }
@@ -152,9 +153,9 @@ class works_video {
     private static function commit(int $workID, int $userID, string $token, string $sourcePath,
         string $filename, string $title, int $filesize): void {
         self::checkSize($workID, $filesize);
-        work_video_probe($sourcePath);
+        $extension = work_video_probe($sourcePath);
         $createdAt = time();
-        $path = self::ROOT . '/' . work_video_relative_path($token, $createdAt);
+        $path = self::ROOT . '/' . work_video_relative_path($token, $createdAt, $extension);
         $dir = dirname($path);
         if (!is_dir($dir) && !@mkdir($dir, 0755) && !is_dir($dir)) throw new RuntimeException('storage');
         if (!rename($sourcePath, $path)) throw new RuntimeException('storage');
@@ -163,9 +164,9 @@ class works_video {
         $title = $db->escape($title);
         try {
             self::query([
-                'INSERT' => 'work_id, user_id, storage_key, filename, title, filesize, created_at',
+                'INSERT' => 'work_id, user_id, storage_key, filename, title, filesize, created_at, extension',
                 'INTO' => 'works_video',
-                'VALUES' => "$workID, $userID, '$token', '$name', '$title', $filesize, $createdAt",
+                'VALUES' => "$workID, $userID, '$token', '$name', '$title', $filesize, $createdAt, '$extension'",
             ]);
         } catch (Throwable $error) {
             rename($path, $sourcePath);
@@ -290,7 +291,7 @@ class works_video {
     }
 
     private static function erase(array $video, bool $recordActivity = true): void {
-        $path = self::ROOT . '/' . work_video_relative_path($video['storage_key'], $video['created_at']);
+        $path = self::ROOT . '/' . work_video_relative_path($video['storage_key'], $video['created_at'], $video['extension'] ?? 'mp4');
         if (is_file($path) && !unlink($path)) throw new RuntimeException('storage');
         self::query(['DELETE' => 'works_video', 'WHERE' => 'id=' . (int)$video['id']]);
         unset(self::$videos[$video['work_id']]);
