@@ -1,0 +1,62 @@
+#event-works.wa-sorting .wa-group[inert],
+#event-works.wa-sorting .wa-toolbar[inert] {
+    opacity: .55;
+}
+
+#event-works .wa-ordering .wa-compo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#event-works .wa-ordering .wa-compo > :not(h2, :has(h2), .wa-order-actions),
+#event-works .wa-ordering .wa-sort,
+#event-works .wa-ordering .wa-row[hidden],
+#event-works .wa-ordering .wa-row > :not(.wa-grip, .wa-num, .wa-thumb, .wa-identity, .wa-order-moves),
+#event-works .wa-ordering .wa-identity button:not(.wa-name) {
+    display: none;
+}
+
+#event-works .wa-order-actions,
+#event-works .wa-order-moves {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+}
+
+#event-works .wa-order-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+#event-works .wa-ordering .wa-row:not([hidden]) {
+    display: grid;
+    grid-template: auto / 24px 3ch 48px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 12px;
+    background: #fff;
+}
+
+#event-works .wa-ordering .wa-row > * { grid-area: auto; }
+#event-works .wa-ordering .wa-num { text-align: center; }
+#event-works .wa-ordering .wa-thumb { width: 100%; }
+#event-works .wa-ordering .wa-grip {
+    cursor: grab;
+    padding: 10px 0;
+    text-align: center;
+    color: #64748b;
+}
+
+#event-works .wa-ordering .ui-sortable-helper { box-shadow: 0 3px 12px #0003; }
+#event-works .wa-ordering .ui-sortable-helper .wa-grip { cursor: grabbing; }
+
+@media (max-width: 600px) {
+    #event-works .wa-ordering .wa-row:not([hidden]) {
+        grid-template-columns: 16px 3ch 32px minmax(0, 1fr) auto;
+        padding: 6px;
+        gap: 4px;
+    }
+}
