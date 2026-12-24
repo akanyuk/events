@@ -71,9 +71,14 @@ window.UpdateHeaderUnread = function () {};
     check(!root.querySelector('.wa-row[data-id="2"] .wa-note'), 'no add note action');
     check(!document.querySelector('#wa-note-save') && !document.querySelector('#wa-note-text') && !document.querySelector('textarea'), 'notes are view/delete only');
     root.querySelector('.wa-note').click();
-    check(!document.querySelector('#wa-note-dialog').hidden, 'note dialog opens');
+    const noteDialog = document.querySelector('#wa-note-dialog');
+    check(!noteDialog.hidden && noteDialog.querySelector('h4').textContent === 'Delete personal note?' &&
+        noteDialog.textContent.includes('Are you sure you want to delete this personal note?'), 'delete confirmation opens');
     check(document.querySelector('#wa-note-view').textContent==='x"><script>bad()<\/script>','literal personal note');
-    check(document.querySelector('#wa-note-delete').textContent==='Delete' && document.querySelector('#wa-note-cancel').textContent==='Close', 'view/delete actions');
+    check(document.querySelector('#wa-note-delete').textContent==='Delete' && document.querySelector('#wa-note-cancel').textContent==='Cancel', 'confirm actions');
+    document.querySelector('#wa-note-cancel').click();
+    check(noteDialog.hidden && calls.length === 0 && ids() === '1', 'cancel keeps note');
+    root.querySelector('.wa-note').click();
     document.querySelector('#wa-note-delete').click();
     await until(()=>ids()==='' && calls.length===1,'note removed from list after success: '+JSON.stringify({ids:ids(),calls:calls.length,marked:root.querySelector('.wa-row').dataset.marked,error:document.querySelector('#wa-note-error').textContent}));
     check(calls[0][1].body.toString()==='set=0&comment=', 'delete request');

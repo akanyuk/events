@@ -104,7 +104,8 @@
 #event-works .wa-dialog { position: fixed; z-index: 1050; inset: 0; background: rgba(22, 43, 64, .45); display: flex; align-items: center; justify-content: center; padding: 14px; }
 #event-works .wa-dialog[hidden] { display: none; }
 #event-works .wa-dialog-box { background: #fff; width: 100%; max-width: 460px; border-radius: 7px; padding: 18px; box-shadow: 0 15px 60px #102b464d; }
-#event-works .wa-dialog-box h4 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+#event-works .wa-dialog-box h4 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+#event-works .wa-dialog-box p { margin: 0 0 10px; color: #526579; }
 #event-works .wa-note-view { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; background: #fff8e5; border: 1px solid #f3ddab; border-radius: 5px; padding: 10px; color: #4e3b10; }
 #event-works .wa-dialog-actions { display: flex; align-items: center; gap: 7px; margin-top: 12px; }
 #event-works .wa-dialog-actions .btn-danger { margin-right: auto; }

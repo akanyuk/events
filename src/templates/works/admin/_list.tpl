@@ -130,7 +130,7 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
                         <?php echo $h($work['status_info']['desc']) ?>
                     </span>
                     <?php if ($note !== ''): ?>
-                        <button type="button" class="wa-note" data-note="<?php echo (int)$work['id'] ?>" title="View personal note" aria-label="View personal note">
+                        <button type="button" class="wa-note" data-note="<?php echo (int)$work['id'] ?>" title="Delete personal note" aria-label="Delete personal note">
                             <span class="fas fa-bookmark" aria-hidden="true"></span>
                             <span class="wa-note-preview"><?php echo $h($note) ?></span>
                         </button>
@@ -174,12 +174,13 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
 </div>
 <div id="wa-note-dialog" class="wa-dialog" role="dialog" aria-modal="true" hidden>
     <div class="wa-dialog-box">
-        <h4>Personal note (only for you)</h4>
+        <h4>Delete personal note?</h4>
+        <p>Are you sure you want to delete this personal note?</p>
         <div id="wa-note-view" class="wa-note-view"></div>
         <div id="wa-note-error" class="text-danger" role="alert" hidden></div>
         <div class="wa-dialog-actions">
             <button type="button" class="btn btn-danger pull-left" id="wa-note-delete">Delete</button>
-            <button type="button" class="btn btn-default" id="wa-note-cancel">Close</button>
+            <button type="button" class="btn btn-default" id="wa-note-cancel">Cancel</button>
         </div>
     </div>
 </div>

@@ -7,7 +7,7 @@ function initWorksList(root, config) {
     const dialog = document.getElementById('wa-note-dialog');
     const noteView = document.getElementById('wa-note-view');
     const remove = document.getElementById('wa-note-delete');
-    const close = document.getElementById('wa-note-cancel');
+    const cancel = document.getElementById('wa-note-cancel');
     const error = document.getElementById('wa-note-error');
     const filters = {
         all: () => true,
@@ -108,7 +108,7 @@ function initWorksList(root, config) {
             noteView.textContent = row.dataset.comment || '';
             error.hidden = true;
             dialog.hidden = false;
-            close.focus();
+            cancel.focus();
         }
     });
     select.addEventListener('change', () => {
@@ -147,7 +147,7 @@ function initWorksList(root, config) {
     }
     if (dialog) {
         remove.addEventListener('click', deleteNote);
-        close.addEventListener('click', closeDialog);
+        cancel.addEventListener('click', closeDialog);
         dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !dialog.hidden) closeDialog();

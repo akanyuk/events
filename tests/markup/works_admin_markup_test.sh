@@ -19,7 +19,8 @@ if grep -q 'lang_admin_works\|lang/English/admin_works' "$ADMIN" "$LIST" "$ROOT/
 fi
 grep -q 'Create releases' "$LIST" && grep -q 'Save changes' "$ROOT/src/templates/works/admin/_insert.tpl" || { echo 'not ok - direct English labels missing'; exit 1; }
 grep -q 'wa-status-cell' "$LIST" && grep -q 'wa-note-preview' "$LIST" || { echo 'not ok - personal note must be rendered in status column'; exit 1; }
-grep -q 'wa-note-view' "$LIST" && grep -q 'wa-note-delete' "$LIST" || { echo 'not ok - personal note view/delete actions missing'; exit 1; }
+grep -q 'wa-note-view' "$LIST" && grep -q 'wa-note-delete' "$LIST" || { echo 'not ok - personal note confirmation actions missing'; exit 1; }
+grep -q 'Delete personal note?' "$LIST" && grep -q 'Are you sure you want to delete this personal note?' "$LIST" || { echo 'not ok - personal note delete confirmation missing'; exit 1; }
 if grep -q 'Add personal note\|Edit personal note\|wa-note-save\|wa-note-text' "$LIST"; then
     echo 'not ok - personal notes must not be added or edited'
     exit 1
