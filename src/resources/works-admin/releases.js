@@ -85,8 +85,12 @@ function initWorksReleases(root, config, refresh) {
             run([link.closest('.wa-row')], true);
         } else if (event.target.closest('.wa-batch')) {
             event.preventDefault();
-            const rows = root.querySelectorAll('.wa-group:not([hidden]) > .wa-row[data-missing="1"]:not([hidden])');
-            run(Array.from(rows), false);
+            if (root.matches('.wa-busy, .wa-sorting')) return;
+            const rows = Array.from(root.querySelectorAll('.wa-group:not([hidden]) > .wa-row[data-missing="1"]:not([hidden])'));
+            const ready = rows.filter(row => row.dataset.files === '1').length;
+            if (!rows.length || !ready) return;
+            if (!window.confirm(`Create releases for ${ready} ${ready === 1 ? 'work' : 'works'}?`)) return;
+            run(rows, false);
         }
     });
 }

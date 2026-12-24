@@ -53,16 +53,23 @@ window.fetch = async (url, opts) => {
 };
 function check(ok, message) { if (!ok) throw new Error(message); }
 async function test() {
+    const confirms = [];
+    let confirmResult = false;
+    window.confirm = message => { confirms.push(message); return confirmResult; };
     initWorksReleases(root, {releaseUrl:'/release/'}, () => refreshed());
     root.classList.add('wa-sorting');
     batch.click(); single.click();
-    check(!requests.length && report.hidden, 'started while sorting');
+    check(!requests.length && report.hidden && confirms.length === 0, 'started while sorting');
     root.classList.remove('wa-sorting');
+    batch.click();
+    check(!requests.length && report.hidden && confirms.length === 1 &&
+        confirms[0] === 'Create releases for 4 works?', 'bulk release confirmation');
+    confirmResult = true;
     const done = new Promise(resolve => refreshed = resolve);
     batch.querySelector('span').click();
     single.click();
     batch.click();
-    check(root.classList.contains('wa-busy') && requests.length === 1, 'overlapping requests');
+    check(root.classList.contains('wa-busy') && requests.length === 1 && confirms.length === 2, 'overlapping requests');
     check(!report.hidden && report.textContent.includes('Creating archive 1/5'), 'missing progress');
     unblock();
     await done;
@@ -77,11 +84,13 @@ async function test() {
     for (const text of ['Created: 1','Skipped: 2','Failed: 2','Work 1','Work 2','Work 3','Work 4','Work 5',
         '<b>warning</b>','No files','<b>disk full</b>','Archive status unknown. Refresh to check.']) check(report.textContent.includes(text), text);
     check(!report.querySelector('b'), 'unsafe report HTML');
+    confirmResult = false;
+    const confirmed = confirms.length;
     const next = new Promise(resolve => refreshed = resolve);
     single.querySelector('span').click();
     await next;
     check(requests.length === 5 && requests[4] === 'POST /release/8 missing_only=single' &&
-        single.getAttribute('href') === '/c.zip', 'individual archive');
+        single.getAttribute('href') === '/c.zip' && confirms.length === confirmed, 'individual archive without confirmation');
     document.body.dataset.result = 'passed';
 }
 test().catch(error => document.body.dataset.result = error.message);

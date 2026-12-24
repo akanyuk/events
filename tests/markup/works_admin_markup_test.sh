@@ -30,6 +30,7 @@ if grep -q 'wa-dialog\|wa-note-view\|wa-note-delete\|Add personal note\|Edit per
     exit 1
 fi
 grep -q "Delete personal note?" "$ROOT/src/resources/works-admin/list.js" && grep -q 'window.confirm' "$ROOT/src/resources/works-admin/list.js" || { echo 'not ok - native delete confirmation missing'; exit 1; }
+grep -q 'Create releases for' "$ROOT/src/resources/works-admin/releases.js" && grep -q 'window.confirm' "$ROOT/src/resources/works-admin/releases.js" || { echo 'not ok - bulk release confirmation missing'; exit 1; }
 if grep -q 'class="fa-youtube"' "$LIST" || grep -q '\.video-indicators \.fa-youtube' "$CSS"; then
     echo 'not ok - YouTube wrapper must not reuse the legacy Font Awesome icon class'
     exit 1
