@@ -5,7 +5,7 @@
  * @var array $records
  * @var int $defaultCompetition
  */
-$lang_admin_works = NFW::i()->getLang('admin_works');
+include SRC_ROOT . '/lang/English/admin_works.php';
 NFW::i()->assign('page_title', $event['title'] . ' / works');
 NFW::i()->registerResource('jquery.activeForm');
 NFW::i()->registerResource('jquery.ui.interactions');
