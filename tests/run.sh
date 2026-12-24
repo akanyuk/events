@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run test groups and print a summary.
 #
-# Usage: tests/run.sh [unit|legacy|markup|integration|browser|all ...]
+# Usage: tests/run.sh [unit|markup|integration|browser|all ...]
 #
 # Exit codes of individual scripts:
 #   0  - passed
@@ -132,27 +132,16 @@ run_browser()
     done
 }
 
-run_legacy()
-{
-    local file
-    for file in "$ROOT"/tests/legacy/*_test.php; do
-        [ -e "$file" ] || continue
-        run_script php "$file"
-    done
-}
-
 [ "$#" -gt 0 ] || set -- unit
 
 for group in "$@"; do
     case "$group" in
         unit) run_unit ;;
-        legacy) run_legacy ;;
         markup) run_markup ;;
         integration) run_integration ;;
         browser) run_browser ;;
         all)
             run_unit
-            run_legacy
             run_markup
             run_integration
             run_browser

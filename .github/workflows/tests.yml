@@ -31,5 +31,5 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Run unit, legacy and markup tests
-        run: tests/run.sh unit legacy markup
+      - name: Run unit and markup tests
+        run: tests/run.sh unit markup

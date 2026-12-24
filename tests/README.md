@@ -3,9 +3,8 @@
 Единый вход — `tests/run.sh <group>` или цели Makefile:
 
 ```bash
-make test              # unit + legacy
+make test              # unit (PHPUnit)
 make test-unit         # PHPUnit (tests/unit)
-make test-legacy       # ещё не мигрированные TAP-скрипты
 make test-markup       # grep-проверки шаблонов
 make test-integration  # HTTP/DB smoke против стенда
 make test-browser      # Chromium headless
@@ -60,10 +59,6 @@ make test-all          # всё
 | `tests/unit/EventDisplayTest.php` | мигрирован (priority 2) |
 | `tests/unit/UsersAdminEventsTest.php` | мигрирован (priority 2) |
 | `tests/unit/AdminWorkVideoTest.php` | мигрирован (priority 2) |
-
-### legacy
-
-Все PHP-скрипты мигрированы в `tests/unit/`; каталог `tests/legacy/` пуст.
 
 ### markup (переписать на рендер/поведение или удалить)
 

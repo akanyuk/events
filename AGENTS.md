@@ -198,7 +198,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 | `src/resources/` | Исходники CSS/JS/иконок проекта (копируются в `public_html/assets`) |
 | `public_html/` | Docroot; `assets`, `cache`, `files`, `media`, `vendor` — генерируемые |
 | `var/` | `images_cache`, `protected_media`, `SxGeo*.dat` (генерируемые) |
-| `tests/unit/`, `tests/support/` | PHPUnit-тесты и базовый `TestCase` (каталог `tests/legacy/` пуст) |
+| `tests/unit/`, `tests/support/` | PHPUnit-тесты и базовый `TestCase` |
 | `tests/markup/`, `tests/integration/`, `tests/browser/` | Shell-проверки маркапа, HTTP/DB smoke, Chromium headless |
 | `tests/run.sh`, `phpunit.xml.dist` | Единый раннер групп и конфигурация PHPUnit |
 | `migration/`, `docker/` | Ручные SQL-миграции, nginx/PHP-образы |
@@ -290,9 +290,9 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `tests/unit/ApiCorsTest.php` | PHPUnit-тест матчинга origin для 53c, набора CORS-заголовков, отсутствия `*` при credentials |
 | `tests/unit/MonitoringTest.php` | PHPUnit-тест админки Monitoring: запросы, фильтры, рендер и удаление видео |
 | `tests/unit/RequestOriginTest.php` | PHPUnit-тест `request_origin()`: настроенный `site_url`, allowlist Host, порты, IPv6, fallback |
-| `tests/run.sh` | Раннер групп `unit|legacy|markup|integration|browser|all` со сводкой и `EVENTS_TEST_STRICT` |
+| `tests/run.sh` | Раннер групп `unit|markup|integration|browser|all` со сводкой и `EVENTS_TEST_STRICT` |
 | `phpunit.xml.dist`, `tests/bootstrap.php`, `tests/support/TestCase.php` | Конфигурация PHPUnit 9.6, bootstrap с `SRC_ROOT`, базовый `TestCase` (`tmpDir`, `rootPath`) |
-| `.github/workflows/tests.yml` | CI на PHP 7.4: `tests/run.sh unit legacy markup` |
+| `.github/workflows/tests.yml` | CI на PHP 7.4: `tests/run.sh unit markup` |
 | `tests/integration/api_cors_http_test.sh` | Smoke CORS `get53c`/`upload53c` и `OPTIONS` (skip без приложения/БД) |
 | `tests/unit/SubdomainAliasTest.php` | Тест subdomain aliases |
 
@@ -307,19 +307,18 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 
 ## Testing & QA
 
-Единый раннер — `tests/run.sh <group>` (или `make test`, `test-unit`, `test-legacy`, `test-markup`, `test-integration`, `test-browser`, `test-all`). Группы:
+Единый раннер — `tests/run.sh <group>` (или `make test`, `test-unit`, `test-markup`, `test-integration`, `test-browser`, `test-all`). Группы:
 
 - `unit` — PHPUnit 9.6 (`composer install` на хосте, `vendor/bin/phpunit`), тесты в `tests/unit/*Test.php`, классы в глобальном namespace наслед от `Tests\Support\TestCase` (`tmpDir()` с автоочисткой, `rootPath()`, `srcPath()`); фейки `NFW`/`БД`/глобалов — локальные классы в файле теста. `skip` в unit запрещён.
-- `legacy` — временная группа для ещё не мигрированных скриптов; сейчас пуста (все PHP-тесты переведены на PHPUnit).
 - `markup` — shell-проверки шаблонов (`tests/markup/`), переписываются на проверку отрендеренного поведения по мере миграции.
 - `integration` — HTTP/DB smoke (`tests/integration/`), требуют стенд (`EVENTS_API_TEST_URL`).
 - `browser` — Chromium headless (`tests/browser/`).
 - `all` — все группы.
 
-Конвенция завершения: `0` — успех, `77` — skip (тест сам сообщает `skip - причина`), прочее — провал. `EVENTS_TEST_STRICT=1` превращает skip в провал (CI). CI — `.github/workflows/tests.yml` (PHP 7.4, `tests/run.sh unit legacy markup`).
+Конвенция завершения: `0` — успех, `77` — skip (тест сам сообщает `skip - причина`), прочее — провал. `EVENTS_TEST_STRICT=1` превращает skip в провал (CI). CI — `.github/workflows/tests.yml` (PHP 7.4, `tests/run.sh unit markup`).
 
 ```bash
-make test                                          # unit + legacy
+make test                                          # unit
 make test-markup                                   # markup
 vendor/bin/phpunit tests/unit/SubdomainAliasTest.php  # один PHPUnit-класс
 bash tests/integration/live_voting_stream_api_test.sh   # endpoint; без БД/события — skip, код 77
