@@ -259,20 +259,32 @@ class works_activity extends base_module {
     }
 
     public static function markRead(int $workID): bool {
-        if (!NFW::i()->db->query_build([
-            'DELETE' => 'works_activity_unread',
-            'WHERE' => 'work_id=' . $workID . ' AND user_id=' . NFW::i()->user['id'],
+        if ($workID <= 0) {
+            return false;
+        }
+        if (!$result = NFW::i()->db->query_build([
+            'SELECT' => 'c.event_id',
+            'FROM' => 'works AS w',
+            'JOINS' => [['INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id']],
+            'WHERE' => 'w.id=' . $workID,
         ])) {
-            NFW::i()->errorHandler(null, 'Unable to mark work read', __FILE__, __LINE__, NFW::i()->db->error());
+            NFW::i()->errorHandler(null, 'Unable to load work event', __FILE__, __LINE__, NFW::i()->db->error());
+            return false;
+        }
+        $work = NFW::i()->db->fetch_assoc($result);
+        if (!$work || !in_array((int)$work['event_id'], array_map('intval', events::getManaged()), true)) {
             return false;
         }
 
-        return true;
+        return self::markActivitiesRead((int)$work['event_id'], $workID);
     }
 
     public static function markEventRead(int $eventID): bool {
+        return self::markActivitiesRead($eventID);
+    }
+
+    private static function markActivitiesRead(int $eventID, ?int $workID = null): bool {
         $userID = intval(NFW::i()->user['id']);
-        $eventID = intval($eventID);
 
         $query = [
             'SELECT' => 'u.work_id, MAX(a.id) AS last_activity_id',
@@ -291,7 +303,8 @@ class works_activity extends base_module {
                     'ON' => 'a.work_id=u.work_id',
                 ],
             ],
-            'WHERE' => 'u.user_id=' . $userID . ' AND c.event_id=' . $eventID,
+            'WHERE' => 'u.user_id=' . $userID . ' AND c.event_id=' . $eventID
+                . ($workID === null ? '' : ' AND u.work_id=' . $workID),
             'GROUP BY' => 'u.work_id',
         ];
         if (!$result = NFW::i()->db->query_build($query)) {

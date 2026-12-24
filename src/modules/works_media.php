@@ -270,6 +270,22 @@ class works_media extends media {
         NFWX::i()->jsonSuccess($this->jsonResponseRecord($mediaProps[$this->record['id']]));
     }
 
+    private function releaseSkip(array $work, bool $bulk): ?array {
+        if (!empty($work['is_release_disabled'])) {
+            return ['result' => 'skipped', 'reason' => 'disabled'];
+        }
+        if (!empty($work['release_link'])) {
+            return ['result' => 'skipped', 'reason' => 'exists', 'url' => rawurlencode($work['release_link']['url'])];
+        }
+        if ($bulk && empty($work['status_info']['release'])) {
+            return ['result' => 'skipped', 'reason' => 'ineligible'];
+        }
+        if (empty($work['release_files'])) {
+            return ['result' => 'skipped', 'reason' => 'no_files'];
+        }
+        return null;
+    }
+
     function actionAdminMakeRelease() {
         $CWorks = new works($_GET['record_id']);
         if (!$CWorks->record['id']) {
@@ -277,12 +293,16 @@ class works_media extends media {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        if (empty($CWorks->record['release_files'])) {
+        $work = $CWorks->record;
+        $mode = $_POST['missing_only'] ?? null;
+        if ($mode !== null && ($skip = $this->releaseSkip($work, $mode !== 'single'))) {
+            return NFWX::i()->jsonSuccess($skip);
+        }
+        if (empty($work['release_files'])) {
             $this->error('Nothing to add into archive!' . "\n" . 'Please check almost one "Release" button.', __FILE__, __LINE__);
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        $work = $CWorks->record;
         $relativeDir = '/files/' . $work['event_alias'] . '/' . $work['competition_alias'];
         $packDir = PUBLIC_HTML . $relativeDir;
         if (!is_dir($packDir) && !@mkdir($packDir, 0777, true) && !is_dir($packDir)) {
@@ -294,6 +314,25 @@ class works_media extends media {
         $basename = ($name ?: NFWX::i()->safeFilename($work['title'])) . '.zip';
         $url = NFW::i()->absolute_path . $relativeDir . '/' . $basename;
         $previous = $work['release_basename'] ? $packDir . '/' . basename($work['release_basename']) : '';
+        $beforePublish = null;
+        if ($mode !== null) {
+            // A stored name can outlive the file. Never replace or remove a file that reappears.
+            $previous = '';
+            $beforePublish = function () use ($work, $mode, &$skip) {
+                clearstatcache();
+                $current = (new works($work['id']))->record;
+                if (empty($current['id'])) {
+                    throw new RuntimeException('Unable to reload work.');
+                }
+                $skip = $this->releaseSkip($current, $mode !== 'single');
+                if ($skip || $current['release_basename'] !== $work['release_basename']
+                    || $current['release_files'] !== $work['release_files']
+                    || $current['event_alias'] !== $work['event_alias']
+                    || $current['competition_alias'] !== $work['competition_alias']) {
+                    throw new RuntimeException('Release changed during generation. Refresh the page to check.');
+                }
+            };
+        }
         $description = $this->generateDescription($work) . "\nDownload: " . $url;
         try {
             $warnings = release_build($work['release_files'], $packDir . '/' . $basename, $previous, $description,
@@ -314,8 +353,9 @@ class works_media extends media {
                         'SET' => "release_basename='" . $db->escape($basename) . "'",
                         'WHERE' => 'id=' . intval($work['id']),
                     ]);
-                });
+                }, null, $beforePublish);
         } catch (RuntimeException $error) {
+            if (isset($skip)) return NFWX::i()->jsonSuccess($skip);
             $this->error($error->getMessage(), __FILE__, __LINE__);
             NFWX::i()->jsonError(400, $this->last_msg);
         }

@@ -115,7 +115,7 @@ class works extends active_record {
 
     protected function load($id, $options = array()) {
         $query = array(
-            'SELECT' => 'w.*, c.title AS competition_title, c.position AS competition_pos, c.alias AS competition_alias, c.works_type, c.voting_from, c.voting_to, e.id AS event_id, e.title AS event_title, e.date_from AS event_from, e.date_to AS event_to, e.alias AS event_alias, u.email AS poster_email',
+            'SELECT' => 'w.*, c.title AS competition_title, c.position AS competition_pos, c.alias AS competition_alias, c.works_type, c.voting_from, c.voting_to, e.id AS event_id, e.title AS event_title, e.date_from AS event_from, e.date_to AS event_to, e.alias AS event_alias, e.is_release_disabled AS is_release_disabled, u.email AS poster_email',
             'FROM' => $this->db_table . ' AS w',
             'JOINS' => array(
                 array(
@@ -220,6 +220,12 @@ class works extends active_record {
         return true;
     }
 
+    private function votingStatuses(): array {
+        return array_column(array_filter($this->attributes['status']['options'], function ($status) {
+            return $status['voting'];
+        }), 'id');
+    }
+
     public function getRecords($options = array()) {
         $filter = $options['filter'] ?? array();
         $limit = isset($options['limit']) ? intval($options['limit']) : false;
@@ -267,11 +273,9 @@ class works extends active_record {
         }
 
         // Collect statuses
-        $vs = $rs = array();
+        $vs = $this->votingStatuses();
+        $rs = array();
         foreach ($this->attributes['status']['options'] as $s) {
-            if ($s['voting']) {
-                $vs[] = $s['id'];
-            }
             if ($s['release']) {
                 $rs[] = $s['id'];
             }
@@ -475,7 +479,8 @@ class works extends active_record {
                 'event_id' => $CEvents->record['id'],
                 'allow_hidden' => true,
             ),
-            'ORDER BY' => 'c.position, c.id, w.posted',
+            'ORDER BY' => 'c.position, c.id, (w.status IN (' . implode(',', $this->votingStatuses()) . ')) DESC, w.position, w.id',
+            'fetch_manager_note' => true,
             'load_attachments' => true,
             'skip_pagination' => true,
         ));
@@ -483,10 +488,15 @@ class works extends active_record {
         if ($records === false) return false;
 
         require_once SRC_ROOT . '/helpers/admin_work_video.inc.php';
+        require_once SRC_ROOT . '/helpers/admin_works_list.inc.php';
+        $unread = works_activity::unreadExplained();
         works_video::preload(array_column($records, 'id'));
         foreach ($records as $key => $record) {
-            $records[$key]['has_youtube'] = admin_work_has_youtube($record['links']);
-            $records[$key]['video_count'] = count(works_video::forWork((int)$record['id']));
+            $record['unread'] = (int)($unread[$record['id']] ?? 0);
+            $record['has_youtube'] = admin_work_has_youtube($record['links']);
+            $record['video_count'] = count(works_video::forWork((int)$record['id']));
+            $record['review'] = admin_work_review($record, NFWX::i()->actual_date);
+            $records[$key] = $record;
         }
 
         return $this->renderAction([
@@ -524,26 +534,45 @@ class works extends active_record {
     }
 
     function actionAdminSetPos() {
-        $pos = 1;
-        foreach ($_POST['work'] as $id) {
-            if (!$this->load($id)) {
-                continue;
-            }
+        require_once SRC_ROOT . '/helpers/admin_works_list.inc.php';
+        $competitionID = filter_var($_POST['competition_id'] ?? null, FILTER_VALIDATE_INT);
+        $submitted = $_POST['work'] ?? null;
+        if ($competitionID <= 0 || !is_array($submitted) || !$submitted) {
+            NFWX::i()->jsonError(400, 'Invalid work order');
+        }
 
-            if (!NFW::i()->checkPermissions('check_manage_event', $this->record['event_id'])) {
-                continue;
-            }
+        $statuses = implode(',', $this->votingStatuses());
+        $result = NFW::i()->db->query_build([
+            'SELECT' => 'w.id, c.event_id',
+            'FROM' => $this->db_table . ' AS w',
+            'JOINS' => [['INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id']],
+            'WHERE' => 'w.competition_id=' . $competitionID . ' AND w.status IN (' . $statuses . ')',
+        ]);
+        if (!$result) {
+            $this->error('Unable to fetch voting works', __FILE__, __LINE__, NFW::i()->db->error());
+            NFWX::i()->jsonError(400, $this->last_msg);
+        }
+        $first = NFW::i()->db->fetch_assoc($result);
+        if (!$first || !NFW::i()->checkPermissions('check_manage_event', $first['event_id'])) {
+            NFWX::i()->jsonError(403, 'Cannot reorder works in this competition');
+        }
 
-            if (!NFW::i()->db->query_build(
-                array(
-                    'UPDATE' => $this->db_table,
-                    'SET' => 'position=' . $pos++,
-                    'WHERE' => 'id=' . $this->record['id'],
-                )
-            )) {
-                $this->error('Unable to update positions', __FILE__, __LINE__, NFW::i()->db->error());
-                NFWX::i()->jsonError(400, $this->last_msg);
-            }
+        $expectedIDs = [(int)$first['id']];
+        while ($row = NFW::i()->db->fetch_assoc($result)) {
+            $expectedIDs[] = (int)$row['id'];
+        }
+        if (!admin_work_order_valid($submitted, $expectedIDs)) {
+            NFWX::i()->jsonError(400, 'Invalid work order');
+        }
+
+        $ids = implode(',', array_map('intval', $submitted));
+        if (!NFW::i()->db->query_build([
+            'UPDATE' => $this->db_table,
+            'SET' => 'position=FIELD(id,' . $ids . ')',
+            'WHERE' => 'competition_id=' . $competitionID . ' AND status IN (' . $statuses . ') AND id IN (' . $ids . ')',
+        ])) {
+            $this->error('Unable to update positions', __FILE__, __LINE__, NFW::i()->db->error());
+            NFWX::i()->jsonError(400, $this->last_msg);
         }
 
         NFWX::i()->jsonSuccess();
@@ -788,25 +817,36 @@ class works extends active_record {
         NFWX::i()->jsonSuccess();
     }
 
+    function actionAdminMarkRead() {
+        $workID = intval($_POST['record_id'] ?? 0);
+        if (!works_activity::markRead($workID)) {
+            NFWX::i()->jsonError(400, 'Unable to mark work activities read');
+        }
+        NFWX::i()->jsonSuccess(['unread' => works_activity::adminUnread()]);
+    }
+
     function actionAdminMyStatus() {
         $this->error_report_type = 'active_form';
         if (!$this->load($_GET['record_id'])) {
             NFWX::i()->jsonError(400, $this->last_msg);
         }
 
-        if (!NFW::i()->db->query_build(array('DELETE' => 'works_managers_notes', 'WHERE' => 'work_id=' . $this->record['id'] . ' AND user_id=' . NFW::i()->user['id']))) {
-            $this->error('Unable to delete old personal info', __FILE__, __LINE__, NFW::i()->db->error());
-            NFWX::i()->jsonError(400, $this->last_msg);
+        $comment = $_POST['comment'] ?? '';
+        if (!empty($_POST['set']) && !is_string($comment)) {
+            NFWX::i()->jsonError(400, 'Invalid personal note');
         }
-
-        if (!isset($_POST['set']) || !$_POST['set']) {
+        if (empty($_POST['set']) || trim($comment) === '') {
+            if (!NFW::i()->db->query_build(array('DELETE' => 'works_managers_notes', 'WHERE' => 'work_id=' . $this->record['id'] . ' AND user_id=' . NFW::i()->user['id']))) {
+                $this->error('Unable to delete old personal info', __FILE__, __LINE__, NFW::i()->db->error());
+                NFWX::i()->jsonError(400, $this->last_msg);
+            }
             NFWX::i()->jsonSuccess(["message" => "Personal note cleared"]);
         }
 
         if (!NFW::i()->db->query_build(array(
-            'INSERT' => 'comment, work_id, user_id',
+            'REPLACE' => 'comment, work_id, user_id',
             'INTO' => 'works_managers_notes',
-            'VALUES' => '\'' . NFW::i()->db->escape($_POST['comment']) . '\', ' . $this->record['id'] . ',' . NFW::i()->user['id']
+            'VALUES' => '\'' . NFW::i()->db->escape($comment) . '\', ' . $this->record['id'] . ',' . NFW::i()->user['id']
         ))) {
             $this->error('Unable to insert personal info', __FILE__, __LINE__, NFW::i()->db->error());
             NFWX::i()->jsonError(400, $this->last_msg);

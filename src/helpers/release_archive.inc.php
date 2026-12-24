@@ -104,10 +104,10 @@ function release_pack(ZipArchive $zip, array $files, string $binary, string $dir
     return $warnings;
 }
 
-/** Build beside the destination so that replacement by rename is atomic. */
+/** An empty $previous means create only. Run the optional guard under the publication lock. */
 function release_build(array $files, string $target, string $previous, string $comment, callable $saveName,
-                       string $binary = '/usr/local/bin/7zz'): array {
-    if ($previous !== $target && file_exists($target)) {
+                       ?string $binary = null, ?callable $beforePublish = null): array {
+    if (!$beforePublish && $previous !== $target && file_exists($target)) {
         throw new RuntimeException('File "' . basename($target) . '" already exists.');
     }
     $dir = sys_get_temp_dir() . '/release_' . bin2hex(random_bytes(12));
@@ -119,7 +119,7 @@ function release_build(array $files, string $target, string $previous, string $c
             throw new RuntimeException('Unable to create release archive.');
         }
         try {
-            $warnings = release_pack($zip, $files, $binary, $dir);
+            $warnings = release_pack($zip, $files, $binary ?? '/usr/local/bin/7zz', $dir);
             if (!$zip->setArchiveComment($comment)) throw new RuntimeException('Unable to set archive comment.');
         } catch (Throwable $e) {
             $zip->unchangeAll();
@@ -134,6 +134,7 @@ function release_build(array $files, string $target, string $previous, string $c
         if (!$lock || !flock($lock, LOCK_EX)) {
             throw new RuntimeException('Unable to publish release archive.');
         }
+        if ($beforePublish) $beforePublish();
         if ($previous === $target) {
             if (!$saveName()) throw new RuntimeException('Unable to confirm current release.');
             if (!@rename($tmp, $target)) throw new RuntimeException('Unable to replace release archive.');
