@@ -9,11 +9,7 @@ NFW::i()->assign('page_title', $event['title'] . ' / works');
 NFW::i()->registerResource('jquery.activeForm');
 NFW::i()->registerResource('jquery.ui.interactions');
 NFW::i()->registerResource('bootstrap3.typeahead');
-NFW::i()->registerResource('works-admin/list.css');
-NFW::i()->registerResource('works-admin/sort.css');
-NFW::i()->registerResource('works-admin/releases.js');
-NFW::i()->registerResource('works-admin/sort.js');
-NFW::i()->registerResource('works-admin/list.js');
+NFW::i()->registerResource('works-admin');
 $config = [
     'noteUrl' => $Module->formatURL('my_status') . '&record_id=',
     'readUrl' => $Module->formatURL('mark_read'),

@@ -8,7 +8,7 @@ UPDATE="$ROOT/src/templates/works/admin/update.tpl"
 
 grep -q 'wa-group' "$LIST" && grep -q 'platform-format' "$LIST" && grep -q 'video-indicators' "$LIST" || { echo 'not ok - shared group columns missing'; exit 1; }
 grep -q 'grid-template-columns' "$CSS" || { echo 'not ok - shared column grid missing'; exit 1; }
-grep -q 'works-admin/list.css' "$ADMIN" && grep -q 'works-admin/list.js' "$ADMIN" || { echo 'not ok - list resources not registered'; exit 1; }
+grep -q "registerResource('works-admin')" "$ADMIN" || { echo 'not ok - works-admin resource directory not registered'; exit 1; }
 if grep -q 'breadcrumb' "$ADMIN"; then
     echo 'not ok - works page must not render a breadcrumb block'
     exit 1
