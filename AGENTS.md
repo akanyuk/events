@@ -107,7 +107,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Публичная страница `/live_voting/<event>` (`internal_api.php` → `liveVoting()`, шаблон `main/live_voting.tpl`) использует то же явное current: `state.current` — его id, `state.currentAnnounce` — `NOW: <position>. <title>` для текущей работы (или `null`, когда её нет), строка текущей работы выделена и получает бейдж `CURRENT`, а `stateHash` включает current, поэтому страница обновляется при его смене.
 
-Тесты current: `bash tests/markup/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/markup/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/unit/LiveVotingStreamTest.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
+Тесты current: `bash tests/markup/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `tests/browser/live_voting_current_test.php` (бейдж `CURRENT` и подсветка текущей работы через реальный JS в Chromium). `tests/unit/LiveVotingStreamTest.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
 
 ## CORS для 53c-эндпоинтов
 
@@ -284,7 +284,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `tests/integration/stream_admin_access_api_test.sh` | Smoke `POST /api/stream/admin-access`: отказы, устаревший `ts`, плюс позитивный кейс через `EVENTS_API_TEST_ALIAS`/`UID` (skip без приложения/БД) |
 | `tests/integration/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
 | `tests/markup/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
-| `tests/markup/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
+| `tests/browser/live_voting_current_test.php` | Браузерный тест публичной страницы `/live_voting`: бейдж `CURRENT` и подсветка текущей работы |
 | `tests/unit/TelegramTest.php` | PHPUnit-тест рендера 5 сообщений, чатов, окон, HMAC и expiry |
 | `tests/integration/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
 | `tests/unit/ApiCorsTest.php` | PHPUnit-тест матчинга origin для 53c, набора CORS-заголовков, отсутствия `*` при credentials |

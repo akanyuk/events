@@ -59,22 +59,24 @@ make test-all          # всё
 | `tests/unit/EventDisplayTest.php` | мигрирован (priority 2) |
 | `tests/unit/UsersAdminEventsTest.php` | мигрирован (priority 2) |
 | `tests/unit/AdminWorkVideoTest.php` | мигрирован (priority 2) |
+| `tests/unit/DisplayWorkMediaTest.php` | рендер-тест: author_note, out of compo badge + wiring |
+| `tests/unit/SsoPageTest.php` | рендер-тест страницы SSO |
+| `tests/unit/VoteResultsWarningTest.php` | рендер-тест предупреждения о незавершённом голосовании |
 
-### markup (переписать на рендер/поведение или удалить)
+### markup (остаются статическими: JS/конфиг/вёрстка)
 
-| Тест | Приоритет |
+| Тест | Почему статический |
 |---|---|
-| `tests/markup/live_voting_admin_markup_test.sh` | 3 |
-| `tests/markup/live_voting_current_markup_test.sh` | 3 |
-| `tests/markup/live_voting_telegram_announce_markup_test.sh` | 3 |
-| `tests/markup/events_admin_markup_test.sh` | 3 |
-| `tests/markup/events_admin_release_indicator_test.sh` | 3 |
-| `tests/markup/single_compo_event_markup_test.sh` | 3 |
-| `tests/markup/out_of_compo_markup_test.sh` | 3 |
-| `tests/markup/author_note_escaping_test.sh` | 3 |
-| `tests/markup/admin_welcome_event_filter_test.sh` | 3 |
-| `tests/markup/sso_page_markup_test.sh` | 3 |
-| `tests/markup/vote_results_warning_test.sh` | 3 |
+| `tests/markup/events_admin_markup_test.sh` | конфиг DataTables и порядок колонок |
+| `tests/markup/events_admin_release_indicator_test.sh` | иконка замка/tooltip и CSS |
+| `tests/markup/admin_welcome_event_filter_test.sh` | JS-фильтр событий и action модуля |
+| `tests/markup/live_voting_admin_markup_test.sh` | звезда current и CSS-рамка в шаблоне админки |
+| `tests/markup/live_voting_telegram_announce_markup_test.sh` | проброс `competition_id` между слоями |
+| `tests/markup/single_compo_event_markup_test.sh` | порядок блоков расписания в двух layout |
+
+Переписаны на поведенческие/рендер-тесты: `author_note_escaping`, `out_of_compo_markup`,
+`sso_page_markup`, `vote_results_warning` → `tests/unit/*Test.php`;
+`live_voting_current_markup` → браузерный `tests/browser/live_voting_current_test.php`.
 
 ### integration и browser (остаются shell/Chromium)
 
@@ -89,3 +91,4 @@ make test-all          # всё
 | `tests/integration/work_video_api_test.sh` | integration |
 | `tests/browser/make_release_test.sh` | browser |
 | `tests/browser/video_editor_test.php` + `video_editor_test.js` | browser |
+| `tests/browser/live_voting_current_test.php` | browser (CURRENT badge via real JS) |
