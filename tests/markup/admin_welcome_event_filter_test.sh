@@ -2,6 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TPL="$ROOT/src/templates/_admin_welcome.tpl"
+UPD="$ROOT/src/templates/works/admin/update.tpl"
 MOD="$ROOT/src/modules/works_activity.php"
 
 grep -q 'id="admin-current-event"' "$TPL" || { echo 'not ok - current event select missing'; exit 1; }
@@ -17,6 +18,23 @@ if grep -q 'All events' "$TPL"; then
     echo 'not ok - All events option must not be rendered'
     exit 1
 fi
+if grep -q 'htmlspecialchars(nl2br' "$TPL"; then
+    echo 'not ok - personal note must not double-escape nl2br'
+    exit 1
+fi
+grep -q 'nl2br(htmlspecialchars($record\['"'"'managers_notes_comment'"'"'\]))' "$TPL" || { echo 'not ok - personal note line breaks missing'; exit 1; }
+if [ "$(grep -c 'w\.platform' "$TPL")" -lt 3 ]; then
+    echo 'not ok - platform must be selected in all three lists'
+    exit 1
+fi
+if [ "$(grep -c "record\['platform'\] !== ''" "$TPL")" -lt 3 ]; then
+    echo 'not ok - platform must be rendered in all three lists'
+    exit 1
+fi
+grep -q 'nl2br(htmlspecialchars($personalNote\['"'"'comment'"'"'\]))' "$UPD" || { echo 'not ok - work card personal note line breaks missing'; exit 1; }
+grep -q 'htmlspecialchars($personalNote\['"'"'comment'"'"'\]) ?></textarea>' "$UPD" || { echo 'not ok - work card personal note textarea must be escaped'; exit 1; }
+grep -q 'personalNoteToHtml' "$UPD" || { echo 'not ok - work card personal note JS line breaks missing'; exit 1; }
 php -l "$TPL" >/dev/null
+php -l "$UPD" >/dev/null
 php -l "$MOD" >/dev/null
 echo 'ok - admin welcome event filter present'

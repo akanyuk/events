@@ -48,7 +48,7 @@ $unreadID = array_keys($unread);
 $unreadProds = array();
 if (!empty($unreadID)) {
     $query = array(
-        'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username',
+        'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.platform, w.posted, w.posted_username',
         'FROM' => 'works AS w',
         'JOINS' => array(
             array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
@@ -69,7 +69,7 @@ if (!empty($unreadID)) {
 
 $markedProds = array();
 $query = array(
-    'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username, wmi.comment AS managers_notes_comment',
+    'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.platform, w.posted, w.posted_username, wmi.comment AS managers_notes_comment',
     'FROM' => 'works AS w',
     'JOINS' => array(
         array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
@@ -90,13 +90,13 @@ while ($r = NFW::i()->db->fetch_assoc($result)) {
 
 $uncheckedProds = array();
 $query = array(
-    'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.posted, w.posted_username',
-    'FROM' => 'works AS w',
-    'JOINS' => array(
-        array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
-        array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=c.event_id'),
-    ),
-    'WHERE' => 'e.id IN(' . implode(',', $managedEvents) . ') AND w.status=' . WORKS_STATUS_UNCHECKED,
+        'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.platform, w.posted, w.posted_username',
+        'FROM' => 'works AS w',
+        'JOINS' => array(
+            array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
+            array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=c.event_id'),
+        ),
+        'WHERE' => 'e.id IN(' . implode(',', $managedEvents) . ') AND w.status=' . WORKS_STATUS_UNCHECKED,
     'ORDER BY' => 'w.posted DESC',
 );
 if (!$result = NFW::i()->db->query_build($query)) {
@@ -209,7 +209,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                                 <span class="label label-warning"><?php echo $unread[$record['id']] ?></span>
                             </strong>
                             <div class="text-muted">
-                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title']) ?></small>
+                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title'] . ($record['platform'] !== '' ? ' · ' . $record['platform'] : '')) ?></small>
                             </div>
                         </div>
                     </div>
@@ -252,11 +252,11 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                                 <?php endif; ?>
                             </strong>
                             <div class="text-muted">
-                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title']) ?></small>
+                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title'] . ($record['platform'] !== '' ? ' · ' . $record['platform'] : '')) ?></small>
                             </div>
                             <?php if ($record['managers_notes_comment']): ?>
                                 <div
-                                    class="lead"><?php echo htmlspecialchars(nl2br($record['managers_notes_comment'])) ?></div>
+                                    class="lead"><?php echo nl2br(htmlspecialchars($record['managers_notes_comment'])) ?></div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -282,7 +282,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                                    href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
                             </strong>
                             <div class="text-muted">
-                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title']) ?></small>
+                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title'] . ($record['platform'] !== '' ? ' · ' . $record['platform'] : '')) ?></small>
                             </div>
                         </div>
                     </div>

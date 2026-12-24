@@ -77,14 +77,14 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                     <button id="remove-personal-note" type="button" class="close" aria-label="Clear personal note"><span
                                 aria-hidden="true" title="Clear personal note">&times;</span>
                     </button>
-                    <span id="inner"><?php echo htmlspecialchars($personalNote['comment']) ?></span>
+                    <span id="inner"><?php echo nl2br(htmlspecialchars($personalNote['comment'])) ?></span>
                 </div>
 
                 <form id="works-my-status" style="display: none;"
                       action="<?php echo $Module->formatURL('my_status') . '&record_id=' . $Module->record['id'] ?>">
                     <input type="hidden" name="set"/>
                     <textarea class="form-control" style="margin-bottom: 5px;"
-                              name="comment"><?php echo $personalNote['comment'] ?></textarea>
+                              name="comment"><?php echo htmlspecialchars($personalNote['comment']) ?></textarea>
                     <button id="set-personal-note" class="btn btn-primary">Set</button>
                     <button id="clear-personal-note" class="btn btn-primary">Clear</button>
                 </form>
@@ -375,6 +375,9 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         const textareaPersonalNote = formPersonalNote.find('textarea')
         const setPersonalNote = formPersonalNote.find('input[name="set"]');
         const personalNoteView = $('#personal-note-view');
+        const personalNoteToHtml = function (text) {
+            return $('<div>').text(text).html().replace(/\r?\n/g, '<br />');
+        };
 
         $('#toggle-personal-note-edit').click(function () {
             $('#personal-note-view').hide();
@@ -403,7 +406,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         $('button[id="set-personal-note"]').click(function () {
             if (textareaPersonalNote.val() !== "") {
                 setPersonalNote.val("1");
-                personalNoteView.find('#inner').text(textareaPersonalNote.val());
+                personalNoteView.find('#inner').html(personalNoteToHtml(textareaPersonalNote.val()));
                 personalNoteView.show();
             } else {
                 personalNoteView.hide();
