@@ -32,4 +32,6 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Run unit and markup tests
+        env:
+          EVENTS_TEST_STRICT: '1'
         run: tests/run.sh unit markup
