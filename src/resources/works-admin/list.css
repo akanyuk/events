@@ -15,6 +15,8 @@
 #event-works .wa-heading > div:first-child { min-width: 0; }
 #event-works .wa-heading h1 { font-size: 23px; margin: 0; font-weight: 600; letter-spacing: -.4px; }
 #event-works .wa-heading h1 small { color: #65778b; font-size: 14px; font-weight: 400; }
+#event-works .wa-heading h1 small a { color: inherit; text-decoration: none; }
+#event-works .wa-heading h1 small a:hover { color: #0e629e; text-decoration: underline; }
 #event-works .wa-toolbar { margin-left: auto; display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
 #event-works .wa-toolbar .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 10px; font-weight: 500; }
 #event-works .wa-batch .badge { background: #e3f1fc; color: #155889; font-weight: 600; }
@@ -117,6 +119,7 @@
     #event-works .wa-heading { align-items: flex-start; gap: 7px; margin-bottom: 10px; }
     #event-works .wa-heading h1 { font-size: 20px; }
     #event-works .wa-heading h1 small { display: block; font-size: 12px; margin-top: 2px; }
+    #event-works .wa-event-sep { display: none; }
     #event-works .wa-toolbar .btn { padding: 5px 8px; min-height: 34px; }
     #event-works .wa-toolbar .btn .hidden-xs { display: none !important; }
     #event-works .wa-filters { display: block; }

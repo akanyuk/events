@@ -59,6 +59,8 @@ window.UpdateHeaderUnread = function () {};
 (async()=>{
     initWorksList(root, {noteUrl:'note?id=', readUrl:'read'});
     check(ids()==='1,2,3,4','initial list');
+    const eventLink=root.querySelector('.wa-heading h1 small a');
+    check(eventLink && eventLink.textContent==='Festival' && eventLink.getAttribute('href')==='/admin/events?action=update&record_id=73','event title is a link');
     check(!root.querySelector('record') && root.querySelector('.wa-name').textContent.includes('<record>'),'escaped title');
     check(document.documentElement.scrollWidth <= innerWidth, 'horizontal overflow');
     pick('issues'); check(ids()==='2,4','moderation or missing content');

@@ -17,11 +17,12 @@ foreach ($records as $r) {
 }
 $releaseDisabled = !empty($event['is_release_disabled']);
 $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&record_id=';
+$eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int)$event['id'];
 ?>
 <div id="event-works" class="works-list" data-release-disabled="<?php echo $releaseDisabled ? '1' : '0' ?>">
     <div class="wa-heading">
         <div>
-            <h1>Works <small>/ <?php echo $h($event['title']) ?></small></h1>
+            <h1>Works <small><span class="wa-event-sep">/ </span><a class="wa-event-link" href="<?php echo $h($eventUrl) ?>"><?php echo $h($event['title']) ?></a></small></h1>
         </div>
         <div class="wa-toolbar">
             <button type="button" class="btn btn-default wa-batch"<?php echo $releaseDisabled ? ' disabled' : '' ?> title="Create releases">

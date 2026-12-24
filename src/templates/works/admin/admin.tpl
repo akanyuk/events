@@ -14,10 +14,6 @@ NFW::i()->registerResource('works-admin/sort.css');
 NFW::i()->registerResource('works-admin/releases.js');
 NFW::i()->registerResource('works-admin/sort.js');
 NFW::i()->registerResource('works-admin/list.js');
-NFW::i()->breadcrumb = [
-    ['url' => 'admin/events?action=update&record_id=' . $event['id'], 'desc' => $event['title']],
-    ['desc' => 'Works'],
-];
 $config = [
     'noteUrl' => $Module->formatURL('my_status') . '&record_id=',
     'readUrl' => $Module->formatURL('mark_read'),

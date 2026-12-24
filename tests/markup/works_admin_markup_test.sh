@@ -9,6 +9,12 @@ UPDATE="$ROOT/src/templates/works/admin/update.tpl"
 grep -q 'wa-group' "$LIST" && grep -q 'platform-format' "$LIST" && grep -q 'video-indicators' "$LIST" || { echo 'not ok - shared group columns missing'; exit 1; }
 grep -q 'grid-template-columns' "$CSS" || { echo 'not ok - shared column grid missing'; exit 1; }
 grep -q 'works-admin/list.css' "$ADMIN" && grep -q 'works-admin/list.js' "$ADMIN" || { echo 'not ok - list resources not registered'; exit 1; }
+if grep -q 'breadcrumb' "$ADMIN"; then
+    echo 'not ok - works page must not render a breadcrumb block'
+    exit 1
+fi
+grep -q 'wa-event-link' "$LIST" && grep -q 'wa-event-sep' "$LIST" || { echo 'not ok - event title link or mobile separator missing'; exit 1; }
+grep -q '\.wa-event-sep { display: none; }' "$CSS" || { echo 'not ok - event separator must be hidden on mobile'; exit 1; }
 if [ -e "$ROOT/src/lang/English/admin_works.php" ] || [ -e "$ROOT/src/lang/Russian/admin_works.php" ]; then
     echo 'not ok - works list must not use a language file'
     exit 1
