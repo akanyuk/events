@@ -1,88 +1,91 @@
-# Тесты
+# Tests
 
-Единый вход — `tests/run.sh <group>` или цели Makefile:
+Single entry point — `tests/run.sh <group>` or Makefile targets:
 
 ```bash
 make test              # unit (PHPUnit)
 make test-unit         # PHPUnit (tests/unit)
-make test-markup       # grep-проверки шаблонов
-make test-integration  # HTTP/DB smoke против стенда
-make test-browser      # Chromium headless
-make test-all          # всё
+make test-markup       # template grep checks
+make test-integration  # HTTP/DB smoke against a running site
+make test-browser      # headless Chromium
+make test-all          # everything
 ```
 
-Коды завершения тестов: `0` — успех, `77` — skip, прочее — провал.
-При пропусках после строки `Summary:` выводится блок `Skipped:` с причиной
-(для shell — строка `skip - ...`, для PHPUnit — сообщение `markTestSkipped`).
-`EVENTS_TEST_STRICT=1` считает skip провалом (используется в CI).
+Test exit codes: `0` — success, `77` — skip, anything else — failure.
+When tests are skipped, a `Skipped:` block with reasons is printed after the
+`Summary:` line (shell tests print `skip - ...`, PHPUnit prints the
+`markTestSkipped` message). `EVENTS_TEST_STRICT=1` treats skips as failures
+(used in CI).
 
-## Конвенции
+## Conventions
 
-- PHP-тесты — PHPUnit 9.6, `tests/unit/<Subject>Test.php`, глобальный namespace,
-  наследники `Tests\Support\TestCase` (`tmpDir()`, `rootPath()`, `srcPath()`).
-- В unit-группе `skip` запрещён; временные файлы создаются через `tmpDir()` и
-  удаляются автоматически; фейки `NFW`/БД/глобальных переменных — локальные
-  классы в файле теста, общие — в `tests/support/` после повторения.
-- Shell-тесты: `markup` (статические проверки шаблонов), `integration`
-  (HTTP/DB smoke, требуют `EVENTS_API_TEST_URL`), `browser` (Chromium).
-  Skip — `echo "skip - причина"; exit 77`.
-- Для `ReleaseSevenTest`/`ReleaseArchiveTest` нужен 7-Zip (`7zz`/`7z`, либо `SEVEN_ZIP`).
-- Новые проверки функциональности в ходе миграции не добавляются; правится
-  только тест, проверяющий не то, что заявлено.
+- PHP tests — PHPUnit 9.6, `tests/unit/<Subject>Test.php`, global namespace,
+  extending `Tests\Support\TestCase` (`tmpDir()`, `rootPath()`, `srcPath()`).
+- `skip` is forbidden in the unit group; temporary files are created via
+  `tmpDir()` and removed automatically; fake `NFW`/DB/globals are local
+  classes in the test file, shared ones live in `tests/support/` after
+  repetition.
+- Shell tests: `markup` (static template checks), `integration`
+  (HTTP/DB smoke, requires `EVENTS_API_TEST_URL`), `browser` (Chromium).
+  Skip — `echo "skip - reason"; exit 77`.
+- `ReleaseSevenTest`/`ReleaseArchiveTest` require 7-Zip (`7zz`/`7z`, or
+  `SEVEN_ZIP`).
+- During the migration, new feature checks are not added; only a test that
+  checks something other than what was claimed is fixed.
 
-## Инвентарь и приоритеты миграции
+## Inventory and migration priorities
 
-Приоритет 1 — безопасность и внешние контракты, приоритет 2 — доменная логика,
-приоритет 3 — отображение/маркап/браузер.
+Priority 1 — security and external contracts, priority 2 — domain logic,
+priority 3 — display/markup/browser.
 
 ### unit (PHPUnit)
 
-| Тест | Статус |
+| Test | Status |
 |---|---|
-| `tests/unit/ApiCorsTest.php` | мигрирован (пилот) |
-| `tests/unit/MonitoringTest.php` | мигрирован (пилот) |
-| `tests/unit/SecurityCriticalTest.php` | мигрирован (priority 1) |
-| `tests/unit/SecurityHighTest.php` | мигрирован (priority 1) |
-| `tests/unit/SecurityMediumTest.php` | мигрирован (priority 1) |
-| `tests/unit/AuthCookieMigrationTest.php` | мигрирован (priority 1) |
-| `tests/unit/ChatSsoTest.php` | мигрирован (priority 1) |
-| `tests/unit/LiveVotingStreamTest.php` | мигрирован (priority 1) |
-| `tests/unit/StreamAdminAccessTest.php` | мигрирован (priority 1) |
-| `tests/unit/TelegramTest.php` | мигрирован (priority 1) |
-| `tests/unit/SubdomainAliasTest.php` | мигрирован (priority 1) |
-| `tests/unit/RequestOriginTest.php` | новый тест к фиксу H10 (Host header) |
-| `tests/unit/ReleaseArchiveTest.php` | мигрирован (priority 2) |
-| `tests/unit/ReleaseSevenTest.php` | мигрирован (priority 2), требует 7-Zip |
-| `tests/unit/ReleaseZipTest.php` | мигрирован (priority 2) |
-| `tests/unit/WorksMediaArchiveTest.php` | мигрирован (priority 2) |
-| `tests/unit/WorkVideoTest.php` | мигрирован (priority 2) |
-| `tests/unit/VideoPlayerTest.php` | мигрирован (priority 2), изолированный процесс |
-| `tests/unit/WorksDisplayTest.php` | мигрирован (priority 2) |
-| `tests/unit/EventDisplayTest.php` | мигрирован (priority 2) |
-| `tests/unit/UsersAdminEventsTest.php` | мигрирован (priority 2) |
-| `tests/unit/AdminWorkVideoTest.php` | мигрирован (priority 2) |
-| `tests/unit/DisplayWorkMediaTest.php` | рендер-тест: author_note, out of compo badge + wiring |
-| `tests/unit/SsoPageTest.php` | рендер-тест страницы SSO |
-| `tests/unit/VoteResultsWarningTest.php` | рендер-тест предупреждения о незавершённом голосовании |
+| `tests/unit/ApiCorsTest.php` | migrated (pilot) |
+| `tests/unit/MonitoringTest.php` | migrated (pilot) |
+| `tests/unit/SecurityCriticalTest.php` | migrated (priority 1) |
+| `tests/unit/SecurityHighTest.php` | migrated (priority 1) |
+| `tests/unit/SecurityMediumTest.php` | migrated (priority 1) |
+| `tests/unit/AuthCookieMigrationTest.php` | migrated (priority 1) |
+| `tests/unit/ChatSsoTest.php` | migrated (priority 1) |
+| `tests/unit/LiveVotingStreamTest.php` | migrated (priority 1) |
+| `tests/unit/StreamAdminAccessTest.php` | migrated (priority 1) |
+| `tests/unit/TelegramTest.php` | migrated (priority 1) |
+| `tests/unit/SubdomainAliasTest.php` | migrated (priority 1) |
+| `tests/unit/RequestOriginTest.php` | new test for H10 fix (Host header) |
+| `tests/unit/ReleaseArchiveTest.php` | migrated (priority 2) |
+| `tests/unit/ReleaseSevenTest.php` | migrated (priority 2), requires 7-Zip |
+| `tests/unit/ReleaseZipTest.php` | migrated (priority 2) |
+| `tests/unit/WorksMediaArchiveTest.php` | migrated (priority 2) |
+| `tests/unit/WorkVideoTest.php` | migrated (priority 2) |
+| `tests/unit/VideoPlayerTest.php` | migrated (priority 2), isolated process |
+| `tests/unit/WorksDisplayTest.php` | migrated (priority 2) |
+| `tests/unit/EventDisplayTest.php` | migrated (priority 2) |
+| `tests/unit/UsersAdminEventsTest.php` | migrated (priority 2) |
+| `tests/unit/AdminWorkVideoTest.php` | migrated (priority 2) |
+| `tests/unit/DisplayWorkMediaTest.php` | render test: author_note, out of compo badge + wiring |
+| `tests/unit/SsoPageTest.php` | render test for the SSO page |
+| `tests/unit/VoteResultsWarningTest.php` | render test for the unfinished voting warning |
 
-### markup (остаются статическими: JS/конфиг/вёрстка)
+### markup (remain static: JS/config/layout)
 
-| Тест | Почему статический |
+| Test | Why static |
 |---|---|
-| `tests/markup/events_admin_markup_test.sh` | конфиг DataTables и порядок колонок |
-| `tests/markup/events_admin_release_indicator_test.sh` | иконка замка/tooltip и CSS |
-| `tests/markup/admin_welcome_event_filter_test.sh` | JS-фильтр событий и action модуля |
-| `tests/markup/live_voting_admin_markup_test.sh` | звезда current и CSS-рамка в шаблоне админки |
-| `tests/markup/live_voting_telegram_announce_markup_test.sh` | проброс `competition_id` между слоями |
-| `tests/markup/single_compo_event_markup_test.sh` | порядок блоков расписания в двух layout |
+| `tests/markup/events_admin_markup_test.sh` | DataTables config and column order |
+| `tests/markup/events_admin_release_indicator_test.sh` | lock icon/tooltip and CSS |
+| `tests/markup/admin_welcome_event_filter_test.sh` | JS event filter and module action |
+| `tests/markup/live_voting_admin_markup_test.sh` | current star and CSS frame in the admin template |
+| `tests/markup/live_voting_telegram_announce_markup_test.sh` | passing `competition_id` between layers |
+| `tests/markup/single_compo_event_markup_test.sh` | schedule block order in two layouts |
 
-Переписаны на поведенческие/рендер-тесты: `author_note_escaping`, `out_of_compo_markup`,
+Rewritten as behavioral/render tests: `author_note_escaping`, `out_of_compo_markup`,
 `sso_page_markup`, `vote_results_warning` → `tests/unit/*Test.php`;
-`live_voting_current_markup` → браузерный `tests/browser/live_voting_current_test.php`.
+`live_voting_current_markup` → browser test `tests/browser/live_voting_current_test.php`.
 
-### integration и browser (остаются shell/Chromium)
+### integration and browser (remain shell/Chromium)
 
-| Тест | Группа |
+| Test | Group |
 |---|---|
 | `tests/integration/api_cors_http_test.sh` | integration |
 | `tests/integration/live_voting_stream_api_test.sh` | integration |
