@@ -155,7 +155,7 @@ class MonitoringTest extends TestCase
         $this->module = new monitoring();
         $this->video = ['id' => 7, 'work_id' => 42, 'user_id' => 11, 'event_id' => '2', 'event_title' => 'Party <2>',
             'is_hidden' => 0, 'status' => 1, 'voting_from' => 0, 'voting_to' => 0,
-            'event_alias' => 'party', 'competition_title' => 'Demo', 'competition_alias' => 'demo', 'work_title' => '<work>',
+            'event_alias' => 'party', 'competition_title' => 'Demo', 'competition_alias' => 'demo', 'work_title' => '<work>', 'work_author' => '<author>',
             'username' => '<name>', 'filename' => '<file>.mp4', 'title' => '<caption>', 'filesize' => 1048576, 'created_at' => 100];
         $this->db->videos = [$this->video, ['id' => 8, 'work_id' => 43, 'event_id' => '1'] + $this->video];
         works_video::$removed = [];
@@ -199,12 +199,26 @@ class MonitoringTest extends TestCase
         $this->assertSame('0,25', $list['LIMIT']);
         $this->assertStringContainsString('SUM(v.filesize)', $this->db->queries['summary']['SELECT']);
         $this->assertFalse((bool) preg_match('/storage_key|v\.\*/', $list['SELECT']));
+        $this->assertStringContainsString('action="/admin/monitoring"', $html);
+        $this->assertStringContainsString('name="sort" value="date"', $html);
+        $this->assertStringContainsString('name="dir" value="desc"', $html);
+        $this->assertStringContainsString('id="monitor-event" name="event_id" class="form-control" onchange="this.form.submit()"', $html);
+        $this->assertStringNotContainsString('type="submit"', $html);
+        $this->assertStringNotContainsString('>Apply<', $html);
+        $this->assertStringNotContainsString('>Reset<', $html);
         $this->assertStringContainsString('26', $html);
         $this->assertStringContainsString('1.00 GiB', $html);
         $this->assertStringContainsString('href="/party/demo/42"', $html);
         $this->assertStringContainsString('href="/admin/works?action=update&amp;record_id=43"', $html);
         $this->assertSame(1, preg_match('~<a [^>]*href="/work_video\?id=7"[^>]*target="_blank"~', $html));
-        foreach (['file', 'work', 'caption', 'name', 'error'] as $value) {
+        $this->assertStringContainsString('Event - Competition', $html);
+        $this->assertStringContainsString('Party &lt;2&gt; - Demo', $html);
+        $this->assertStringContainsString('&lt;work&gt; by &lt;author&gt;', $html);
+        $this->assertStringNotContainsString('>Caption<', $html);
+        $this->assertStringNotContainsString('&lt;caption&gt;', $html);
+        $this->assertStringNotContainsString('>Watch<', $html);
+        $this->assertStringContainsString('>Open<', $html);
+        foreach (['file', 'work', 'author', 'name', 'error'] as $value) {
             $this->assertStringContainsString("&lt;$value&gt;", $html, "escaped $value");
             $this->assertStringNotContainsString("<$value>", $html, "escaped $value");
         }

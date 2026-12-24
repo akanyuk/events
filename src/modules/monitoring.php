@@ -10,18 +10,16 @@ class monitoring extends base_module {
         'videos' => 'Videos',
         'event' => 'Event',
         'all events' => 'All events',
-        'apply' => 'Apply',
-        'reset' => 'Reset',
         'no videos' => 'No videos found',
         'competition' => 'Competition',
+        'event competition' => 'Event - Competition',
         'work' => 'Work',
         'file' => 'Original filename',
-        'caption' => 'Caption',
         'size' => 'Size',
         'uploaded by' => 'Uploaded by',
         'date' => 'Uploaded',
         'actions' => 'Actions',
-        'watch' => 'Watch',
+        'open' => 'Open',
         'delete' => 'Delete',
         'confirm delete' => 'Delete this video permanently?',
         'load failed' => 'Unable to load videos.',
@@ -83,9 +81,9 @@ class monitoring extends base_module {
         $pages = max(1, (int) ceil($summary['total'] / self::PAGE_SIZE));
         $page = max(1, min($pages, (int) ($_GET['p'] ?? 1)));
         $result = $db->query_build($query + [
-            'SELECT' => 'v.id, v.work_id, v.user_id, v.filename, v.title, v.filesize, v.created_at, u.username, '
+            'SELECT' => 'v.id, v.work_id, v.user_id, v.filename, v.filesize, v.created_at, u.username, '
                 . 'w.status, e.is_hidden, c.voting_from, c.voting_to, '
-                . 'w.title AS work_title, c.title AS competition_title, c.alias AS competition_alias, '
+                . 'w.title AS work_title, w.author AS work_author, c.title AS competition_title, c.alias AS competition_alias, '
                 . 'e.id AS event_id, e.title AS event_title, e.alias AS event_alias',
             'ORDER BY' => ($sort === 'size' ? 'v.filesize' : 'v.created_at') . ' ' . strtoupper($dir) . ', v.id DESC',
             'LIMIT' => (($page - 1) * self::PAGE_SIZE) . ',' . self::PAGE_SIZE,

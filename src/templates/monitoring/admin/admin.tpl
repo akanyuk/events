@@ -27,15 +27,13 @@ $sortLink = static function ($key) use ($filters, $monitorLang, $h) {
     <input type="hidden" name="dir" value="<?php echo $h($filters['dir']) ?>">
     <div class="form-group">
         <label for="monitor-event"><?php echo $monitorLang['event'] ?></label>
-        <select id="monitor-event" name="event_id" class="form-control">
+        <select id="monitor-event" name="event_id" class="form-control" onchange="this.form.submit()">
             <option value="0"<?php echo $filters['event_id'] === 0 ? ' selected' : '' ?>><?php echo $monitorLang['all events'] ?></option>
             <?php foreach ($events as $event): ?>
                 <option value="<?php echo (int) $event['id'] ?>"<?php echo $filters['event_id'] === (int) $event['id'] ? ' selected' : '' ?>><?php echo $h($event['title']) ?></option>
             <?php endforeach; ?>
         </select>
     </div>
-    <button class="btn btn-primary" type="submit"><?php echo $monitorLang['apply'] ?></button>
-    <a class="btn btn-link" href="/admin/monitoring"><?php echo $monitorLang['reset'] ?></a>
 </form>
 <hr>
 <?php if (!$videos): ?>
@@ -45,11 +43,9 @@ $sortLink = static function ($key) use ($filters, $monitorLang, $h) {
         <table class="table table-condensed table-striped" style="overflow-wrap:anywhere">
             <thead>
             <tr>
-                <th><?php echo $monitorLang['event'] ?></th>
-                <th><?php echo $monitorLang['competition'] ?></th>
+                <th><?php echo $monitorLang['event competition'] ?></th>
                 <th><?php echo $monitorLang['work'] ?></th>
                 <th><?php echo $monitorLang['file'] ?></th>
-                <th><?php echo $monitorLang['caption'] ?></th>
                 <th class="text-nowrap"><?php echo $sortLink('size') ?></th>
                 <th><?php echo $monitorLang['uploaded by'] ?></th>
                 <th class="text-nowrap"><?php echo $sortLink('date') ?></th>
@@ -59,22 +55,21 @@ $sortLink = static function ($key) use ($filters, $monitorLang, $h) {
             <tbody>
             <?php foreach ($videos as $video): ?>
                 <tr>
-                    <td><?php echo $h($video['event_title']) ?></td>
-                    <td><?php echo $h($video['competition_title']) ?></td>
+                    <td><?php echo $h($video['event_title']) ?> - <?php echo $h($video['competition_title']) ?></td>
                     <td>
+                        <?php $workLabel = trim((string) $video['work_title']) . (trim((string) ($video['work_author'] ?? '')) !== '' ? ' by ' . trim((string) $video['work_author']) : ''); ?>
                         <?php if ($video['work_url']): ?>
-                            <a href="<?php echo $h($video['work_url']) ?>"><?php echo $h($video['work_title']) ?></a>
+                            <a href="<?php echo $h($video['work_url']) ?>"><?php echo $h($workLabel) ?></a>
                         <?php else: ?>
-                            <?php echo $h($video['work_title']) ?>
+                            <?php echo $h($workLabel) ?>
                         <?php endif; ?>
                     </td>
                     <td><?php echo $h($video['filename']) ?></td>
-                    <td><?php echo $h($video['title']) ?></td>
                     <td class="text-nowrap"><?php echo $formatSize($video['filesize']) ?></td>
                     <td><?php echo $h($video['username'] ?? '#' . (int) $video['user_id']) ?></td>
                     <td><?php echo date('d.m.Y H:i', (int) $video['created_at']) ?></td>
                     <td class="text-nowrap">
-                        <a class="btn btn-xs btn-default" href="/work_video?id=<?php echo (int) $video['id'] ?>" target="_blank" rel="noopener noreferrer"><?php echo $monitorLang['watch'] ?></a>
+                        <a class="btn btn-xs btn-default" href="/work_video?id=<?php echo (int) $video['id'] ?>" target="_blank" rel="noopener noreferrer"><?php echo $monitorLang['open'] ?></a>
                         <?php if ($canDelete): ?>
                             <button type="button" class="btn btn-xs btn-danger" data-delete-video="<?php echo (int) $video['id'] ?>"><?php echo $monitorLang['delete'] ?></button>
                         <?php endif; ?>
