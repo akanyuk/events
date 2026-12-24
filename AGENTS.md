@@ -70,7 +70,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 ## Live voting stream API
 
-`POST /api/stream/admin-access` — подписанный server-to-server endpoint для админки stream: тело `{action:"access", alias, uid, ts}` (≤8192 байт), подпись `X-Stream-Signature` = HMAC-SHA256 от `"stream-admin-access\n" . <raw body>` с `sso.chat_secret`, окно `ts` ±300 с. Ответ `{ok:true, operator:bool}`; `operator` = uid проходит `chat_sso_user_allowed` и либо состоит в `events_managers` события, либо имеет глобальное право `events/manage`. Любой непустой `Origin` — `403`, не-POST — `405`, пустой секрет — `503`, неизвестный alias — `404`, отсутствующий uid — `401`. Помощник — `src/helpers/stream_admin_access.inc.php`, тесты — `tests/legacy/stream_admin_access_test.php` и `tests/integration/stream_admin_access_api_test.sh` (skip без приложения/БД).
+`POST /api/stream/admin-access` — подписанный server-to-server endpoint для админки stream: тело `{action:"access", alias, uid, ts}` (≤8192 байт), подпись `X-Stream-Signature` = HMAC-SHA256 от `"stream-admin-access\n" . <raw body>` с `sso.chat_secret`, окно `ts` ±300 с. Ответ `{ok:true, operator:bool}`; `operator` = uid проходит `chat_sso_user_allowed` и либо состоит в `events_managers` события, либо имеет глобальное право `events/manage`. Любой непустой `Origin` — `403`, не-POST — `405`, пустой секрет — `503`, неизвестный alias — `404`, отсутствующий uid — `401`. Помощник — `src/helpers/stream_admin_access.inc.php`, тесты — `tests/unit/StreamAdminAccessTest.php` и `tests/integration/stream_admin_access_api_test.sh` (skip без приложения/БД).
 
 `POST /api/stream/live-voting` — подписанный server-to-server endpoint для stream-фронтенда. Браузерные запросы к нему не принимаются: любой непустой `Origin` получает `403`, а метод кроме `POST` — `405`; ответы идут с `Cache-Control: no-store`. Тело — JSON не больше 8192 байт, обязательно с `action`, `alias` и целочисленным `ts`.
 
@@ -83,7 +83,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 - Для `myVotes` и `vote` нужен `uid > 0`: пользователь загружается из `users`, проверяется `chat_sso_user_allowed()` (гость, заблокированный, групповой и неподтверждённый аккаунт получают `401`). `vote` дополнительно требует, чтобы работа принадлежала этому событию; запись идёт через `vote::addLiveVoteForUser()` — `votekey` создаётся/находится по email, старый голос за ту же работу удаляется, новый пишется с `username`, `poster_ip` и `useragent`.
 - `client_ip` и `user_agent` приходят из stream (реальный адрес зрителя, а не адрес stream-сервера): IP валидируется `FILTER_VALIDATE_IP`, UA очищается от управляющих символов, обрезается до 512 байт и тримится; невалидный IP заменяется пустой строкой (в `doVote()` затем используется адрес запроса).
 - Состояние голосования (`live_voting::GetState()`) лежит в APCu (`live-voting-storage-key<eventID>`, TTL 1 час) и наполняется админкой events; `live_voting::IsAllowed()` разрешает голос только для работы из этого состояния. Без APCu голосование не работает.
-- Тесты: `php tests/legacy/live_voting_stream_test.php` (подпись, TTL-границы, разбор голоса, публичная проекция) и `bash tests/integration/live_voting_stream_api_test.sh` (endpoint через `php -S`; без БД или при отсутствии события `the_event` печатает `skip` и выходит с кодом 77).
+- Тесты: `vendor/bin/phpunit tests/unit/LiveVotingStreamTest.php` (подпись, TTL-границы, разбор голоса, публичная проекция) и `bash tests/integration/live_voting_stream_api_test.sh` (endpoint через `php -S`; без БД или при отсутствии события `the_event` печатает `skip` и выходит с кодом 77).
 
 ## Live voting: текущая работа
 
@@ -107,7 +107,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Публичная страница `/live_voting/<event>` (`internal_api.php` → `liveVoting()`, шаблон `main/live_voting.tpl`) использует то же явное current: `state.current` — его id, `state.currentAnnounce` — `NOW: <position>. <title>` для текущей работы (или `null`, когда её нет), строка текущей работы выделена и получает бейдж `CURRENT`, а `stateHash` включает current, поэтому страница обновляется при его смене.
 
-Тесты current: `bash tests/markup/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/markup/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/legacy/live_voting_stream_test.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
+Тесты current: `bash tests/markup/live_voting_admin_markup_test.sh` (звезда, `currentWorkID`, `clearCurrent`, отсутствие подписи `CURRENT`) и `bash tests/markup/live_voting_current_markup_test.sh` (`live_voting_stream_current_work` на публичной странице, бейдж `CURRENT`). `tests/unit/LiveVotingStreamTest.php` дополнительно проверяет явный `current`, `null` без работ и `current` вне `works`, а также категорию из объявления.
 
 ## CORS для 53c-эндпоинтов
 
@@ -180,7 +180,7 @@ Prepared statements отсутствуют: подставляйте `intval()` 
 
 Админка: поле «Reception announcement for Telegram» в форме конкурса и read-only блок «Telegram posts» (последние 10 записей по управляемым событиям) на главной `/admin`. Новых прав не требуется.
 
-Тесты: `php tests/legacy/telegram_test.php` (рендер, чаты, окна, HMAC, expiry) и `bash tests/integration/telegram_outbox_api_test.sh` (405/403/400, подпись/TTL, pull/ack; без `telegram.worker_secret` — skip после проверок метода и Origin).
+Тесты: `vendor/bin/phpunit tests/unit/TelegramTest.php` (рендер, чаты, окна, HMAC, expiry) и `bash tests/integration/telegram_outbox_api_test.sh` (405/403/400, подпись/TTL, pull/ack; без `telegram.worker_secret` — skip после проверок метода и Origin).
 
 ## Key Directories
 
@@ -278,13 +278,13 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `empty.sql` | Схема + seed (admin/admin, роли `dm-000.base`, `dm-100.admin`) |
 | `migration/{latest,archive}.sql` | Ручные миграции (runner'а нет) |
 | `docker-compose.yml`, `docker/php/Dockerfile`, `docker/nginx/config/nginx.conf` | Окружение |
-| `tests/legacy/live_voting_stream_test.php` | Legacy TAP-скрипт подписи, TTL и публичной проекции live-voting (`current`, категория) |
-| `tests/legacy/stream_admin_access_test.php` | Legacy TAP-скрипт подписи, TTL и правила «менеджер события или events/manage» |
+| `tests/unit/LiveVotingStreamTest.php` | PHPUnit-тест подписи, TTL и публичной проекции live-voting (`current`, категория) |
+| `tests/unit/StreamAdminAccessTest.php` | PHPUnit-тест подписи, TTL и правила «менеджер события или events/manage» |
 | `tests/integration/stream_admin_access_api_test.sh` | Smoke `POST /api/stream/admin-access`: отказы, устаревший `ts`, плюс позитивный кейс через `EVENTS_API_TEST_ALIAS`/`UID` (skip без приложения/БД) |
 | `tests/integration/live_voting_stream_api_test.sh` | Smoke `POST /api/stream/live-voting` (skip без приложения/БД) |
 | `tests/markup/live_voting_admin_markup_test.sh` | Маркап звезды current в админке, `setCurrent`/`clearCurrent`, отсутствие подписи `CURRENT` |
 | `tests/markup/live_voting_current_markup_test.sh` | Явный current на публичной странице `/live_voting`: бейдж `CURRENT`, `live_voting_stream_current_work` |
-| `tests/legacy/telegram_test.php` | Legacy TAP-скрипт рендера 5 сообщений, чатов, окон, HMAC и expiry |
+| `tests/unit/TelegramTest.php` | PHPUnit-тест рендера 5 сообщений, чатов, окон, HMAC и expiry |
 | `tests/integration/telegram_outbox_api_test.sh` | Smoke `POST /api/telegram/outbox`: 405/403/503, подпись/TTL, pull/ack (skip без секрета/БД) |
 | `tests/unit/ApiCorsTest.php` | PHPUnit-тест матчинга origin для 53c, набора CORS-заголовков, отсутствия `*` при credentials |
 | `tests/unit/MonitoringTest.php` | PHPUnit-тест админки Monitoring: запросы, фильтры, рендер и удаление видео |
@@ -292,7 +292,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 | `phpunit.xml.dist`, `tests/bootstrap.php`, `tests/support/TestCase.php` | Конфигурация PHPUnit 9.6, bootstrap с `SRC_ROOT`, базовый `TestCase` (`tmpDir`, `rootPath`) |
 | `.github/workflows/tests.yml` | CI на PHP 7.4: `tests/run.sh unit legacy markup` |
 | `tests/integration/api_cors_http_test.sh` | Smoke CORS `get53c`/`upload53c` и `OPTIONS` (skip без приложения/БД) |
-| `tests/legacy/subdomain_alias_test.php` | Тест subdomain aliases |
+| `tests/unit/SubdomainAliasTest.php` | Тест subdomain aliases |
 
 ## Runtime/Tooling Preferences
 
@@ -319,7 +319,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 ```bash
 make test                                          # unit + legacy
 make test-markup                                   # markup
-php tests/legacy/subdomain_alias_test.php          # legacy-скрипт можно запустить напрямую
+vendor/bin/phpunit tests/unit/SubdomainAliasTest.php  # один PHPUnit-класс
 bash tests/integration/live_voting_stream_api_test.sh   # endpoint; без БД/события — skip, код 77
 EVENTS_API_TEST_URL=http://localhost make test-integration
 vendor/bin/phpunit --filter MonitoringTest          # один PHPUnit-класс

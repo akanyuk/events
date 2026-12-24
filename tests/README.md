@@ -41,20 +41,20 @@ make test-all          # всё
 |---|---|
 | `tests/unit/ApiCorsTest.php` | мигрирован (пилот) |
 | `tests/unit/MonitoringTest.php` | мигрирован (пилот) |
+| `tests/unit/SecurityCriticalTest.php` | мигрирован (priority 1) |
+| `tests/unit/SecurityHighTest.php` | мигрирован (priority 1) |
+| `tests/unit/SecurityMediumTest.php` | мигрирован (priority 1) |
+| `tests/unit/AuthCookieMigrationTest.php` | мигрирован (priority 1) |
+| `tests/unit/ChatSsoTest.php` | мигрирован (priority 1) |
+| `tests/unit/LiveVotingStreamTest.php` | мигрирован (priority 1) |
+| `tests/unit/StreamAdminAccessTest.php` | мигрирован (priority 1) |
+| `tests/unit/TelegramTest.php` | мигрирован (priority 1) |
+| `tests/unit/SubdomainAliasTest.php` | мигрирован (priority 1) |
 
 ### legacy (ожидает миграции в unit)
 
 | Тест | Приоритет |
 |---|---|
-| `tests/legacy/security_critical_test.php` | 1 |
-| `tests/legacy/security_high_test.php` | 1 |
-| `tests/legacy/security_medium_test.php` | 1 |
-| `tests/legacy/auth_cookie_migration_test.php` | 1 |
-| `tests/legacy/chat_sso_test.php` | 1 |
-| `tests/legacy/live_voting_stream_test.php` | 1 |
-| `tests/legacy/stream_admin_access_test.php` | 1 |
-| `tests/legacy/telegram_test.php` | 1 |
-| `tests/legacy/subdomain_alias_test.php` | 1 |
 | `tests/legacy/release_archive_test.php` | 2 |
 | `tests/legacy/release_seven_test.php` | 2 |
 | `tests/legacy/release_zip_test.php` | 2 |
