@@ -315,7 +315,7 @@ Composer-скрипты выполняются **на хосте** (в PHP-ко�
 - `browser` — Chromium headless (`tests/browser/`).
 - `all` — все группы.
 
-Конвенция завершения: `0` — успех, `77` — skip (тест сам сообщает `skip - причина`), прочее — провал. `EVENTS_TEST_STRICT=1` превращает skip в провал (CI). CI — `.github/workflows/tests.yml` (PHP 7.4, `tests/run.sh unit markup`).
+Конвенция завершения: `0` — успех, `77` — skip (тест сам сообщает `skip - причина`), прочее — провал. После `Summary:` раннер выводит блок `Skipped:` с причиной каждого пропуска (для shell — из `skip - ...`, для PHPUnit — из teamcity-лога через `tests/support/teamcity_skips.php`). `EVENTS_TEST_STRICT=1` превращает skip в провал (CI). CI — `.github/workflows/tests.yml` (PHP 7.4, `tests/run.sh unit markup`).
 
 ```bash
 make test                                          # unit

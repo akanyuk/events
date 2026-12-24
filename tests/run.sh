@@ -23,6 +23,41 @@ passed=0
 failed=0
 skipped=0
 failed_names=()
+skipped_reasons=()
+
+shell_skip_reason()
+{
+    local output="$1"
+    local line=""
+    local reason="(no reason)"
+    if [ -n "$output" ] && [ -s "$output" ]; then
+        line="$(grep -a '^skip - ' "$output" 2>/dev/null | tail -n 1 || true)"
+        if [ -n "$line" ]; then
+            reason="${line#skip - }"
+            reason="$(printf '%s' "$reason" | tr '\n\r' '  ' | sed 's/[[:space:]]\+/ /g; s/^ //; s/ $//')"
+            [ -n "$reason" ] || reason="(no reason)"
+        fi
+    fi
+    printf '%s' "$reason"
+}
+
+collect_unit_skips()
+{
+    local tc="$1"
+    local expected="$2"
+    local parsed=0
+    local line label reason
+    if [ -s "$tc" ]; then
+        while IFS=$'\t' read -r label reason; do
+            [ -n "$label" ] || continue
+            skipped_reasons+=("$label — $reason")
+            parsed=$((parsed + 1))
+        done < <(php "$ROOT/tests/support/teamcity_skips.php" "$tc")
+    fi
+    if [ "$parsed" -lt "$expected" ]; then
+        skipped_reasons+=("unit — (no reason)")
+    fi
+}
 
 record()
 {
@@ -36,6 +71,7 @@ record()
             ;;
         77)
             skipped=$((skipped + 1))
+            skipped_reasons+=("$name — $(shell_skip_reason "$output")")
             echo "skip - $name"
             ;;
         *)
@@ -63,6 +99,7 @@ run_unit()
 {
     local out="$TMP_DIR/phpunit.out"
     local xml="$TMP_DIR/phpunit.xml"
+    local tc="$TMP_DIR/phpunit.teamcity"
     local rc=0
 
     if [ ! -x "$ROOT/vendor/bin/phpunit" ]; then
@@ -70,7 +107,7 @@ run_unit()
         return
     fi
 
-    vendor/bin/phpunit --log-junit "$xml" >"$out" 2>&1 || rc=$?
+    vendor/bin/phpunit --log-junit "$xml" --log-teamcity "$tc" >"$out" 2>&1 || rc=$?
     if [ "$rc" -ne 0 ] || [ ! -s "$xml" ]; then
         record 1 "unit" "$out"
         return
@@ -93,12 +130,17 @@ run_unit()
     fi
     if [ "$skipped_tests" -gt 0 ] && [ "$STRICT" = "1" ]; then
         record 1 "unit ($tests tests, $skipped_tests skipped not allowed)" "$out"
+        skipped=$((skipped + skipped_tests))
+        collect_unit_skips "$tc" "$skipped_tests"
         return
     fi
 
     passed=$((passed + 1))
     echo "ok - unit ($tests tests, $skipped_tests skipped)"
     skipped=$((skipped + skipped_tests))
+    if [ "$skipped_tests" -gt 0 ]; then
+        collect_unit_skips "$tc" "$skipped_tests"
+    fi
 }
 
 run_markup()
@@ -155,6 +197,12 @@ done
 
 echo
 echo "Summary: passed $passed, failed $failed, skipped $skipped"
+if [ "${#skipped_reasons[@]}" -gt 0 ]; then
+    echo "Skipped:"
+    for reason in "${skipped_reasons[@]}"; do
+        echo "  - $reason"
+    done
+fi
 if [ "$failed" -gt 0 ]; then
     echo "Failed: ${failed_names[*]}"
     exit 1
