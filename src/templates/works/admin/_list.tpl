@@ -172,15 +172,3 @@ $releaseBase = NFW::i()->base_path . 'admin/works_media?action=make_release&reco
         <div class="wa-total text-muted"></div>
     </div>
 </div>
-<div id="wa-note-dialog" class="wa-dialog" role="dialog" aria-modal="true" hidden>
-    <div class="wa-dialog-box">
-        <h4>Delete personal note?</h4>
-        <p>Are you sure you want to delete this personal note?</p>
-        <div id="wa-note-view" class="wa-note-view"></div>
-        <div id="wa-note-error" class="text-danger" role="alert" hidden></div>
-        <div class="wa-dialog-actions">
-            <button type="button" class="btn btn-danger pull-left" id="wa-note-delete">Delete</button>
-            <button type="button" class="btn btn-default" id="wa-note-cancel">Cancel</button>
-        </div>
-    </div>
-</div>

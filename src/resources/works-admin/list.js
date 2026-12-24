@@ -4,11 +4,6 @@ function initWorksList(root, config) {
     const select = root.querySelector('#filter-compo');
     const batch = root.querySelector('.wa-batch');
     const empty = root.querySelector('.wa-empty');
-    const dialog = document.getElementById('wa-note-dialog');
-    const noteView = document.getElementById('wa-note-view');
-    const remove = document.getElementById('wa-note-delete');
-    const cancel = document.getElementById('wa-note-cancel');
-    const error = document.getElementById('wa-note-error');
     const filters = {
         all: () => true,
         approved: r => r.dataset.voting === '1' && r.dataset.eligible === '1',
@@ -104,11 +99,8 @@ function initWorksList(root, config) {
         if (note) {
             event.preventDefault();
             const row = note.closest('.wa-row');
-            dialog.dataset.id = row.dataset.id;
-            noteView.textContent = row.dataset.comment || '';
-            error.hidden = true;
-            dialog.hidden = false;
-            cancel.focus();
+            const message = 'Delete personal note?\n\n' + (row.dataset.comment || '') + '\n\nThis action cannot be undone.';
+            if (window.confirm(message)) deleteNote(row);
         }
     });
     select.addEventListener('change', () => {
@@ -116,17 +108,9 @@ function initWorksList(root, config) {
         persist();
         refresh();
     });
-    function closeDialog() {
-        dialog.hidden = true;
-        const trigger = root.querySelector('.wa-note[data-note="' + dialog.dataset.id + '"]');
-        if (trigger) trigger.focus();
-    }
-    function deleteNote() {
-        const row = rows().find(r => r.dataset.id === dialog.dataset.id);
-        if (!row) return;
-        const buttons = dialog.querySelectorAll('button');
-        buttons.forEach(button => button.disabled = true);
-        error.hidden = true;
+    function deleteNote(row) {
+        const button = row.querySelector('.wa-note');
+        if (button) button.disabled = true;
         fetch(config.noteUrl + row.dataset.id, {
             method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'},
             body: new URLSearchParams({set: '0', comment: ''})
@@ -136,21 +120,11 @@ function initWorksList(root, config) {
         }).then(() => {
             row.dataset.comment = '';
             row.dataset.marked = '0';
-            const button = row.querySelector('.wa-note');
             if (button) button.remove();
-            dialog.hidden = true;
             refresh();
         }).catch(() => {
-            error.textContent = 'Could not delete personal note. Please try again.';
-            error.hidden = false;
-        }).finally(() => buttons.forEach(button => button.disabled = false));
-    }
-    if (dialog) {
-        remove.addEventListener('click', deleteNote);
-        cancel.addEventListener('click', closeDialog);
-        dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !dialog.hidden) closeDialog();
+            if (button) button.disabled = false;
+            window.alert('Could not delete personal note. Please try again.');
         });
     }
     refresh();
