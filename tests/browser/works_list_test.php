@@ -113,12 +113,15 @@ window.UpdateHeaderUnread = function () {};
     root.querySelector('.wa-row[data-id="2"] .wa-thumb').click();
     check(calls.length === before + 1 && calls[before][0] === 'preview?id=2' &&
         calls[before][1].method === 'POST', 'preview request');
-    await until(()=>previewIframe.srcdoc === '<p>preview 2</p>' && !previewIframe.hidden && previewState.hidden,
+    await until(()=>previewIframe.srcdoc === '<p>preview 2</p>' && !previewIframe.hidden && previewState.hidden &&
+        getComputedStyle(previewState).display === 'none' && getComputedStyle(previewIframe).display !== 'none',
         'preview content shown: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, hidden: previewIframe.hidden, state: previewState.textContent, stateHidden: previewState.hidden}));
     root.querySelector('.wa-row[data-id="1"] .wa-thumb').click();
-    await until(()=>previewState.textContent === 'No media to preview' && !previewState.hidden && previewIframe.hidden, 'empty preview message');
+    await until(()=>previewState.textContent === 'No media to preview' && !previewState.hidden && previewIframe.hidden &&
+        getComputedStyle(previewState).display !== 'none' && getComputedStyle(previewIframe).display === 'none', 'empty preview message');
     root.querySelector('.wa-row[data-id="3"] .wa-thumb').click();
-    await until(()=>previewState.textContent === 'Could not load preview' && !previewState.hidden && previewIframe.hidden, 'preview error message');
+    await until(()=>previewState.textContent === 'Could not load preview' && !previewState.hidden && previewIframe.hidden &&
+        getComputedStyle(previewState).display !== 'none' && getComputedStyle(previewIframe).display === 'none', 'preview error message');
     document.body.dataset.result='passed';
 })().catch(err=>document.body.dataset.result=err.message);
 </script>
