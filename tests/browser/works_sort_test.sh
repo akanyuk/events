@@ -31,14 +31,14 @@ function check(ok, message) { if (!ok) throw Error(message); }
 let request, refreshed = false;
 const pending = $.Deferred();
 $.ajax = options => { request = options; return pending; };
-initWorksSort(root, {sortUrl:'/order', lang:{up:'Up', down:'Down', saveOrder:'Save', cancel:'Cancel', failed:'Failed'}}, () => {
+initWorksSort(root, {sortUrl:'/order'}, () => {
     refreshed = true;
     group.querySelector('[data-id="13"]').hidden = true;
 });
 group.querySelector('.wa-sort').click();
 check(ids('.wa-row:visible') === '11,13', 'include hidden voter, exclude non-voter');
 check(root.querySelector('.wa-toolbar').inert && root.querySelector('[data-id="8"]').inert, 'lock other actions');
-group.querySelector('[aria-label="Down"]').click();
+group.querySelector('[aria-label="Move down"]').click();
 check(ids('.wa-row:visible') === '13,11', 'move across non-voter');
 group.querySelector('.wa-save-order').click();
 check(request.url === '/order' && request.type === 'POST', 'endpoint');

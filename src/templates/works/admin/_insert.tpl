@@ -15,7 +15,7 @@
             </div>
             <div class="modal-footer">
                 <button id="works-insert-submit" type="button"
-                        class="btn btn-primary"><?php echo htmlspecialchars($lang_admin_works['saveChanges']) ?></button>
+                        class="btn btn-primary">Save changes</button>
             </div>
         </div>
     </div>

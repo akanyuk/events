@@ -5,7 +5,6 @@
  * @var array $records
  * @var int $defaultCompetition
  */
-include SRC_ROOT . '/lang/English/admin_works.php';
 NFW::i()->assign('page_title', $event['title'] . ' / works');
 NFW::i()->registerResource('jquery.activeForm');
 NFW::i()->registerResource('jquery.ui.interactions');
@@ -17,10 +16,9 @@ NFW::i()->registerResource('works-admin/sort.js');
 NFW::i()->registerResource('works-admin/list.js');
 NFW::i()->breadcrumb = [
     ['url' => 'admin/events?action=update&record_id=' . $event['id'], 'desc' => $event['title']],
-    ['desc' => $lang_admin_works['works']],
+    ['desc' => 'Works'],
 ];
 $config = [
-    'lang' => $lang_admin_works,
     'noteUrl' => $Module->formatURL('my_status') . '&record_id=',
     'readUrl' => $Module->formatURL('mark_read'),
     'sortUrl' => $Module->formatURL('set_pos'),

@@ -13,8 +13,6 @@ if (!is_file(SRC_ROOT . '/templates/works/admin/_list.tpl')) {
     echo "not ok - no interactive list of works\n";
     exit(1);
 }
-require SRC_ROOT . '/lang/English/admin_works.php';
-$lang = $lang_admin_works;
 $canRelease = true;
 $updateUrl = '/admin/works?action=update&record_id=';
 $event = ['id' => 73, 'title' => 'Festival', 'is_release_disabled' => 0];
@@ -59,7 +57,7 @@ const sync = value => ({then: fn => sync(fn(value)), catch() { return this; }, f
 window.fetch = (url, opts) => {calls.push([url, opts]); return sync({ok: true, json: () => sync({unread: 0})});};
 window.UpdateHeaderUnread = function () {};
 (async()=>{
-    initWorksList(root, {lang: <?= json_encode($lang) ?>, noteUrl:'note?id=', readUrl:'read'});
+    initWorksList(root, {noteUrl:'note?id=', readUrl:'read'});
     check(ids()==='1,2,3,4','initial list');
     check(!root.querySelector('record') && root.querySelector('.wa-name').textContent.includes('<record>'),'escaped title');
     check(document.documentElement.scrollWidth <= innerWidth, 'horizontal overflow');

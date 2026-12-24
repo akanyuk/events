@@ -1,5 +1,4 @@
 function initWorksList(root, config) {
-    const lang = config.lang;
     const rows = () => Array.from(root.querySelectorAll('.wa-row'));
     const groupRows = group => Array.from(group.children).filter(el => el.classList.contains('wa-row'));
     const select = root.querySelector('#filter-compo');
@@ -55,7 +54,7 @@ function initWorksList(root, config) {
             const ratio = group.querySelector('.wa-ratio');
             const words = group.querySelector('.wa-ratio-word');
             if (ratio) ratio.firstChild.textContent = (state.filter === 'all' ? ratio.dataset.verified : visible.length) + '/' + ratio.dataset.total + ' ';
-            if (words) words.textContent = state.filter === 'all' ? lang.verified : lang.shown;
+            if (words) words.textContent = state.filter === 'all' ? 'verified' : 'shown';
         });
         const missing = scoped.filter(r => filters[state.filter](r) && r.dataset.missing === '1');
         const ready = missing.filter(r => r.dataset.files === '1').length;
@@ -139,13 +138,13 @@ function initWorksList(root, config) {
             row.dataset.marked = set && value ? '1' : '0';
             const button = row.querySelector('.wa-note');
             button.classList.toggle('wa-note-on', set && !!value);
-            const label = set && value ? lang.editNote : lang.addNote;
+            const label = set && value ? 'Edit personal note' : 'Add personal note';
             button.title = label;
             button.setAttribute('aria-label', label);
             closeDialog();
             refresh();
         }).catch(() => {
-            error.textContent = lang.error;
+            error.textContent = 'Could not save changes. Please try again.';
             error.hidden = false;
         }).finally(() => buttons.forEach(button => button.disabled = false));
     }
@@ -160,12 +159,10 @@ function initWorksList(root, config) {
     }
     refresh();
     if (typeof initWorksReleases === 'function') {
-        initWorksReleases(root, {
-            lang: lang, releaseUrl: config.releaseUrl
-        }, refresh);
+        initWorksReleases(root, {releaseUrl: config.releaseUrl}, refresh);
     }
     if (typeof initWorksSort === 'function') {
-        initWorksSort(root, {lang: lang, sortUrl: config.sortUrl}, refresh);
+        initWorksSort(root, {sortUrl: config.sortUrl}, refresh);
     }
     if (history.state && typeof history.state.worksY === 'number') {
         requestAnimationFrame(() => window.scrollTo(0, history.state.worksY));

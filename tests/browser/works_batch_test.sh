@@ -19,8 +19,6 @@ cat <<'HTML'
 const root = document.querySelector('#event-works');
 const batch = root.querySelector('.wa-batch'), report = root.querySelector('.wa-report');
 const groups = root.querySelectorAll('.wa-group');
-const lang = {download:'Download', created:'Created', skipped:'Skipped', failed:'Failed',
-    progress:'Processing', unknown:'Unknown', noFiles:'No files'};
 function row(id, missing = 1, files = 1, group = groups[0]) {
     const el = document.createElement('div');
     el.className = 'wa-row';
@@ -55,7 +53,7 @@ window.fetch = async (url, opts) => {
 };
 function check(ok, message) { if (!ok) throw new Error(message); }
 async function test() {
-    initWorksReleases(root, {lang, releaseUrl:'/release/'}, () => refreshed());
+    initWorksReleases(root, {releaseUrl:'/release/'}, () => refreshed());
     root.classList.add('wa-sorting');
     batch.click(); single.click();
     check(!requests.length && report.hidden, 'started while sorting');
@@ -65,7 +63,7 @@ async function test() {
     single.click();
     batch.click();
     check(root.classList.contains('wa-busy') && requests.length === 1, 'overlapping requests');
-    check(!report.hidden && report.textContent.includes('Processing 1/5'), 'missing progress');
+    check(!report.hidden && report.textContent.includes('Creating archive 1/5'), 'missing progress');
     unblock();
     await done;
     check(!root.classList.contains('wa-busy') && !batch.disabled, 'still busy');
@@ -77,7 +75,7 @@ async function test() {
     check(other.querySelector('a').getAttribute('href') === '/b.zip' && other.dataset.missing === '0' &&
         other.dataset.issue === '1' && other.querySelector('.wa-gap'), 'existing release or unrelated gap');
     for (const text of ['Created: 1','Skipped: 2','Failed: 2','Work 1','Work 2','Work 3','Work 4','Work 5',
-        '<b>warning</b>','No files','<b>disk full</b>','Unknown']) check(report.textContent.includes(text), text);
+        '<b>warning</b>','No files','<b>disk full</b>','Archive status unknown. Refresh to check.']) check(report.textContent.includes(text), text);
     check(!report.querySelector('b'), 'unsafe report HTML');
     const next = new Promise(resolve => refreshed = resolve);
     single.querySelector('span').click();

@@ -1,5 +1,6 @@
 function initWorksSort(root, config, refresh) {
-    const $root = $(root), lang = config.lang;
+    const $root = $(root);
+    const labels = {cancel: 'Cancel', saveOrder: 'Save order', up: 'Move up', down: 'Move down', failed: 'Failed'};
     const voters = '.wa-row[data-voting="1"]';
 
     $root.on('click', '.wa-sort', function (event) {
@@ -24,13 +25,13 @@ function initWorksSort(root, config, refresh) {
 
         const $actions = $('<div class="wa-order-actions">').appendTo($group.children('.wa-compo'));
         const $error = $('<span role="alert" class="text-danger">').appendTo($actions);
-        const $cancel = $('<button type="button" class="btn btn-default wa-cancel-order">').text(lang.cancel).appendTo($actions);
-        const $save = $('<button type="button" class="btn btn-primary wa-save-order">').text(lang.saveOrder).appendTo($actions);
+        const $cancel = $('<button type="button" class="btn btn-default wa-cancel-order">').text(labels.cancel).appendTo($actions);
+        const $save = $('<button type="button" class="btn btn-primary wa-save-order">').text(labels.saveOrder).appendTo($actions);
         $voters.prepend('<span class="wa-grip fas fa-grip-vertical" aria-hidden="true"></span>');
         const $moves = $('<div class="wa-order-moves">');
         ['up', 'down'].forEach(function (direction) {
             $('<button type="button" class="btn btn-default btn-sm">')
-                .attr('aria-label', lang[direction]).addClass('wa-move-' + direction)
+                .attr('aria-label', labels[direction]).addClass('wa-move-' + direction)
                 .append('<i aria-hidden="true" class="fas fa-arrow-' + direction + '"></i>').appendTo($moves);
         });
         $voters.append($moves);
@@ -71,7 +72,7 @@ function initWorksSort(root, config, refresh) {
         function failed(response) {
             $group.sortable('enable');
             $actions.add($voters).removeAttr('inert');
-            $error.text(response && response.errors && response.errors.general || lang.failed);
+            $error.text(response && response.errors && response.errors.general || labels.failed);
         }
         $save.on('click', function () {
             if ($actions.is('[inert]')) return;

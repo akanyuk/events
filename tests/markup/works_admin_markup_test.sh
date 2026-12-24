@@ -9,11 +9,15 @@ UPDATE="$ROOT/src/templates/works/admin/update.tpl"
 grep -q 'wa-group' "$LIST" && grep -q 'platform-format' "$LIST" && grep -q 'video-indicators' "$LIST" || { echo 'not ok - shared group columns missing'; exit 1; }
 grep -q 'grid-template-columns' "$CSS" || { echo 'not ok - shared column grid missing'; exit 1; }
 grep -q 'works-admin/list.css' "$ADMIN" && grep -q 'works-admin/list.js' "$ADMIN" || { echo 'not ok - list resources not registered'; exit 1; }
-grep -q "lang/English/admin_works.php" "$ADMIN" && ! grep -q "getLang('admin_works')" "$ADMIN" || { echo 'not ok - works list labels must always be English'; exit 1; }
-if [ -e "$ROOT/src/lang/Russian/admin_works.php" ]; then
-    echo 'not ok - works list Russian labels must not be available'
+if [ -e "$ROOT/src/lang/English/admin_works.php" ] || [ -e "$ROOT/src/lang/Russian/admin_works.php" ]; then
+    echo 'not ok - works list must not use a language file'
     exit 1
 fi
+if grep -q 'lang_admin_works\|lang/English/admin_works' "$ADMIN" "$LIST" "$ROOT/src/templates/works/admin/_insert.tpl"; then
+    echo 'not ok - works list texts must be defined directly in templates and code'
+    exit 1
+fi
+grep -q 'Create releases' "$LIST" && grep -q 'Save changes' "$ROOT/src/templates/works/admin/_insert.tpl" || { echo 'not ok - direct English labels missing'; exit 1; }
 if grep -q 'class="fa-youtube"' "$LIST" || grep -q '\.video-indicators \.fa-youtube' "$CSS"; then
     echo 'not ok - YouTube wrapper must not reuse the legacy Font Awesome icon class'
     exit 1

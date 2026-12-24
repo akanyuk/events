@@ -1,5 +1,9 @@
 function initWorksReleases(root, config, refresh) {
-    const {lang, releaseUrl} = config;
+    const releaseUrl = config.releaseUrl;
+    const labels = {
+        download: 'Download', created: 'Created', skipped: 'Skipped', failed: 'Failed',
+        progress: 'Creating archive', unknown: 'Archive status unknown. Refresh to check.', noFiles: 'No files'
+    };
     const batch = root.querySelector('.wa-batch');
     const report = root.querySelector('.wa-report');
 
@@ -9,14 +13,14 @@ function initWorksReleases(root, config, refresh) {
 
         const link = row.querySelector('a.wa-release');
         link.href = url;
-        link.title = lang.download;
-        link.setAttribute('aria-label', lang.download);
+        link.title = labels.download;
+        link.setAttribute('aria-label', labels.download);
         link.classList.add('wa-ready');
         const icon = document.createElement('i');
         icon.className = 'fas fa-download';
         icon.setAttribute('aria-hidden', 'true');
         const label = document.createElement('span');
-        label.textContent = lang.download;
+        label.textContent = labels.download;
         link.replaceChildren(icon, label);
         row.dataset.missing = '0';
         if (row.dataset.emptyOther === '1') {
@@ -27,7 +31,7 @@ function initWorksReleases(root, config, refresh) {
     }
 
     async function create(row, single) {
-        if (row.dataset.files === '0') return ['skipped', lang.noFiles];
+        if (row.dataset.files === '0') return ['skipped', labels.noFiles];
         const response = await fetch(releaseUrl + row.dataset.id, {
             method: 'POST',
             headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -36,13 +40,13 @@ function initWorksReleases(root, config, refresh) {
         const data = await response.json();
         if (response.ok && data.result === 'skipped') {
             if (data.reason === 'exists' && setDownload(row, data.url)) return ['skipped'];
-            if (data.reason === 'no_files') return ['skipped', lang.noFiles];
+            if (data.reason === 'no_files') return ['skipped', labels.noFiles];
             if (data.reason === 'ineligible' || data.reason === 'disabled') return ['skipped'];
         }
         if (response.ok && data.result === 'success' && setDownload(row, data.url)) {
             return ['created', ...(Array.isArray(data.warnings) ? data.warnings : [])];
         }
-        return ['failed', data.errors && data.errors.general || lang.unknown];
+        return ['failed', data.errors && data.errors.general || labels.unknown];
     }
 
     async function run(rows, single) {
@@ -57,16 +61,16 @@ function initWorksReleases(root, config, refresh) {
         try {
             for (const [index, row] of rows.entries()) {
                 const name = row.querySelector('.wa-name').textContent.trim();
-                summary.textContent = `${lang.progress} ${index + 1}/${rows.length}: ${name}`;
-                const [status, ...details] = await create(row, single).catch(() => ['failed', lang.unknown]);
+                summary.textContent = `${labels.progress} ${index + 1}/${rows.length}: ${name}`;
+                const [status, ...details] = await create(row, single).catch(() => ['failed', labels.unknown]);
                 count[status]++;
                 const item = document.createElement('li');
-                item.textContent = [`${lang[status]}: ${name}`, ...details].join(' — ');
+                item.textContent = [`${labels[status]}: ${name}`, ...details].join(' — ');
                 if (status === 'failed') item.className = 'text-danger';
                 else if (details.length) item.className = 'text-warning';
                 list.appendChild(item);
             }
-            summary.textContent = Object.keys(count).map(key => `${lang[key]}: ${count[key]}`).join(' · ');
+            summary.textContent = Object.keys(count).map(key => `${labels[key]}: ${count[key]}`).join(' · ');
         } finally {
             root.classList.remove('wa-busy');
             if (batch) batch.disabled = false;
