@@ -40,6 +40,40 @@ function admin_work_review(array $work, int $now): array {
     ];
 }
 
+function admin_work_format_countdown(int $seconds): string {
+    if ($seconds < 60) return 'less than 1m';
+    $minutes = intdiv($seconds, 60);
+    if ($minutes < 60) return $minutes . 'm';
+    $hours = intdiv($minutes, 60);
+    $minutes %= 60;
+    if ($hours < 24) return $hours . 'h' . ($minutes ? ' ' . $minutes . 'm' : '');
+    $days = intdiv($hours, 24);
+    $hours %= 24;
+    return $days . 'd' . ($hours ? ' ' . $hours . 'h' : '');
+}
+
+function admin_work_status_change(array $competition, int $now): array {
+    $changes = [
+        'reception_from' => 'Reception starts',
+        'reception_to' => 'Reception ends',
+        'voting_from' => 'Voting starts',
+        'voting_to' => 'Voting ends',
+    ];
+    $next = null;
+    foreach ($changes as $field => $label) {
+        $time = (int)($competition[$field] ?? 0);
+        if ($time > $now && ($next === null || $time < $next['time'])) {
+            $next = ['field' => $field, 'label' => $label, 'time' => $time];
+        }
+    }
+    if ($next === null) return ['text' => 'No upcoming changes', 'urgent' => false];
+    $seconds = max(0, $next['time'] - $now);
+    return [
+        'text' => $next['label'] . ' in ' . admin_work_format_countdown($seconds),
+        'urgent' => $seconds <= 3600,
+    ];
+}
+
 function admin_work_order_valid(array $submitted, array $expectedIds): bool {
     if (!$submitted || count($submitted) !== count($expectedIds)) return false;
     foreach ($submitted as $id) {

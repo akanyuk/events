@@ -6,8 +6,9 @@ if (!trim((string)shell_exec('command -v chromium'))) {
     exit(77);
 }
 require_once SRC_ROOT . '/helpers/admin_works_list.inc.php';
-class WorksListTestNFW { public $base_path = '/'; public static function i() { return new self(); } }
+class WorksListTestNFW { public $base_path = '/'; public $actual_date = 100; public static function i() { return new self(); } }
 class_alias('WorksListTestNFW', 'NFW');
+class_alias('WorksListTestNFW', 'NFWX');
 $Module = new class { public function formatURL($action) { return '/admin/works?action=' . $action; } };
 if (!is_file(SRC_ROOT . '/templates/works/admin/_list.tpl')) {
     echo "not ok - no interactive list of works\n";
@@ -27,6 +28,7 @@ foreach ([1 => 1, 2 => 3, 3 => 2, 4 => 1] as $id => $status) {
         'platform' => 'ZX Spectrum', 'format' => str_repeat('fmt', 30), 'works_type' => 'music',
         'status' => $status, 'status_info' => ['release' => $status === 1, 'voting' => $status === 1,
             'desc' => $status === 1 ? 'Verified' : 'Other', 'css-class' => $status === 1 ? 'success' : 'warning'],
+        'reception_from' => 0, 'reception_to' => 200, 'voting_from' => 300, 'voting_to' => 400,
         'links' => [], 'audio_files' => $id === 1 ? [['id' => 7]] : [], 'screenshot' => false,
         'release_files' => [['id' => 7]], 'release_link' => false, 'video_count' => 0,
         'unread' => $id === 2 ? 3 : 0, 'managers_notes_comment' => $id === 1 ? 'x"><script>bad()</script>' : '',
@@ -62,6 +64,11 @@ window.UpdateHeaderUnread = function () {};
     const eventLink=root.querySelector('.wa-heading h1 small a');
     check(eventLink && eventLink.textContent==='Festival' && eventLink.getAttribute('href')==='/admin/events?action=update&record_id=73','event title is a link');
     check(!root.querySelector('record') && root.querySelector('.wa-name').textContent.includes('<record>'),'escaped title');
+    const compoType = root.querySelector('.wa-compo .wa-type');
+    const transition = root.querySelector('.wa-compo .wa-transition');
+    check(compoType && compoType.textContent === 'Music', 'work type in compo row');
+    check(transition && transition.textContent === 'Reception ends in 1m' && transition.classList.contains('wa-transition-urgent'), 'nearest status change timer');
+    check(!root.querySelector('.wa-ratio') && !root.querySelector('.wa-ratio-word'), 'verified/shown ratio removed');
     check(document.documentElement.scrollWidth <= innerWidth, 'horizontal overflow');
     pick('issues'); check(ids()==='2,4','moderation or missing content');
     pick('missing'); check(ids()==='1,4','one filter, only eligible works');

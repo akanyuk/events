@@ -25,6 +25,12 @@ if grep -q 'lang_admin_works\|lang/English/admin_works' "$ADMIN" "$LIST" "$ROOT/
 fi
 grep -q 'Create releases' "$LIST" && grep -q 'Save changes' "$ROOT/src/templates/works/admin/_insert.tpl" || { echo 'not ok - direct English labels missing'; exit 1; }
 grep -q 'wa-status-cell' "$LIST" && grep -q 'wa-note-preview' "$LIST" || { echo 'not ok - personal note must be rendered in status column'; exit 1; }
+grep -q 'wa-type' "$LIST" && grep -q 'wa-compo-meta' "$LIST" && grep -q 'wa-transition' "$LIST" && grep -q 'admin_work_status_change' "$LIST" || { echo 'not ok - compo type or transition missing'; exit 1; }
+if grep -q 'wa-ratio\|wa-ratio-word' "$LIST" "$CSS" "$ROOT/src/resources/works-admin/list.js"; then
+    echo 'not ok - verified/shown ratio must be removed'
+    exit 1
+fi
+grep -q 'wa-transition-urgent' "$LIST" "$CSS" || { echo 'not ok - urgent transition highlight missing'; exit 1; }
 if grep -q 'wa-dialog\|wa-note-view\|wa-note-delete\|Add personal note\|Edit personal note\|<textarea' "$LIST"; then
     echo 'not ok - personal notes must use confirm and must not be added or edited'
     exit 1

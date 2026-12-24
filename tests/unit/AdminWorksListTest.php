@@ -64,6 +64,56 @@ class AdminWorksListTest extends TestCase
         }
     }
 
+    public function testNearestStatusChangeCountdown(): void
+    {
+        $base = 1000000;
+        $competition = [
+            'reception_from' => $base - 1,
+            'reception_to' => $base + 13 * 86400 + 13 * 3600,
+            'voting_from' => $base + 14 * 86400,
+            'voting_to' => $base + 15 * 86400,
+        ];
+        $this->assertSame(
+            ['text' => 'Reception ends in 13d 13h', 'urgent' => false],
+            admin_work_status_change($competition, $base)
+        );
+        $this->assertSame(
+            ['text' => 'Reception ends in 1h', 'urgent' => true],
+            admin_work_status_change(['reception_to' => $base + 3600], $base)
+        );
+        $this->assertSame(
+            ['text' => 'Reception ends in 59m', 'urgent' => true],
+            admin_work_status_change(['reception_to' => $base + 3599], $base)
+        );
+        $this->assertSame(
+            ['text' => 'Reception ends in 1h 1m', 'urgent' => false],
+            admin_work_status_change(['reception_to' => $base + 3660], $base)
+        );
+        $this->assertSame(
+            ['text' => 'Reception ends in 1h', 'urgent' => false],
+            admin_work_status_change(['reception_to' => $base + 3601], $base)
+        );
+        $this->assertSame(
+            ['text' => 'Reception ends in 1m', 'urgent' => true],
+            admin_work_status_change(['reception_to' => $base + 60], $base)
+        );
+        $this->assertSame(
+            ['text' => 'Reception ends in less than 1m', 'urgent' => true],
+            admin_work_status_change(['reception_to' => $base + 59], $base)
+        );
+        $this->assertSame(
+            ['text' => 'Voting starts in 2d 1h', 'urgent' => false],
+            admin_work_status_change([
+                'reception_to' => $base,
+                'voting_from' => $base + 2 * 86400 + 3600,
+            ], $base)
+        );
+        $this->assertSame(
+            ['text' => 'No upcoming changes', 'urgent' => false],
+            admin_work_status_change(['reception_to' => $base, 'voting_to' => $base - 1], $base)
+        );
+    }
+
     public function testOnlyFullPermutationOfVotingWorksMayBeSaved(): void
     {
         $this->assertTrue(admin_work_order_valid(['3', '2', '1'], [1, 2, 3]));

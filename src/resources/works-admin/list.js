@@ -47,10 +47,6 @@ function initWorksList(root, config) {
             }
             group.hidden = !visible.length;
             total += visible.length;
-            const ratio = group.querySelector('.wa-ratio');
-            const words = group.querySelector('.wa-ratio-word');
-            if (ratio) ratio.firstChild.textContent = (state.filter === 'all' ? ratio.dataset.verified : visible.length) + '/' + ratio.dataset.total + ' ';
-            if (words) words.textContent = state.filter === 'all' ? 'verified' : 'shown';
         });
         const missing = scoped.filter(r => filters[state.filter](r) && r.dataset.missing === '1');
         const ready = missing.filter(r => r.dataset.files === '1').length;

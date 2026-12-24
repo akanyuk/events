@@ -69,14 +69,23 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
         }
         $problems = 0;
         foreach ($group['works'] as $work) if ($work['review']['problem']) $problems++;
+        $competition = $group['works'][0];
+        $typeLabel = (string)($competition['works_type'] ?? '');
+        $typeLabel = $typeLabels[$typeLabel] ?? $typeLabel;
+        $transition = admin_work_status_change($competition, NFWX::i()->actual_date);
     ?>
         <section class="wa-group" data-id="<?php echo (int)$competitionId ?>">
             <div class="wa-compo">
                 <h2><?php echo $h($group['title']) ?></h2>
-                <span class="wa-ratio" data-total="<?php echo count($group['works']) ?>" data-verified="<?php echo $verified ?>"><?php echo $verified . '/' . count($group['works']) ?> <span class="wa-ratio-word">verified</span></span>
-                <?php if ($problems): ?>
-                    <span class="wa-problems"><span class="fas fa-exclamation-triangle" aria-hidden="true"></span><?php echo $problems ?> <span class="hidden-xs"><?php echo $problems === 1 ? 'problem' : 'problems' ?></span></span>
+                <?php if ($typeLabel !== ''): ?>
+                    <span class="wa-type"><?php echo $h($typeLabel) ?></span>
                 <?php endif; ?>
+                <div class="wa-compo-meta">
+                    <span class="wa-transition<?php echo $transition['urgent'] ? ' wa-transition-urgent' : '' ?>"><?php echo $h($transition['text']) ?></span>
+                    <?php if ($problems): ?>
+                        <span class="wa-problems"><span class="fas fa-exclamation-triangle" aria-hidden="true"></span><?php echo $problems ?> <span class="hidden-xs"><?php echo $problems === 1 ? 'problem' : 'problems' ?></span></span>
+                    <?php endif; ?>
+                </div>
                 <?php if ($verified > 1): ?>
                     <button type="button" class="wa-sort pull-right"><span class="fas fa-sort" aria-hidden="true"></span> Sort</button>
                 <?php endif; ?>
