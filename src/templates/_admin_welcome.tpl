@@ -70,11 +70,26 @@ if (!empty($unreadID)) {
     }
 }
 
+$managedEventsSQL = implode(',', array_map('intval', $managedEvents));
+$activeManagedEvents = array();
+$query = array(
+    'SELECT' => 'id',
+    'FROM' => 'events',
+    'WHERE' => 'id IN (' . $managedEventsSQL . ') AND date_to >= ' . intval(NFWX::i()->actual_date),
+);
+if (!$result = NFW::i()->db->query_build($query)) {
+    echo '<div class="alert alert-danger">Unable to fetch marked or problematic prods</div>';
+    return false;
+}
+while ($row = NFW::i()->db->fetch_assoc($result)) {
+    $activeManagedEvents[] = intval($row['id']);
+}
+
 $attentionCandidates = array();
-foreach ($managedEvents as $eventID) {
+if (!empty($activeManagedEvents)) {
     $records = $CWorks->getRecords(array(
         'filter' => array(
-            'event_id' => intval($eventID),
+            'event_ids' => $activeManagedEvents,
             'allow_hidden' => true,
         ),
         'fetch_manager_note' => true,
@@ -85,20 +100,55 @@ foreach ($managedEvents as $eventID) {
         echo '<div class="alert alert-danger">Unable to fetch marked or problematic prods</div>';
         return false;
     }
-    foreach ($records as $record) {
-        $attentionCandidates[] = $record;
+    $attentionCandidates = $records;
+}
+
+$markedPastIDs = array();
+$query = array(
+    'SELECT' => 'w.id',
+    'FROM' => 'works AS w',
+    'JOINS' => array(
+        array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
+        array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=c.event_id'),
+        array('INNER JOIN' => 'works_managers_notes AS wmi', 'ON' => 'wmi.work_id=w.id AND wmi.user_id=' . intval(NFW::i()->user['id'])),
+    ),
+    'WHERE' => 'e.id IN (' . $managedEventsSQL . ') AND e.date_to < ' . intval(NFWX::i()->actual_date) . " AND wmi.comment <> ''",
+);
+if (!$result = NFW::i()->db->query_build($query)) {
+    echo '<div class="alert alert-danger">Unable to fetch marked or problematic prods</div>';
+    return false;
+}
+while ($row = NFW::i()->db->fetch_assoc($result)) {
+    $markedPastIDs[] = intval($row['id']);
+}
+if (!empty($markedPastIDs)) {
+    $records = $CWorks->getRecords(array(
+        'filter' => array(
+            'work_id' => $markedPastIDs,
+            'allow_hidden' => true,
+        ),
+        'fetch_manager_note' => true,
+        'load_attachments' => true,
+        'skip_pagination' => true,
+    ));
+    if ($records === false) {
+        echo '<div class="alert alert-danger">Unable to fetch marked or problematic prods</div>';
+        return false;
     }
+    $attentionCandidates = array_merge($attentionCandidates, $records);
 }
 
 works_video::preload(array_column($attentionCandidates, 'id'));
 $attentionProds = array();
 foreach ($attentionCandidates as $record) {
+    $record['date_from'] = $record['event_from'];
+    $record['date_to'] = $record['event_to'];
     $record['video_count'] = count(works_video::forWork((int)$record['id']));
     $record['review'] = admin_work_review($record, NFWX::i()->actual_date);
     $record['marked'] = (string)($record['managers_notes_comment'] ?? '') !== '';
     $record['problem'] = !empty($record['review']['problem']);
     $record['problem_status'] = admin_work_problem_status($record);
-    $pastEvent = (int)$record['event_to'] < NFWX::i()->actual_date;
+    $pastEvent = (int)$record['date_to'] < NFWX::i()->actual_date;
     if ($pastEvent && !$record['marked']) {
         continue;
     }

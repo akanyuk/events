@@ -256,6 +256,14 @@ class works extends active_record {
             $where[] = 'c.event_id=' . intval($filter['event_id']);
         }
 
+        if (isset($filter['event_ids']) && is_array($filter['event_ids'])) {
+            if (empty($filter['event_ids'])) {
+                return $skip_pagination ? array() : array(array(), 0, 0);
+            }
+
+            $where[] = 'c.event_id IN (' . implode(',', array_map('intval', $filter['event_ids'])) . ')';
+        }
+
         if (isset($filter['competition_id'])) {
             $where[] = 'c.id=' . intval($filter['competition_id']);
         }

@@ -20,7 +20,7 @@ if grep -q 'label-danger">Problem' "$TPL"; then
 fi
 grep -q 'attention-problems' "$TPL" && grep -q 'label-default' "$TPL" && grep -q 'desc_full' "$TPL" || { echo 'not ok - concrete problem reasons missing'; exit 1; }
 grep -q 'class="attention-note"' "$TPL" && grep -q 'class="attention-note-clear"' "$TPL" && grep -q 'attention-note-clear' "$TPL" || { echo 'not ok - note plate with clear control missing'; exit 1; }
-grep -q "\$pastEvent = (int)\$record\['event_to'\] < NFWX::i()->actual_date" "$TPL" && grep -q "if (\$pastEvent && !\$record\['marked'\])" "$TPL" && grep -q "if (\$pastEvent) {" "$TPL" || { echo 'not ok - past event problem filtering missing'; exit 1; }
+grep -q "\$record\['date_from'\] = \$record\['event_from'\]" "$TPL" && grep -q "\$record\['date_to'\] = \$record\['event_to'\]" "$TPL" && grep -q "\$pastEvent = (int)\$record\['date_to'\] < NFWX::i()->actual_date" "$TPL" && grep -q "if (\$pastEvent && !\$record\['marked'\])" "$TPL" && grep -q "if (\$pastEvent) {" "$TPL" || { echo 'not ok - past event problem filtering missing'; exit 1; }
 if grep -q 'class="lead"' "$TPL"; then
     echo 'not ok - note must be rendered as a plate'
     exit 1
@@ -40,7 +40,9 @@ if grep -q 'htmlspecialchars(nl2br' "$TPL"; then
     exit 1
 fi
 grep -q 'nl2br(htmlspecialchars($record\['"'"'managers_notes_comment'"'"'\]))' "$TPL" || { echo 'not ok - personal note line breaks missing'; exit 1; }
-grep -q "'fetch_manager_note' => true" "$TPL" && grep -q "'load_attachments' => true" "$TPL" || { echo 'not ok - full work data must be loaded for review'; exit 1; }
+grep -q "'event_ids' => \$activeManagedEvents" "$TPL" && grep -q "'work_id' => \$markedPastIDs" "$TPL" && grep -q "'fetch_manager_note' => true" "$TPL" && grep -q "'load_attachments' => true" "$TPL" || { echo 'not ok - full work data must be loaded for review'; exit 1; }
+grep -q "e.date_to < " "$TPL" && grep -q "wmi.comment <> ''" "$TPL" || { echo 'not ok - marked past works query missing'; exit 1; }
+grep -q "\$filter\['event_ids'\]" "$ROOT/src/modules/works.php" || { echo 'not ok - works event_ids filter missing'; exit 1; }
 if [ "$(grep -c "record\['platform'\] !== ''" "$TPL")" -lt 2 ]; then
     echo 'not ok - platform must be rendered in both lists'
     exit 1
