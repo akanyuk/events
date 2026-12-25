@@ -25,6 +25,8 @@ if grep -q 'lang_admin_works\|lang/English/admin_works' "$ADMIN" "$LIST" "$ROOT/
 fi
 grep -q 'Create releases' "$LIST" && grep -q 'Save changes' "$ROOT/src/templates/works/admin/_insert.tpl" || { echo 'not ok - direct English labels missing'; exit 1; }
 grep -q 'wa-status-cell' "$LIST" && grep -q 'wa-note-preview' "$LIST" || { echo 'not ok - personal note must be rendered in status column'; exit 1; }
+grep -q 'class="wa-compo-filter"' "$LIST" && grep -q 'class="wa-compo-clear" title="All competitions" aria-label="All competitions"' "$LIST" && grep -q 'fa-times' "$LIST" || { echo 'not ok - competition clear control missing'; exit 1; }
+grep -q '\.wa-compo-filter' "$CSS" && grep -q '\.wa-compo-clear' "$CSS" && grep -q 'appearance: none' "$CSS" && grep -q 'border-radius: 50%' "$CSS" || { echo 'not ok - competition clear styles missing'; exit 1; }
 grep -q 'wa-type' "$LIST" && grep -q 'wa-compo-meta' "$LIST" && grep -q 'wa-transition' "$LIST" && grep -q 'admin_work_status_change' "$LIST" || { echo 'not ok - compo type or transition missing'; exit 1; }
 if grep -q 'wa-ratio\|wa-ratio-word' "$LIST" "$CSS" "$ROOT/src/resources/works-admin/list.js"; then
     echo 'not ok - verified/shown ratio must be removed'

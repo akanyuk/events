@@ -80,8 +80,16 @@ window.UpdateHeaderUnread = function () {};
     pick('issues'); check(ids()==='2,4','moderation or missing content');
     pick('missing'); check(ids()==='1,4','one filter, only eligible works');
     const select=root.querySelector('#filter-compo');
+    const clear=select.parentElement.querySelector('.wa-compo-clear');
+    check(clear && clear.hidden && select.value==='0' && !select.classList.contains('wa-has-clear'), 'competition clear hidden for all competitions');
+    check(clear.getAttribute('title')==='All competitions' && clear.getAttribute('aria-label')==='All competitions' &&
+        clear.querySelector('.fas.fa-times'), 'competition clear semantics');
+    check(getComputedStyle(select).appearance==='none', 'competition select arrow hidden');
+    check(getComputedStyle(clear).borderRadius==='50%' && getComputedStyle(clear).width==='22px' &&
+        getComputedStyle(clear).height==='22px', 'competition clear in a circle');
     select.value='11'; select.dispatchEvent(new Event('change'));
     check(ids()==='1','competition scope');
+    check(!clear.hidden && select.classList.contains('wa-has-clear'), 'competition clear visible for selected competition');
     pick('marks'); check(ids()==='1','marked');
     check(root.querySelector('.wa-row[data-id="1"] .wa-status-cell .wa-note'), 'note shown in status column');
     check(!root.querySelector('.wa-row[data-id="2"] .wa-note'), 'no add note action');
@@ -103,6 +111,11 @@ window.UpdateHeaderUnread = function () {};
     root.querySelector('.wa-read').click();
     await until(()=>ids()==='' && calls.length===2,'mark read updates filter');
     pick('all'); check(ids()==='1,2,3','keep selected competition');
+    pick('issues'); check(ids()==='2','issues inside selected competition');
+    clear.click();
+    check(select.value==='0' && clear.hidden && !select.classList.contains('wa-has-clear') && ids()==='2,4' &&
+        root.querySelector('.wa-tab[data-filter="issues"]').getAttribute('aria-pressed')==='1', 'competition clear keeps active tab');
+    pick('all'); check(ids()==='1,2,3,4','all competitions after clear');
     const previewModal = document.querySelector('#works-preview-dialog');
     const previewIframe = previewModal.querySelector('iframe.preview');
     const previewState = previewModal.querySelector('.wa-preview-state');

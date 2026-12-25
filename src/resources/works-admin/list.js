@@ -2,6 +2,7 @@ function initWorksList(root, config) {
     const rows = () => Array.from(root.querySelectorAll('.wa-row'));
     const groupRows = group => Array.from(group.children).filter(el => el.classList.contains('wa-row'));
     const select = root.querySelector('#filter-compo');
+    const clear = root.querySelector('.wa-compo-clear');
     const batch = root.querySelector('.wa-batch');
     const empty = root.querySelector('.wa-empty');
     const previewModal = document.getElementById('works-preview-dialog');
@@ -30,7 +31,10 @@ function initWorksList(root, config) {
     function refresh() {
         const all = rows();
         const scoped = all.filter(r => state.comp === '0' || r.dataset.group === state.comp);
+        const compActive = state.comp !== '0';
         select.value = state.comp;
+        select.classList.toggle('wa-has-clear', compActive);
+        if (clear) clear.hidden = !compActive;
         root.querySelectorAll('.wa-tab').forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.filter === state.filter ? '1' : '0'));
         root.querySelectorAll('.wa-count').forEach(count => {
             const key = count.dataset.count;
@@ -64,6 +68,15 @@ function initWorksList(root, config) {
         if (totalLabel) totalLabel.textContent = total + ' / ' + (state.comp === '0' ? all.length : all.filter(r => r.dataset.group === state.comp).length);
     }
     root.addEventListener('click', event => {
+        const clearCompo = event.target.closest('.wa-compo-clear');
+        if (clearCompo) {
+            event.preventDefault();
+            state.comp = '0';
+            persist();
+            refresh();
+            select.focus();
+            return;
+        }
         const tab = event.target.closest('.wa-tab, .wa-empty [data-filter]');
         if (tab) {
             state.filter = tab.dataset.filter;

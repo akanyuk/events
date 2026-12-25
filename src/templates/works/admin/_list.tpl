@@ -39,12 +39,17 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
         </div>
     </div>
     <div class="wa-filters">
-        <select id="filter-compo" class="form-control" aria-label="All competitions">
-            <option value="0">All competitions</option>
-            <?php foreach ($groups as $id => $group): ?>
-                <option value="<?php echo (int)$id ?>"<?php echo isset($_GET['filter_competition']) && (int)$_GET['filter_competition'] === (int)$id ? ' selected' : '' ?>><?php echo $h($group['title']) ?></option>
-            <?php endforeach; ?>
-        </select>
+        <div class="wa-compo-filter">
+            <select id="filter-compo" class="form-control" aria-label="All competitions">
+                <option value="0">All competitions</option>
+                <?php foreach ($groups as $id => $group): ?>
+                    <option value="<?php echo (int)$id ?>"<?php echo isset($_GET['filter_competition']) && (int)$_GET['filter_competition'] === (int)$id ? ' selected' : '' ?>><?php echo $h($group['title']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="button" class="wa-compo-clear" title="All competitions" aria-label="All competitions" hidden>
+                <span class="fas fa-times" aria-hidden="true"></span>
+            </button>
+        </div>
         <div class="wa-tabs" role="group" aria-label="Filters">
             <?php $tabIcons = ['all' => '', 'approved' => 'fa-check-circle', 'issues' => 'fa-exclamation-triangle', 'marks' => 'fa-bookmark', 'new' => 'fa-bell', 'missing' => 'fa-archive'];
             foreach ($tabIcons as $key => $icon): ?>
