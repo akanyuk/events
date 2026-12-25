@@ -68,6 +68,16 @@ window.UpdateHeaderUnread = function () {};
 (async()=>{
     initWorksList(root, {noteUrl:'note?id=', readUrl:'read', previewUrl:'preview?id='});
     check(ids()==='1,2,3,4','initial list');
+    const bottom=root.querySelector('.wa-bottom');
+    const batchButton=bottom && bottom.querySelector('.wa-batch');
+    const report=bottom && bottom.querySelector('.wa-report');
+    check(root.querySelector('.wa-content').nextElementSibling===bottom && batchButton && report, 'bottom actions after list');
+    const batchLabel=batchButton && [...batchButton.querySelectorAll('span')].find(s=>s.textContent.trim()==='Create releases');
+    check(batchLabel && getComputedStyle(batchLabel).display!=='none' && !batchButton.textContent.includes('Create ZIP'), 'single batch label');
+    const insert=root.querySelector('#works-insert');
+    const insertLabel=[...insert.querySelectorAll('span')].find(s=>s.textContent.trim()==='Insert work');
+    check(insertLabel && getComputedStyle(insertLabel).display!=='none' && !insert.querySelector('.sr-only'), 'insert work label visible');
+    check(!root.querySelector('.wa-total'), 'bottom total removed');
     const eventLink=root.querySelector('.wa-heading h1 small a');
     check(eventLink && eventLink.textContent==='Festival' && eventLink.getAttribute('href')==='/admin/events?action=update&record_id=73','event title is a link');
     check(!root.querySelector('record') && root.querySelector('.wa-name').textContent.includes('<record>'),'escaped title');

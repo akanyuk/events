@@ -25,16 +25,9 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
             <h1>Works <small><span class="wa-event-sep">/ </span><a class="wa-event-link" href="<?php echo $h($eventUrl) ?>"><?php echo $h($event['title']) ?></a></small></h1>
         </div>
         <div class="wa-toolbar">
-            <button type="button" class="btn btn-default wa-batch"<?php echo $releaseDisabled ? ' disabled' : '' ?> title="Create releases">
-                <span class="fas fa-file-archive" aria-hidden="true"></span>
-                <span class="hidden-xs wa-batch-long">Create releases</span>
-                <span class="visible-xs-inline">Create ZIP</span>
-                <span class="badge wa-batch-count">0</span>
-            </button>
             <button type="button" class="btn btn-primary wa-insert" id="works-insert">
                 <span class="fas fa-plus" aria-hidden="true"></span>
-                <span class="hidden-xs">Insert work</span>
-                <span class="visible-xs-inline sr-only">Insert work</span>
+                <span>Insert work</span>
             </button>
         </div>
     </div>
@@ -61,7 +54,6 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
             <?php endforeach; ?>
         </div>
     </div>
-    <div class="wa-report" role="status" hidden></div>
     <div class="wa-columns" aria-hidden="true">
         <span></span><span></span><span>Work / Author</span><span>Platform / Format</span>
         <span>Status</span><span>Media</span><span>Release</span>
@@ -182,7 +174,14 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
             <h3>No matching works</h3>
             <button type="button" class="btn btn-default" data-filter="all">Show all works</button>
         </div>
-        <div class="wa-total text-muted"></div>
+    </div>
+    <div class="wa-bottom">
+        <div class="wa-report" role="status" hidden></div>
+        <button type="button" class="btn btn-default wa-batch"<?php echo $releaseDisabled ? ' disabled' : '' ?> title="Create releases">
+            <span class="fas fa-file-archive" aria-hidden="true"></span>
+            <span>Create releases</span>
+            <span class="badge wa-batch-count">0</span>
+        </button>
     </div>
 </div>
 <div id="works-preview-dialog" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">

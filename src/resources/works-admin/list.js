@@ -64,8 +64,6 @@ function initWorksList(root, config) {
             batch.disabled = root.dataset.releaseDisabled === '1' || !missing.length;
         }
         if (empty) empty.hidden = total > 0;
-        const totalLabel = root.querySelector('.wa-total');
-        if (totalLabel) totalLabel.textContent = total + ' / ' + (state.comp === '0' ? all.length : all.filter(r => r.dataset.group === state.comp).length);
     }
     root.addEventListener('click', event => {
         const clearCompo = event.target.closest('.wa-compo-clear');
