@@ -166,7 +166,7 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
                     <a class="wa-release" href="#" title="Create — Release" aria-label="Create — Release"><span class="fas fa-file-archive" aria-hidden="true"></span><span>Create</span></a>
                 <?php else: ?>
                     <span class="wa-release wa-none" title="<?php echo $releaseDisabled ? 'Archive creation disabled' : 'No files marked for release' ?>">
-                        <span class="fas <?php echo $releaseDisabled ? 'fa-lock' : 'fa-ban' ?>" aria-hidden="true"></span><span><?php echo $releaseDisabled ? 'Archive creation disabled' : 'No files' ?></span>
+                        <span class="fas <?php echo $releaseDisabled ? 'fa-lock' : 'fa-ban' ?>" aria-hidden="true"></span><span><?php echo $releaseDisabled ? 'Disabled' : 'No files' ?></span>
                     </span>
                 <?php endif; ?>
             </article>
