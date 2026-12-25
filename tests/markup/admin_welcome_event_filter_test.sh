@@ -20,6 +20,7 @@ if grep -q 'label-danger">Problem' "$TPL"; then
 fi
 grep -q 'attention-problems' "$TPL" && grep -q 'label-default' "$TPL" && grep -q 'desc_full' "$TPL" || { echo 'not ok - concrete problem reasons missing'; exit 1; }
 grep -q 'class="attention-note"' "$TPL" && grep -q 'class="attention-note-clear"' "$TPL" && grep -q 'attention-note-clear' "$TPL" || { echo 'not ok - note plate with clear control missing'; exit 1; }
+grep -q "\$pastEvent = (int)\$record\['event_to'\] < NFWX::i()->actual_date" "$TPL" && grep -q "if (\$pastEvent && !\$record\['marked'\])" "$TPL" && grep -q "if (\$pastEvent) {" "$TPL" || { echo 'not ok - past event problem filtering missing'; exit 1; }
 if grep -q 'class="lead"' "$TPL"; then
     echo 'not ok - note must be rendered as a plate'
     exit 1

@@ -98,6 +98,14 @@ foreach ($attentionCandidates as $record) {
     $record['marked'] = (string)($record['managers_notes_comment'] ?? '') !== '';
     $record['problem'] = !empty($record['review']['problem']);
     $record['problem_status'] = admin_work_problem_status($record);
+    $pastEvent = (int)$record['event_to'] < NFWX::i()->actual_date;
+    if ($pastEvent && !$record['marked']) {
+        continue;
+    }
+    if ($pastEvent) {
+        $record['problem'] = false;
+        $record['problem_status'] = false;
+    }
     if (!$record['marked'] && !$record['problem']) {
         continue;
     }
