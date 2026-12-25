@@ -38,7 +38,10 @@ if (isset($_GET['action']) && $_GET['action'] == 'mark_event_read') {
     NFWX::i()->jsonSuccess(['unread' => works_activity::adminUnread()]);
 }
 
-// New activity, marked prods
+// New activity, marked/problem prods
+
+require_once SRC_ROOT . '/helpers/admin_work_video.inc.php';
+require_once SRC_ROOT . '/helpers/admin_works_list.inc.php';
 
 $CWorks = new works();
 
@@ -67,49 +70,49 @@ if (!empty($unreadID)) {
     }
 }
 
-$markedProds = array();
-$query = array(
-    'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.platform, w.posted, w.posted_username, wmi.comment AS managers_notes_comment',
-    'FROM' => 'works AS w',
-    'JOINS' => array(
-        array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
-        array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=c.event_id'),
-        array('INNER JOIN' => 'works_managers_notes AS wmi', 'ON' => 'wmi.work_id=w.id AND wmi.user_id=' . NFW::i()->user['id'])
-    ),
-    'WHERE' => 'e.id IN(' . implode(',', $managedEvents) . ')',
-    'ORDER BY' => 'w.posted DESC',
-);
-if (!$result = NFW::i()->db->query_build($query)) {
-    echo '<div class="alert alert-danger">Unable to fetch marked prods</div>';
-    return false;
-}
-while ($r = NFW::i()->db->fetch_assoc($result)) {
-    $r['status_info'] = $CWorks->attributes['status']['options'][$r['status']];
-    $markedProds[] = $r;
+$attentionCandidates = array();
+foreach ($managedEvents as $eventID) {
+    $records = $CWorks->getRecords(array(
+        'filter' => array(
+            'event_id' => intval($eventID),
+            'allow_hidden' => true,
+        ),
+        'fetch_manager_note' => true,
+        'load_attachments' => true,
+        'skip_pagination' => true,
+    ));
+    if ($records === false) {
+        echo '<div class="alert alert-danger">Unable to fetch marked or problematic prods</div>';
+        return false;
+    }
+    foreach ($records as $record) {
+        $attentionCandidates[] = $record;
+    }
 }
 
-$uncheckedProds = array();
-$query = array(
-        'SELECT' => 'e.id AS event_id, e.date_from, e.date_to, e.title AS event_title, c.title AS competition_title, w.id, w.status, w.title, w.author, w.platform, w.posted, w.posted_username',
-        'FROM' => 'works AS w',
-        'JOINS' => array(
-            array('INNER JOIN' => 'competitions AS c', 'ON' => 'c.id=w.competition_id'),
-            array('INNER JOIN' => 'events AS e', 'ON' => 'e.id=c.event_id'),
-        ),
-        'WHERE' => 'e.id IN(' . implode(',', $managedEvents) . ') AND w.status=' . WORKS_STATUS_UNCHECKED,
-    'ORDER BY' => 'w.posted DESC',
-);
-if (!$result = NFW::i()->db->query_build($query)) {
-    echo '<div class="alert alert-danger">Unable to fetch marked prods</div>';
-    return false;
+works_video::preload(array_column($attentionCandidates, 'id'));
+$attentionProds = array();
+foreach ($attentionCandidates as $record) {
+    $record['video_count'] = count(works_video::forWork((int)$record['id']));
+    $record['review'] = admin_work_review($record, NFWX::i()->actual_date);
+    $record['marked'] = (string)($record['managers_notes_comment'] ?? '') !== '';
+    $record['problem'] = !empty($record['review']['problem']);
+    $record['problem_status'] = admin_work_problem_status($record);
+    if (!$record['marked'] && !$record['problem']) {
+        continue;
+    }
+    $attentionProds[] = $record;
 }
-while ($r = NFW::i()->db->fetch_assoc($result)) {
-    $r['status_info'] = $CWorks->attributes['status']['options'][$r['status']];
-    $uncheckedProds[] = $r;
-}
+usort($attentionProds, function ($a, $b) {
+    if ((int)$a['posted'] === (int)$b['posted']) {
+        return (int)$b['id'] <=> (int)$a['id'];
+    }
+
+    return (int)$b['posted'] <=> (int)$a['posted'];
+});
 
 $eventOptions = array();
-foreach (array_merge($unreadProds, $markedProds, $uncheckedProds) as $record) {
+foreach (array_merge($unreadProds, $attentionProds) as $record) {
     $eventID = intval($record['event_id']);
     if (!isset($eventOptions[$eventID])) {
         $eventOptions[$eventID] = array(
@@ -140,6 +143,7 @@ if (!$defaultEventID && !empty($eventOptions)) {
     $defaultEventID = $eventOptions[0]['id'];
 }
 $emptySuffix = empty($eventOptions) ? '' : ' for this event';
+$gapLabels = ['video' => 'No video', 'image' => 'No image', 'screenshot' => 'No screenshot', 'audio' => 'No audio', 'content' => 'No public content'];
 
 NFW::i()->registerResource('jquery.jgrowl');
 
@@ -158,13 +162,92 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         gap: 0.5em;
     }
 
-    .unread-prods .lead {
-        margin-bottom: 0;
-    }
-
     .admin-current-event {
         max-width: 520px;
         margin-bottom: 20px;
+    }
+
+    .attention-problems {
+        --attention-plate-height: 24px;
+        margin-top: 4px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .attention-problems .label {
+        display: inline-flex;
+        align-items: center;
+        height: var(--attention-plate-height);
+        margin: 0;
+        padding: 0 8px;
+        font-size: 12px;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .attention-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: var(--attention-plate-height);
+        max-width: 100%;
+        padding: 1px 4px 1px 8px;
+        border: 1px solid #b9d7f0;
+        border-radius: 4px;
+        background: #e8f3ff;
+        color: #1d5f8f;
+        font-size: 12px;
+        line-height: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    .attention-note-text {
+        min-width: 0;
+    }
+
+    .attention-note-clear {
+        position: relative;
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background: transparent;
+        color: #1d5f8f;
+        font-size: 0;
+        line-height: 0;
+        cursor: pointer;
+    }
+
+    .attention-note-clear::before,
+    .attention-note-clear::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 10px;
+        height: 1.5px;
+        border-radius: 1px;
+        background: currentColor;
+    }
+
+    .attention-note-clear::before {
+        transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    .attention-note-clear::after {
+        transform: translate(-50%, -50%) rotate(-45deg);
+    }
+
+    .attention-note-clear:hover {
+        color: #0d3f66;
+        background: #d6e9fb;
     }
 </style>
 <?php if (!empty($eventOptions)): ?>
@@ -178,7 +261,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     </div>
 <?php endif; ?>
 <div class="row unread-prods">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <h2>New activities <button id="mark-event-read" type="button" class="btn btn-default btn-xs"
                                    style="display: none; margin-left: 10px;">Mark all as read</button></h2>
         <div id="all-works-read" class="alert alert-success"
@@ -218,23 +301,19 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         </div>
     </div>
 
-    <div class="col-md-4">
-        <h2>Marked prods</h2>
-        <div id="no-marked-works" class="alert alert-success"
-             style="display:<?php echo empty($markedProds) ? 'block' : 'none' ?>">You have no marked prods<?php echo $emptySuffix ?>
-        </div>
-        <div id="marked-works">
-            <?php foreach ($markedProds as $record) : ?>
+    <div class="col-md-6">
+        <h2>Marked / Problems</h2>
+        <div id="no-attention-works" class="alert alert-success"
+             style="display:<?php echo empty($attentionProds) ? 'block' : 'none' ?>">No marked or problematic prods<?php echo $emptySuffix ?></div>
+        <div id="attention-works">
+            <?php foreach ($attentionProds as $record) : ?>
                 <div
-                    class="alert alert-unread alert-dismissible alert-<?php echo $record['status_info']['css-class'] ?>"
+                    class="alert alert-unread <?php echo $record['marked'] ? 'alert-dismissible ' : ''; ?>alert-<?php echo $record['status_info']['css-class'] ?>"
                     data-event-id="<?php echo intval($record['event_id']) ?>"
                     data-work-id="<?php echo intval($record['id']) ?>"
+                    data-marked="<?php echo $record['marked'] ? '1' : '0' ?>"
+                    data-problem="<?php echo $record['problem'] ? '1' : '0' ?>"
                     role="alert">
-                    <button id="clear-work-marked" data-id="<?php echo $record['id'] ?>"
-                            type="button" class="close"
-                            data-dismiss="alert" aria-label="Clear marked"><span aria-hidden="true"
-                                                                                 title="Clear marked">&times;</span>
-                    </button>
                     <div class="inner">
                         <div style="padding-top: 5px;" data-toggle="tooltip" data-html="true"
                              title="<?php echo '<strong>' . $record['status_info']['desc'] . '</strong><br />Voting: ' . ($record['status_info']['voting'] ? 'On' : 'Off') . '<br />Release: ' . ($record['status_info']['release'] ? 'On' : 'Off') ?>">
@@ -254,36 +333,41 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                             <div class="text-muted">
                                 <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title'] . ($record['platform'] !== '' ? ' · ' . $record['platform'] : '')) ?></small>
                             </div>
-                            <?php if ($record['managers_notes_comment']): ?>
-                                <div
-                                    class="lead"><?php echo nl2br(htmlspecialchars($record['managers_notes_comment'])) ?></div>
+                            <?php
+                            $problemReasons = [];
+                            if ($record['problem_status']) {
+                                $problemReasons[] = [
+                                    'label' => $record['status_info']['desc'],
+                                    'class' => 'label-default',
+                                    'title' => $record['status_info']['desc_full'] ?? '',
+                                ];
+                            }
+                            if ($record['problem'] && !empty($record['review']['missing'])) {
+                                foreach ($record['review']['missing'] as $gapName) {
+                                    $problemReasons[] = [
+                                        'label' => $gapLabels[$gapName] ?? $gapName,
+                                        'class' => 'label-warning',
+                                        'title' => '',
+                                    ];
+                                }
+                            }
+                            ?>
+                            <?php $hasNote = $record['marked'] && $record['managers_notes_comment'] !== ''; ?>
+                            <?php if (!empty($problemReasons) || $hasNote): ?>
+                                <div class="attention-problems">
+                                    <?php foreach ($problemReasons as $reason): ?>
+                                        <span class="label <?php echo $reason['class'] ?>"<?php echo $reason['title'] !== '' ? ' title="' . htmlspecialchars($reason['title'], ENT_QUOTES) . '"' : '' ?>><?php echo htmlspecialchars($reason['label']) ?></span>
+                                    <?php endforeach; ?>
+                                    <?php if ($hasNote): ?>
+                                        <div class="attention-note">
+                                            <span class="attention-note-text"><?php echo nl2br(htmlspecialchars($record['managers_notes_comment'])) ?></span>
+                                            <button id="clear-work-marked" data-id="<?php echo $record['id'] ?>"
+                                                    type="button" class="attention-note-clear"
+                                                    title="Clear marked" aria-label="Clear marked"></button>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
                             <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <h2>Unchecked prods</h2>
-        <div id="no-unchecked-works" class="alert alert-success"
-             style="display:<?php echo empty($uncheckedProds) ? 'block' : 'none' ?>">You have no unchecked prods<?php echo $emptySuffix ?></div>
-        <div id="unchecked-works">
-            <?php foreach ($uncheckedProds as $record) : ?>
-                <div
-                    class="alert alert-unread alert-<?php echo $record['status_info']['css-class'] ?>"
-                    data-event-id="<?php echo intval($record['event_id']) ?>"
-                    data-work-id="<?php echo intval($record['id']) ?>" role="alert">
-                    <div class="inner">
-                        <div>
-                            <strong>
-                                <a class="alert-link"
-                                   href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
-                            </strong>
-                            <div class="text-muted">
-                                <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title'] . ($record['platform'] !== '' ? ' · ' . $record['platform'] : '')) ?></small>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -296,10 +380,8 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     const eventSelect = document.getElementById("admin-current-event");
     const divUnreadWorks = document.getElementById("unread-works");
     const divAllWorksRead = document.getElementById("all-works-read");
-    const divMarkedWorks = document.getElementById("marked-works");
-    const divNoWorksMarked = document.getElementById("no-marked-works");
-    const divUncheckedWorks = document.getElementById("unchecked-works");
-    const divNoUncheckedWorks = document.getElementById("no-unchecked-works");
+    const divAttentionWorks = document.getElementById("attention-works");
+    const divNoAttentionWorks = document.getElementById("no-attention-works");
     const btnMarkEventRead = document.getElementById("mark-event-read");
 
     function selectedEventID() {
@@ -330,8 +412,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         });
 
         updateEmptyState(divUnreadWorks, divAllWorksRead);
-        updateEmptyState(divMarkedWorks, divNoWorksMarked);
-        updateEmptyState(divUncheckedWorks, divNoUncheckedWorks);
+        updateEmptyState(divAttentionWorks, divNoAttentionWorks);
         updateMarkEventReadButton();
     }
 
@@ -392,7 +473,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         }
 
         document.querySelectorAll('#unread-works .alert-unread[data-work-id="' + workID + '"]').forEach(row => row.remove());
-        document.querySelectorAll('#marked-works [data-unread-badge][data-work-id="' + workID + '"]').forEach(badge => badge.remove());
+        document.querySelectorAll('#attention-works [data-unread-badge][data-work-id="' + workID + '"]').forEach(badge => badge.remove());
         applyEventFilter();
 
         UpdateHeaderUnread(resp['unread']);
@@ -423,7 +504,13 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
             return;
         }
 
-        document.querySelectorAll('#marked-works .alert-unread[data-work-id="' + workID + '"]').forEach(row => row.remove());
+        document.querySelectorAll('#attention-works .alert-unread[data-work-id="' + workID + '"]').forEach(row => {
+            const note = row.querySelector('.attention-note');
+            if (note) note.remove();
+            row.classList.remove('alert-dismissible');
+            row.dataset.marked = '0';
+            if (row.dataset.problem !== '1') row.remove();
+        });
         applyEventFilter();
     }
 
@@ -456,7 +543,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                 }
 
                 document.querySelectorAll('#unread-works .alert-unread[data-event-id="' + eventID + '"]').forEach(row => row.remove());
-                document.querySelectorAll('#marked-works .alert-unread[data-event-id="' + eventID + '"] [data-unread-badge]').forEach(badge => badge.remove());
+                document.querySelectorAll('#attention-works .alert-unread[data-event-id="' + eventID + '"] [data-unread-badge]').forEach(badge => badge.remove());
                 applyEventFilter();
 
                 UpdateHeaderUnread(resp['unread']);

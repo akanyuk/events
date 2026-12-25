@@ -2,6 +2,10 @@
 require_once __DIR__ . '/admin_work_video.inc.php';
 require_once __DIR__ . '/works_display.inc.php';
 
+function admin_work_problem_status(array $work): bool {
+    return in_array((int)$work['status'], [0, 3, 5], true);
+}
+
 function admin_work_review(array $work, int $now): array {
     $type = $work['works_type'];
     $media = [];
@@ -35,7 +39,7 @@ function admin_work_review(array $work, int $now): array {
     $eligible = $work['status_info']['release'];
     return [
         'media' => $media, 'missing' => $missing,
-        'problem' => in_array((int)$work['status'], [0, 3, 5], true) || ($eligible && $missing),
+        'problem' => admin_work_problem_status($work) || ($eligible && $missing),
         'no_release' => $eligible && empty($work['release_link']),
     ];
 }
