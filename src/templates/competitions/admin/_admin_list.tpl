@@ -34,6 +34,7 @@ foreach ($records as $r) {
         <div class="cell" style="text-align: center"><?php echo $cntText ?></div>
         <div class="cell"><?php echo htmlspecialchars($r['alias']) ?></div>
         <div class="cell"><?php echo htmlspecialchars($r['works_type']) ?></div>
+        <div class="cell"><?php if (!empty($r['show_authors'])): ?><span class="fa fa-eye text-warning" title="Authors visible during voting"></span><?php else: ?><span class="fa fa-eye-slash text-muted" title="Authors hidden during voting"></span><?php endif; ?></div>
         <div class="cell"><?php echo $r['reception_from'] ? date('d.m.Y H:i', $r['reception_from']) : '-' ?></div>
         <div class="cell"><?php echo $r['reception_to'] ? date('d.m.Y H:i', $r['reception_to']) : '-' ?></div>
         <div class="cell"><?php echo $r['voting_from'] ? date('d.m.Y H:i', $r['voting_from']) : '-' ?></div>

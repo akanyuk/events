@@ -9,6 +9,17 @@ require_once SRC_ROOT . '/helpers/works_display.inc.php';
  */
 class WorksDisplayTest extends TestCase
 {
+    public function testVotingTitleIgnoresReleaseDatesForLiveAndPreview(): void
+    {
+        $work = ['title' => 'Demo', 'author' => 'Team', 'voting_from' => 10, 'voting_to' => 20];
+        $this->assertSame('Demo', works_voting_title($work));
+        $this->assertSame("Demo by\u{00a0}Team", works_voting_title($work + ['show_authors' => 1]));
+        $this->assertSame('Demo', works_public_title($work, 20));
+        $this->assertSame("Demo by\u{00a0}Team", works_public_title($work, 21));
+        $this->assertSame("Demo by\u{00a0}Team", works_public_title($work + ['status' => 4], 15));
+        $this->assertSame("Demo by\u{00a0}Team", works_public_title($work + ['show_authors' => 1], 15));
+    }
+
     /** @dataProvider outOfCompoCases */
     public function testIsOutOfCompo(array $work, bool $expected): void
     {

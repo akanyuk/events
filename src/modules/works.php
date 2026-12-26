@@ -3,6 +3,8 @@
  * @desc Managing works
  */
 
+require_once __DIR__ . '/../helpers/works_display.inc.php';
+
 const WORKS_STATUS_UNCHECKED = 0;
 
 class works extends active_record {
@@ -60,7 +62,7 @@ class works extends active_record {
     }
 
     private function formatRecord($record) {
-        $record['display_title'] = $record['voting_to'] <= NFWX::i()->actual_date ? $record['title'] . ' by ' . $record['author'] : $record['title'];
+        $record['display_title'] = works_public_title($record, NFWX::i()->actual_date);
         $record['status_info'] = $this->attributes['status']['options'][$record['status']];
 
         // Convert `media_info`
@@ -115,7 +117,7 @@ class works extends active_record {
 
     protected function load($id, $options = array()) {
         $query = array(
-            'SELECT' => 'w.*, c.title AS competition_title, c.position AS competition_pos, c.alias AS competition_alias, c.works_type, c.voting_from, c.voting_to, e.id AS event_id, e.title AS event_title, e.date_from AS event_from, e.date_to AS event_to, e.alias AS event_alias, e.is_release_disabled AS is_release_disabled, u.email AS poster_email',
+            'SELECT' => 'w.*, c.title AS competition_title, c.position AS competition_pos, c.alias AS competition_alias, c.works_type, c.voting_from, c.voting_to, c.show_authors, e.id AS event_id, e.title AS event_title, e.date_from AS event_from, e.date_to AS event_to, e.alias AS event_alias, e.is_release_disabled AS is_release_disabled, u.email AS poster_email',
             'FROM' => $this->db_table . ' AS w',
             'JOINS' => array(
                 array(
@@ -314,8 +316,13 @@ class works extends active_record {
         if (isset($filter['search_main']) && $filter['search_main']) {
             $where[] = 'w.status IN (' . implode(',', array_unique(array_merge($vs, $rs))) . ')';
             $where[] = 'e.is_hidden=0';
-            $where[] = 'c.voting_from<=' . NFWX::i()->actual_date;
-            $where[] = '(w.title LIKE \'%' . NFW::i()->db->escape($filter['search_main']) . '%\' OR w.author LIKE \'%' . NFW::i()->db->escape($filter['search_main']) . '%\')';
+            $now = intval(NFWX::i()->actual_date);
+            $where[] = 'c.voting_from<=' . $now;
+            $term = NFW::i()->db->escape($filter['search_main']);
+            // Matching a hidden author would disclose their works through search results.
+            $released = "(c.voting_from=0 AND c.voting_to=0) OR (c.voting_to>0 AND c.voting_to<$now)";
+            $visibleDuringVoting = "c.voting_to>=$now AND (c.show_authors=1 OR w.status=" . WORKS_STATUS_OUT_OF_COMPO . ')';
+            $where[] = "(w.title LIKE '%$term%' OR (($released OR $visibleDuringVoting) AND w.author LIKE '%$term%'))";
         }
 
         $where = count($where) ? join(' AND ', array_unique($where)) : null;
@@ -351,7 +358,7 @@ class works extends active_record {
             $num_filtered = 0;
         }
 
-        $select = array('w.*', 'IFNULL(w.place,9999) AS sorting_place', 'c.title AS competition_title', 'c.position AS competition_pos', 'c.alias AS competition_alias', 'c.works_type', 'c.reception_from', 'c.reception_to', 'c.voting_from', 'c.voting_to', 'e.id AS event_id', 'e.title AS event_title', 'e.date_from AS event_from', 'e.date_to AS event_to', 'e.alias AS event_alias');
+        $select = array('w.*', 'IFNULL(w.place,9999) AS sorting_place', 'c.title AS competition_title', 'c.position AS competition_pos', 'c.alias AS competition_alias', 'c.works_type', 'c.reception_from', 'c.reception_to', 'c.voting_from', 'c.voting_to', 'c.show_authors', 'e.id AS event_id', 'e.title AS event_title', 'e.date_from AS event_from', 'e.date_to AS event_to', 'e.alias AS event_alias');
 
         if ($fetch_manager_note) {
             $joins[] = array(
@@ -655,7 +662,6 @@ class works extends active_record {
     }
 
     function actionAdminCompetitionPreview() {
-        require_once SRC_ROOT . '/helpers/works_display.inc.php';
         $competitionID = filter_var($_GET['competition_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$competitionID) {
             NFWX::i()->jsonError(400, 'Competition not found');

@@ -92,7 +92,8 @@ function live_voting_stream_current_work(array $works, $currentWorkID): ?array {
  * Returns the public, read-only part of a live voting state.
  *
  * Works are ordered by position and id and reduced to the fields the stream
- * frontend may display. The author is deliberately not exposed.
+ * frontend may display. The title already includes any permitted author credit;
+ * the raw author field is never exposed.
  */
 function live_voting_stream_public_state(array $state): array {
     $source = isset($state['works']) && is_array($state['works']) ? $state['works'] : array();

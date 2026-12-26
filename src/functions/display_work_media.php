@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../helpers/works_display.inc.php';
+
 // Resize images to
 const IMAGE_WIDTH = 640;
 
@@ -86,19 +88,13 @@ function display_work_media(array $work = array(), array $options = array()) {
         $place = "";
     }
 
-    if ($options['rel'] == 'preview') {
-        $title = '<h2>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</h2>';
-    } elseif ($options['rel'] == 'voting' && $options['single']) {
-        $title = '<h2>' . htmlspecialchars($work['title']) . '</h2>';
-    } else if ($options['rel'] == 'voting' && !$options['single']) {
-        $prefix = $isOutOfCompo ? '' : $work['position'] . '. ';
-        $title = '<h2>' . $prefix . '<a href="' . htmlspecialchars($work['main_link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '#title"' . $titleTarget . '>' . htmlspecialchars($work['title']) . '</a></h2>';
-    } else if ($options['rel'] == 'release' && $options['single']) {
-        $title = '<h2>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</h2>';
-    } else if ($options['rel'] == 'release' && !$options['single']) {
-        $title = '<h2><a href="' . htmlspecialchars($work['main_link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '#title"' . $titleTarget . '>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</a></h2>';
+    $voting = $options['rel'] === 'voting';
+    $text = htmlspecialchars($voting ? works_voting_title($work) : works_title_with_author($work));
+    if ($options['rel'] === 'preview' || !empty($options['single'])) {
+        $title = '<h2>' . $text . '</h2>';
     } else {
-        $title = "";
+        $prefix = $voting && !$isOutOfCompo ? $work['position'] . '. ' : '';
+        $title = '<h2>' . $prefix . '<a href="' . htmlspecialchars($work['main_link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '#title"' . $titleTarget . '>' . $text . '</a></h2>';
     }
 
     echo '<section id="title">';

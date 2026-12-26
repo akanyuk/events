@@ -19,6 +19,24 @@ function works_can_vote(array $work): bool {
     return !empty($work['status_info']['voting']);
 }
 
+function works_title_with_author(array $work): string {
+    return $work['title'] . (($work['author'] ?? '') !== '' ? ' by ' . $work['author'] : '');
+}
+
+/** Live voting and admin previews can run outside the regular voting window. */
+function works_voting_title(array $work): string {
+    return !empty($work['show_authors']) || works_is_out_of_compo($work)
+        ? works_title_with_author($work) : $work['title'];
+}
+
+function works_public_title(array $work, int $now): string {
+    $window = works_public_window((int)$work['voting_from'], (int)$work['voting_to'], $now);
+    if ($window['release_status']['available']) {
+        return works_title_with_author($work);
+    }
+    return $window['voting_status']['available'] ? works_voting_title($work) : $work['title'];
+}
+
 /** Can the work be shown in the voting page and competition preview? */
 function works_is_voting_previewable(array $work): bool {
     return works_can_vote($work) || works_is_out_of_compo($work);

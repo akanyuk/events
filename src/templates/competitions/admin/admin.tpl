@@ -103,7 +103,7 @@ $(document).ready(function(){
 	$(document).on('admin-competitions-colorize', function(){
         const aColors = ['', '#000', '#080', '#770', '#555', '#077', '#707', '#000', '#080', '#770', '#555', '#077', '#707', '#000', '#080', '#770', '#555', '#077', '#707', '#000', '#080', '#770', '#555', '#077', '#707', '#000', '#080', '#770', '#555', '#077', '#707'];
 
-        const aAnchors = ['.cell:eq(4)', '.cell:eq(5)', '.cell:eq(6)', '.cell:eq(7)'];
+        const aAnchors = ['.cell:eq(5)', '.cell:eq(6)', '.cell:eq(7)', '.cell:eq(8)'];
         const curValues = [];
         const curIndexes = [];
 
@@ -261,6 +261,7 @@ $(document).ready(function(){
         <div class="cell">Works</div>
 		<div class="cell">Alias</div>
 		<div class="cell">Type</div>
+		<div class="cell">Authors</div>
 		<div class="cell">Accepting from</div>
 		<div class="cell">Accepting to</div>
 		<div class="cell">Voting from</div>

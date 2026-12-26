@@ -27,6 +27,7 @@ CREATE TABLE `competitions` (
   `reception_to` int unsigned NOT NULL DEFAULT '0',
   `voting_from` int unsigned NOT NULL DEFAULT '0',
   `voting_to` int unsigned NOT NULL DEFAULT '0',
+  `show_authors` tinyint(1) NOT NULL DEFAULT '0',
   `posted` int unsigned NOT NULL DEFAULT '0',
   `posted_by` int unsigned NOT NULL DEFAULT '1',
   `posted_username` varchar(128) NOT NULL DEFAULT '',

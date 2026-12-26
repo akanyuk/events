@@ -35,6 +35,18 @@ class DisplayWorkMediaTest extends TestCase
         $this->bootstrapFixtures();
     }
 
+    public function testVotingAuthorVisibilityInListAndSingleWork(): void
+    {
+        foreach ([false, true] as $single) {
+            $options = ['rel' => 'voting', 'single' => $single, 'hide_actions' => true];
+            $this->assertStringNotContainsString('Someone', display_work_media($this->work(), $options));
+            $work = $this->work(['show_authors' => 1, 'author' => 'A & B']);
+            $this->assertStringContainsString("Demo by\u{00a0}A &amp; B", display_work_media($work, $options));
+            $out = $this->work(['status' => 4]);
+            $this->assertStringContainsString("Demo by\u{00a0}Someone", display_work_media($out, $options + ['out_of_compo' => true]));
+        }
+    }
+
     public function testPreviewWithoutMediaRendersWorkInfo(): void
     {
         $html = display_work_media(

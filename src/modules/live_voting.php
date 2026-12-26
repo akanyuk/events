@@ -1,6 +1,7 @@
 <?php
 
 require_once SRC_ROOT . '/helpers/live_voting_stream.inc.php';
+require_once SRC_ROOT . '/helpers/works_display.inc.php';
 
 const storageKeyPrefix = "live-voting-storage-key";
 const memoryStorageTtlSec = 3600;
@@ -190,7 +191,7 @@ class live_voting extends active_record {
                     'competition_id' => $CWorks->record['competition_id'],
                     'id' => $CWorks->record['id'],
                     'position' => intval($_POST['position']),
-                    'title' => $CWorks->record['title'],
+                    'title' => works_voting_title($CWorks->record),
                     'started_at' => time(),
                     'competition_title' => $CWorks->record['competition_title'],
                     'screenshot' => $CWorks->record['screenshot'] ? cache_media($CWorks->record['screenshot'], 640, 0) : '',
