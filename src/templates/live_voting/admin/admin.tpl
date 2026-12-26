@@ -108,18 +108,26 @@ NFW::i()->breadcrumb_status = ob_get_clean();
 
     <div class="collapse" id="collapseHelp">
         <div class="well">
-            <p><span class="live-voting-opened">&nbsp;&nbsp;&nbsp;&nbsp;</span> Works that participated in the live
-                voting session for the current competition. Multiply allowed.</p>
-            <p>A work with open live voting is marked as the current one with the star button on its tile. The
-                current work gets a gold border and a filled star with the title "Current". Click the filled star to
-                clear the current work; live voting for that work stays open.</p>
-            <p>Pipeline: announce COMING UP, start live voting for works, star the work being presented, then
-                announce COMPO END.</p>
-            <p>If you change the competition and start live voting, then all previously started voting in the previous
-                competition stops.</p>
-            <p>The "Stop live voting" button stops all running live voting.</p>
-            <p>The "Open normal voting" button opens the "normal" voting for the currently open category from the
-                current time.</p>
+            <p><span class="live-voting-opened">&nbsp;&nbsp;&nbsp;&nbsp;</span> Green tiles are works with live
+                voting currently open for the competition. Several works can be open at the same time. Click a work
+                tile to open or stop live voting for it.</p>
+            <p>Starting live voting for a work makes it the current work automatically. The current work gets a gold
+                border and a filled star on its tile, is highlighted as "CURRENT" on the public live voting page, and
+                is used by the stream. Use the star button on any open work tile to change it: click the outline star
+                to make that work current, or the filled star to clear the current work. Live voting for that work
+                stays open.</p>
+            <p>Pipeline: click COMING UP, start live voting for the work being presented, switch the current work with
+                the star if needed, then click COMPO END. Clicking an active green announce tile again stops that
+                announcement.</p>
+            <p>COMING UP clears open works and the current work. COMPO END clears the current work but keeps open
+                works. Starting live voting for a work clears both announcements; starting a work from another
+                competition stops all live voting from the previous competition.</p>
+            <p>COMING UP, COMPO END and current work changes are sent to Telegram automatically when a channel is
+                configured for the event.</p>
+            <p>The "Stop live voting" button stops all running live voting and clears the current work and
+                announcements.</p>
+            <p>The "Open normal voting" button opens the "normal" voting for the selected competition from the current
+                time. If voting is already open, nothing changes.</p>
         </div>
     </div>
 
