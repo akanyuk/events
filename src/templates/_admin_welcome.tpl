@@ -346,7 +346,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                             <strong>
                                 <a class="alert-link"
                                    href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>#activity"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
-                                <span class="label label-warning"><?php echo $unread[$record['id']] ?></span>
+                                <span class="label label-info"><?php echo $unread[$record['id']] ?></span>
                             </strong>
                             <div class="text-muted">
                                 <small><?php echo htmlspecialchars($record['event_title'] . ' / ' . $record['competition_title'] . ($record['platform'] !== '' ? ' · ' . $record['platform'] : '')) ?></small>
@@ -383,7 +383,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
                                 <a class="alert-link"
                                    href="<?php echo NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $record['id'] ?>"><?php echo htmlspecialchars($record['title'] . ' by ' . $record['author']) ?></a>
                                 <?php if (isset($unread[$record['id']]) && $unread[$record['id']] > 0): ?>
-                                    <span class="label label-warning" data-unread-badge
+                                    <span class="label label-info" data-unread-badge
                                           data-work-id="<?php echo intval($record['id']) ?>"><?php echo $unread[$record['id']] ?></span>
                                 <?php endif; ?>
                             </strong>

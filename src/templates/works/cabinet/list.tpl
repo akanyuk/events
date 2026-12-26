@@ -86,7 +86,7 @@ echo NFW::i()->fetch(NFW::i()->findTemplatePath('_common_status_icons.tpl'));
 
         $spanUnread = '';
         if (isset($unread[$work['id']])) {
-            $spanUnread = '<span class="ms-2 badge rounded-pill bg-warning">'.$unread[$work['id']].'</span>';
+            $spanUnread = '<span class="ms-2 badge rounded-pill bg-info">'.$unread[$work['id']].'</span>';
         }
 
         ?>

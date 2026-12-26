@@ -225,7 +225,7 @@ if ($authorActivityCnt + $adminActivityCnt > 99) {
                            aria-controls="offcanvasUser">
                             <div class="d-block d-sm-none">
                                 <svg id="header-xs-icon-user" width="1em"
-                                     height="1em"<?php echo $userBadge ? ' class="text-warning"' : '' ?>>
+                                     height="1em"<?php echo $userBadge ? ' class="text-info"' : '' ?>>
                                     <use href="#icon-user"></use>
                                 </svg>
                             </div>
@@ -236,7 +236,7 @@ if ($authorActivityCnt + $adminActivityCnt > 99) {
                             </div>
                             <span class="d-none d-sm-inline ps-1"><?php echo htmlspecialchars(NFW::i()->user['username']) ?><span
                                         id="header-sm-username-badge"
-                                        class="ms-2 badge rounded-pill bg-warning"><?php echo $userBadge?></span></span>
+                                        class="ms-2 badge rounded-pill bg-info"><?php echo $userBadge?></span></span>
                         </a>
                     <?php endif; ?>
                  </div>
@@ -347,7 +347,7 @@ if ($authorActivityCnt + $adminActivityCnt > 99) {
             <div class="mb-3">
                 <a href="<?php echo NFW::i()->absolute_path ?>/cabinet/works_list"><?php echo $langMain['cabinet prods'] ?>
                     <span id="header-sm-menu-prods-badge"
-                          class="ms-2 badge rounded-pill bg-warning"><?php echo $authorActivityCnt > 0 ? ($authorActivityCnt > 99 ? "99+" : $authorActivityCnt) : '' ?></span>
+                          class="ms-2 badge rounded-pill bg-info"><?php echo $authorActivityCnt > 0 ? ($authorActivityCnt > 99 ? "99+" : $authorActivityCnt) : '' ?></span>
                 </a>
             </div>
 
@@ -362,7 +362,7 @@ if ($authorActivityCnt + $adminActivityCnt > 99) {
             <?php if (NFW::i()->checkPermissions('admin')): ?>
                 <div class="mb-3">
                     <a href="/admin">Control panel<?php if ($adminActivityCnt > 0): ?><span
-                                class="ms-2 badge rounded-pill bg-warning"><?php echo $adminActivityCnt > 99 ? "99+" : $adminActivityCnt ?></span><?php endif; ?>
+                                class="ms-2 badge rounded-pill bg-info"><?php echo $adminActivityCnt > 99 ? "99+" : $adminActivityCnt ?></span><?php endif; ?>
                     </a>
                 </div>
             <?php endif; ?>

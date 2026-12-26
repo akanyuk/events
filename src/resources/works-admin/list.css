@@ -110,8 +110,8 @@
 #event-works .wa-unread-group { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
 #event-works .wa-read { border: 0; background: transparent; color: #526c84; padding: 1px 3px; border-radius: 3px; font-size: 11px; line-height: 1; }
 #event-works .wa-read:hover { background: #e1f3e8; color: #176e5c; }
-#event-works .wa-unread { display: inline-flex; align-items: center; gap: 4px; color: #fff; background: #1767a3; border-radius: 5px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin-left: 5px; text-decoration: none; }
-#event-works .wa-unread:hover { color: #fff; background: #0f4e7c; }
+#event-works .wa-unread { display: inline-flex; align-items: center; gap: 4px; color: #fff; background: #5bc0de; border-radius: 5px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin-left: 5px; text-decoration: none; }
+#event-works .wa-unread:hover { color: #fff; background: #31b0d5; }
 #event-works .wa-release { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 31px; max-width: 100%; padding: 5px 6px; border: 1px solid #c4d7e7; border-radius: 5px; background: #fff; color: #1263a0; font-size: 12px; font-weight: 500; text-decoration: none; line-height: 1.2; }
 #event-works a.wa-release:hover { color: #0b4c7b; background: #edf7ff; border-color: #86b4d8; }
 #event-works .wa-release.wa-ready { color: #136c58; background: #f1faf6; border-color: #c4e4d9; }

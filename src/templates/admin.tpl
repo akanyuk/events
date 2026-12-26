@@ -110,7 +110,7 @@ if (!empty(NFW::i()->breadcrumb)) {
             <div class="pull-right">
                 <a class="navbar-brand" href="/admin" title="Control panel">
                     <span class="fas fa-cog"></span>
-                    <?php echo $adminActivityCnt > 0 ? '<span id="head-activity-badge" class="label label-warning">'.$adminActivityCnt.'</span>' : ''?>
+                    <?php echo $adminActivityCnt > 0 ? '<span id="head-activity-badge" class="label label-info">'.$adminActivityCnt.'</span>' : ''?>
                 </a>
                 <a class="navbar-brand"
                    title="<?php echo NFW::i()->lang['LoggedAs'] . ' ' . htmlspecialchars(NFW::i()->user['username']) ?>"
@@ -154,7 +154,7 @@ if (!empty(NFW::i()->breadcrumb)) {
             <div class="navbar-right">
                 <a class="navbar-brand" href="/admin">
                     <span class="fas fa-cog"></span>
-                    <?php echo $adminActivityCnt > 0 ? '<span id="head-activity-badge" class="label label-warning">'.$adminActivityCnt.'</span>' : ''?>
+                    <?php echo $adminActivityCnt > 0 ? '<span id="head-activity-badge" class="label label-info">'.$adminActivityCnt.'</span>' : ''?>
                 </a>
                 <a class="navbar-brand"
                    title="<?php echo NFW::i()->lang['LoggedAs'] . ' ' . htmlspecialchars(NFW::i()->user['username']) ?>"
