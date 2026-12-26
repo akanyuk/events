@@ -24,9 +24,7 @@ jobs:
           key: composer-${{ hashFiles('composer.json') }}
 
       - name: Install 7-Zip
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y 7zip || sudo apt-get install -y p7zip-full
+        run: sudo docker/php/install-7zz.sh
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
