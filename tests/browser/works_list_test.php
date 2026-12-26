@@ -20,17 +20,18 @@ $event = ['id' => 73, 'title' => 'Festival', 'is_release_disabled' => 0];
 $records = [];
 $_GET = [];
 $groups = [];
-foreach ([1 => 1, 2 => 3, 3 => 2, 4 => 1] as $id => $status) {
-    $group = $id === 4 ? 12 : 11;
+foreach ([1 => 1, 2 => 3, 3 => 2, 4 => 1, 5 => 6, 6 => 1] as $id => $status) {
+    $group = ($id === 4 || $id === 6) ? 12 : ($id === 5 ? 13 : 11);
+    $isOther = $id === 6;
     $work = [
         'id' => $id, 'competition_id' => $group, 'competition_title' => 'Compo ' . $group,
         'title' => 'A <record> ' . str_repeat('long', 25), 'author' => 'B & C',
-        'platform' => 'ZX Spectrum', 'format' => str_repeat('fmt', 30), 'works_type' => 'music',
+        'platform' => 'ZX Spectrum', 'format' => str_repeat('fmt', 30), 'works_type' => $isOther ? 'other' : 'music',
         'status' => $status, 'status_info' => ['release' => $status === 1, 'voting' => $status === 1,
-            'desc' => $status === 1 ? 'Verified' : 'Other', 'css-class' => $status === 1 ? 'success' : 'warning'],
+            'desc' => $status === 1 ? 'Verified' : ($status === 6 ? 'Canceled' : 'Other'), 'css-class' => $status === 1 ? 'success' : 'warning'],
         'reception_from' => 0, 'reception_to' => 200, 'voting_from' => 300, 'voting_to' => 400,
-        'links' => [], 'audio_files' => $id === 1 ? [['id' => 7]] : [], 'screenshot' => false,
-        'release_files' => [['id' => 7]], 'release_link' => false, 'video_count' => 0,
+        'links' => $isOther ? [['url' => 'https://example.org']] : [], 'audio_files' => $id === 1 ? [['id' => 7]] : [], 'screenshot' => false,
+        'release_files' => [['id' => 7]], 'release_link' => $isOther ? ['url' => '/files/test.zip', 'filesize_str' => '1 MB'] : false, 'video_count' => 0,
         'unread' => $id === 2 ? 3 : 0, 'managers_notes_comment' => $id === 1 ? 'x"><script>bad()</script>' : '',
     ];
     $work['review'] = admin_work_review($work, 100);
@@ -62,6 +63,10 @@ let previewAttempts = {};
 let pendingPreview = null;
 window.fetch = (url, opts) => {
     calls.push([url, opts]);
+    if (String(url).startsWith('competition_preview?competition_id=')) {
+        const id = decodeURIComponent(String(url).split('competition_id=')[1]);
+        return Promise.resolve({ok: true, json: () => Promise.resolve({content: '<p>competition preview ' + id + '</p>'})});
+    }
     if (String(url).startsWith('preview?id=')) {
         const id = decodeURIComponent(String(url).split('id=')[1]);
         previewAttempts[id] = (previewAttempts[id] || 0) + 1;
@@ -84,8 +89,8 @@ window.fetch = (url, opts) => {
 };
 window.UpdateHeaderUnread = function () {};
 (async()=>{
-    initWorksList(root, {noteUrl:'note?id=', readUrl:'read', previewUrl:'preview?id='});
-    check(ids()==='1,2,3,4','initial list');
+    initWorksList(root, {noteUrl:'note?id=', readUrl:'read', previewUrl:'preview?id=', competitionPreviewUrl:'competition_preview?competition_id='});
+    check(ids()==='1,2,3,4,6,5','initial list: '+ids());
     const bottom=root.querySelector('.wa-bottom');
     const batchButton=bottom && bottom.querySelector('.wa-batch');
     const report=bottom && bottom.querySelector('.wa-report');
@@ -99,6 +104,15 @@ window.UpdateHeaderUnread = function () {};
     const eventLink=root.querySelector('.wa-heading h1 small a');
     check(eventLink && eventLink.textContent==='Festival' && eventLink.getAttribute('href')==='/admin/events?action=update&record_id=73','event title is a link');
     check(!root.querySelector('record') && root.querySelector('.wa-name').textContent.includes('<record>'),'escaped title');
+    const compoPreview = root.querySelector('.wa-group[data-id="11"] [data-competition-preview]');
+    check(compoPreview && compoPreview.tagName === 'BUTTON' && compoPreview.getAttribute('data-competition-preview') === '11' &&
+        compoPreview.querySelector('.fa-eye') && compoPreview.textContent.includes('Preview'), 'competition preview button');
+    const compoPreview2 = root.querySelector('.wa-group[data-id="12"] [data-competition-preview]');
+    const compoSort2 = root.querySelector('.wa-group[data-id="12"] .wa-sort');
+    check(compoPreview2 && compoSort2 && compoPreview2.nextElementSibling === compoSort2, 'preview button before sort');
+    check(getComputedStyle(compoPreview.querySelector('.wa-btn-label')).display === (innerWidth < 768 ? 'none' : 'inline'),
+        'preview label visibility at viewport');
+    check(!root.querySelector('.wa-group[data-id="13"] [data-competition-preview]'), 'preview button hidden without eligible works');
     const compoType = root.querySelector('.wa-compo h2 .wa-type');
     const transition = root.querySelector('.wa-compo .wa-transition');
     check(compoType && compoType.textContent === '· Music', 'work type in compo row');
@@ -143,7 +157,7 @@ window.UpdateHeaderUnread = function () {};
     clear.click();
     check(select.value==='0' && clear.hidden && !select.classList.contains('wa-has-clear') && ids()==='2,4' &&
         root.querySelector('.wa-tab[data-filter="issues"]').getAttribute('aria-pressed')==='1', 'competition clear keeps active tab');
-    pick('all'); check(ids()==='1,2,3,4','all competitions after clear');
+    pick('all'); check(ids()==='1,2,3,4,6,5','all competitions after clear');
     const previewModal = document.querySelector('#works-preview-dialog');
     const previewDialog = previewModal.querySelector('.modal-dialog');
     const previewIframe = previewModal.querySelector('iframe.preview');
@@ -151,7 +165,7 @@ window.UpdateHeaderUnread = function () {};
     const previewMessage = previewState.querySelector('.wa-preview-message');
     const previewRetry = previewState.querySelector('.wa-preview-retry');
     const thumbs = root.querySelectorAll('.wa-thumb[data-preview]');
-    check(thumbs.length === 4 && [...thumbs].every(t => t.tagName === 'BUTTON' &&
+    check(thumbs.length === 6 && [...thumbs].every(t => t.tagName === 'BUTTON' &&
         t.querySelector('.wa-thumb-overlay') && t.getAttribute('aria-label').startsWith('Preview: ')), 'preview thumbnails');
     check(!previewModal.querySelector('.modal-header') && previewMessage && previewRetry && previewRetry.hidden, 'shared preview markup');
     let before = calls.length;
@@ -163,9 +177,26 @@ window.UpdateHeaderUnread = function () {};
         'preview content shown: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, hidden: previewIframe.hidden, state: previewMessage.textContent, stateHidden: previewState.hidden}));
     check(previewModal.getAttribute('aria-hidden') !== 'true', 'open preview is not hidden from assistive technology');
     await until(()=>previewModal.classList.contains('in') && getComputedStyle(previewModal).display !== 'none', 'preview modal shown');
-    check(parseFloat(getComputedStyle(previewModal.querySelector('.modal-body')).paddingLeft) > 0, 'preview content keeps left padding');
-    const previewHeight = previewDialog.getBoundingClientRect().height;
-    const previewWidth = previewDialog.getBoundingClientRect().width;
+    const isMobilePreview = innerWidth < 768;
+    const previewBodyStyle = getComputedStyle(previewModal.querySelector('.modal-body'));
+    const previewContentStyle = getComputedStyle(previewModal.querySelector('.modal-content'));
+    const previewDialogStyle = getComputedStyle(previewDialog);
+    const previewDialogRect = previewDialog.getBoundingClientRect();
+    if (isMobilePreview) {
+        const mobilePadding = 8;
+        check(parseFloat(previewBodyStyle.paddingLeft) === mobilePadding && parseFloat(previewBodyStyle.paddingTop) === mobilePadding,
+            'preview content has small padding on mobile: ' + previewBodyStyle.padding);
+        check(parseFloat(previewDialogStyle.marginLeft) === 0 && parseFloat(previewDialogStyle.marginTop) === 0,
+            'preview dialog has no margins on mobile: ' + previewDialogStyle.margin);
+        check(Math.abs(previewDialogRect.width - innerWidth) < 1 && Math.abs(previewDialogRect.height - innerHeight) < 1,
+            'preview window fills viewport on mobile: ' + JSON.stringify({width: previewDialogRect.width, height: previewDialogRect.height, innerWidth, innerHeight}));
+        check(parseFloat(previewContentStyle.borderTopWidth) === 0 && previewContentStyle.boxShadow === 'none',
+            'preview window has no border or shadow on mobile: ' + JSON.stringify({border: previewContentStyle.borderTopWidth, shadow: previewContentStyle.boxShadow}));
+    } else {
+        check(parseFloat(previewBodyStyle.paddingLeft) > 0, 'preview content keeps left padding');
+    }
+    const previewHeight = previewDialogRect.height;
+    const previewWidth = previewDialogRect.width;
     check(previewHeight > innerHeight * 0.75 && previewHeight <= innerHeight && previewWidth <= 900, 'preview fixed viewport size: ' + JSON.stringify({previewHeight, previewWidth, innerHeight, innerWidth}));
     root.querySelector('.wa-row[data-id="1"] .wa-thumb').click();
     await until(()=>previewIframe.srcdoc === '<p>preview 1</p>' && !previewIframe.hidden && previewState.hidden, 'preview without media shows content');
@@ -189,11 +220,25 @@ window.UpdateHeaderUnread = function () {};
     await until(()=>pendingPreview.signal, 'pending preview request');
     check(previewMessage.textContent === 'Loading preview…', 'reopen shows loading state');
     previewModal.querySelector('.close').click();
-    await until(()=>previewIframe.hidden && !previewIframe.hasAttribute('srcdoc') && getComputedStyle(previewModal).display === 'none', 'preview closed and cleaned');
+    await until(()=>previewIframe.hidden && !previewIframe.hasAttribute('srcdoc') && getComputedStyle(previewModal).display === 'none' && !document.querySelector('.modal-backdrop'), 'preview closed and cleaned');
     check(pendingPreview.signal.aborted === true, 'preview request aborted on close');
     pendingPreview.resolve({ok: true, json: () => Promise.resolve({content: '<p>late</p>'})});
     await new Promise(r => setTimeout(r, 50));
     check(previewIframe.hidden && !previewIframe.hasAttribute('srcdoc'), 'late preview response ignored');
+    before = calls.length;
+    compoPreview.click();
+    check(calls.length === before + 1 && calls[before][0] === 'competition_preview?competition_id=11' &&
+        calls[before][1].method === 'POST', 'competition preview request');
+    await until(()=>previewIframe.srcdoc === '<p>competition preview 11</p>' && !previewIframe.hidden && previewState.hidden,
+        'competition preview content shown: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, hidden: previewIframe.hidden}));
+    await until(()=>previewModal.classList.contains('in') && getComputedStyle(previewModal).display !== 'none', 'competition preview modal shown');
+    const competitionPreviewRect = previewDialog.getBoundingClientRect();
+    if (isMobilePreview) {
+        check(Math.abs(competitionPreviewRect.width - innerWidth) < 1 && Math.abs(competitionPreviewRect.height - innerHeight) < 1,
+            'competition preview fills viewport on mobile: ' + JSON.stringify({width: competitionPreviewRect.width, height: competitionPreviewRect.height, innerWidth, innerHeight}));
+    } else {
+        check(competitionPreviewRect.width <= 900, 'competition preview keeps desktop width');
+    }
     document.body.dataset.result='passed';
 })().catch(err=>document.body.dataset.result=err.message);
 </script>

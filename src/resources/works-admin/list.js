@@ -78,6 +78,14 @@ function initWorksList(root, config) {
             refresh();
             return;
         }
+        const competitionPreview = event.target.closest('[data-competition-preview]');
+        if (competitionPreview) {
+            event.preventDefault();
+            if (workPreview && config.competitionPreviewUrl) {
+                workPreview.open(config.competitionPreviewUrl + encodeURIComponent(competitionPreview.dataset.competitionPreview), new URLSearchParams());
+            }
+            return;
+        }
         const preview = event.target.closest('[data-preview]');
         if (preview) {
             event.preventDefault();

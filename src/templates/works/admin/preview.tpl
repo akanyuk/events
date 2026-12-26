@@ -22,7 +22,7 @@ $theme = 'light';
     </symbol>
 </svg>
 
-<?php echo display_work_media($record, array('rel' => 'preview')) ?>
+<?php echo display_work_media($record, array('rel' => 'preview', 'protected_media' => true)) ?>
 <script src="<?php echo NFW::i()->base_path ?>vendor/bootstrap5/js/bootstrap.bundle.min.js"></script>
 <?php echo NFW::i()->fetch(NFW::i()->findTemplatePath('_main_bottom_script.tpl'), ['theme' => $theme]); ?>
 </body>

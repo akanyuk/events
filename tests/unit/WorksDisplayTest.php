@@ -40,6 +40,23 @@ class WorksDisplayTest extends TestCase
         ];
     }
 
+    /** @dataProvider previewableCases */
+    public function testIsVotingPreviewable(array $work, bool $expected): void
+    {
+        $this->assertSame($expected, works_is_voting_previewable($work));
+    }
+
+    public function previewableCases(): array
+    {
+        return [
+            'verified voting work' => [['status' => 1, 'status_info' => ['voting' => true]], true],
+            'out of compo work' => [['status' => 4, 'status_info' => ['voting' => false]], true],
+            'unchecked work' => [['status' => 0, 'status_info' => ['voting' => false]], false],
+            'disqualified work' => [['status' => 2, 'status_info' => ['voting' => false]], false],
+            'missing work status' => [[], false],
+        ];
+    }
+
     public function testVotingDisplayItems(): void
     {
         $items = works_voting_display_items(

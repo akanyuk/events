@@ -13,8 +13,21 @@ NFW::i()->registerFunction('place_suffix');
  *        $options['vote_options']   array
  *        $options['voting_system']  string               enum: avg, iqm, sum
  *        $options['out_of_compo']   bool                 show the work outside the competition
+ *        $options['link_target']    string               optional target for the work title link
+ *        $options['hide_actions']   bool                 hide comments and edit actions
+ *        $options['protected_media'] bool               serve secure media via protected URLs
  * @return false|string
  */
+function work_media_url(array $file, $width = 0, $height = 0, $protected = false): string {
+    if ($protected && !empty($file['secure_storage'])) {
+        if ($width && !empty($file['tmb_prefix'])) {
+            return $file['tmb_prefix'] . (int)$width . ($height ? 'x' . (int)$height : '');
+        }
+        return !empty($file['url']) ? $file['url'] : '';
+    }
+    return cache_media($file, $width ?: false, $height ?: false);
+}
+
 function display_work_media(array $work = array(), array $options = array()) {
     $linksProps = array(
         'download' => array('bg_pos' => '-16px 0px'),
@@ -47,6 +60,7 @@ function display_work_media(array $work = array(), array $options = array()) {
     $langMain = NFW::i()->getLang('main');
 
     $isOutOfCompo = !empty($options['out_of_compo']);
+    $protectedMedia = !empty($options['protected_media']);
     $outOfCompoBadge = $isOutOfCompo
         ? '<span class="badge text-bg-info">' . $langMain['work out of compo'] . '</span>'
         : '';
@@ -62,6 +76,10 @@ function display_work_media(array $work = array(), array $options = array()) {
 
     // Display header
 
+    $titleTarget = !empty($options['link_target'])
+        ? ' target="' . htmlspecialchars($options['link_target'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" rel="noopener"'
+        : '';
+
     if ($options['rel'] == 'release' && $work['place'] && !$isOutOfCompo) {
         $place = '<span class="badge badge-place me-2">' . $work['place'] . '<span class="suffix">' . place_suffix($work['place']) . '</span></span>';
     } else {
@@ -74,11 +92,11 @@ function display_work_media(array $work = array(), array $options = array()) {
         $title = '<h2>' . htmlspecialchars($work['title']) . '</h2>';
     } else if ($options['rel'] == 'voting' && !$options['single']) {
         $prefix = $isOutOfCompo ? '' : $work['position'] . '. ';
-        $title = '<h2>' . $prefix . '<a href="' . $work['main_link'] . '#title">' . htmlspecialchars($work['title']) . '</a></h2>';
+        $title = '<h2>' . $prefix . '<a href="' . htmlspecialchars($work['main_link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '#title"' . $titleTarget . '>' . htmlspecialchars($work['title']) . '</a></h2>';
     } else if ($options['rel'] == 'release' && $options['single']) {
         $title = '<h2>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</h2>';
     } else if ($options['rel'] == 'release' && !$options['single']) {
-        $title = '<h2><a href="' . $work['main_link'] . '#title"/>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</a></h2>';
+        $title = '<h2><a href="' . htmlspecialchars($work['main_link'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '#title"' . $titleTarget . '>' . htmlspecialchars($work['title'] . ($work['author'] ? ' by ' . $work['author'] : '')) . '</a></h2>';
     } else {
         $title = "";
     }
@@ -98,13 +116,13 @@ function display_work_media(array $work = array(), array $options = array()) {
     </div>';
     }
 
-    list($linksHTML, $navHTML) = prepareWorkLinks($langMain, $work, $linksProps, $options['rel']);
+    list($linksHTML, $navHTML) = prepareWorkLinks($langMain, $work, $linksProps, $options['rel'], $options);
 
     echo '<div class="mb-3">' . $work['external_html'] . '</div>' . $navHTML . '<div class="work-iframe"></div>';
 
     if (!empty($work['audio_files'])) {
         echo '<div class="mb-3"><audio controls="controls" preload="">';
-        foreach ($work['audio_files'] as $f) echo '<source src="' . cache_media($f) . '" type="' . $f['mime_type'] . '" />';
+        foreach ($work['audio_files'] as $f) echo '<source src="' . work_media_url($f, 0, 0, $protectedMedia) . '" type="' . $f['mime_type'] . '" />';
         echo $langMain['voting audio not support'] . '</audio></div>';
     }
 
@@ -151,14 +169,16 @@ function display_work_media(array $work = array(), array $options = array()) {
     echo '</div>';
 
     $actionLinks = [];
-    if ($options['rel'] != 'preview' && !$options['single']) {
-        $actionLinks[] = '<a class="btn btn-primary" href="' . $work['main_link'] . '#comments">' . $langMain['works comments count'] . ' ' . ($work['comments_count'] ? '<span class="badge rounded-circle text-bg-secondary">' . $work['comments_count'] . '</span>' : '') . '</a>';
-    }
-    if ($work['posted_by'] == NFW::i()->user['id'] && $options['rel'] != 'preview') {
-        $actionLinks[] = '<a class="btn btn-warning" href="' . NFW::i()->absolute_path . '/cabinet/works_view?record_id=' . $work['id'] . '" title="Open in &laquo;My Files&raquo;"><svg width="1em" height="1em"><use href="#icon-house-gear-fill"></use></svg></a>';
-    }
-    if (in_array($work['event_id'], events::getManaged()) && $options['rel'] != 'preview') {
-        $actionLinks[] = '<a class="btn btn-warning" href="' . NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $work['id'] . '" title="Edit work"><svg width="1em" height="1em"><use href="#icon-gear-fill"></use></svg></a>';
+    if (empty($options['hide_actions'])) {
+        if ($options['rel'] != 'preview' && !$options['single']) {
+            $actionLinks[] = '<a class="btn btn-primary" href="' . $work['main_link'] . '#comments">' . $langMain['works comments count'] . ' ' . ($work['comments_count'] ? '<span class="badge rounded-circle text-bg-secondary">' . $work['comments_count'] . '</span>' : '') . '</a>';
+        }
+        if ($work['posted_by'] == NFW::i()->user['id'] && $options['rel'] != 'preview') {
+            $actionLinks[] = '<a class="btn btn-warning" href="' . NFW::i()->absolute_path . '/cabinet/works_view?record_id=' . $work['id'] . '" title="Open in &laquo;My Files&raquo;"><svg width="1em" height="1em"><use href="#icon-house-gear-fill"></use></svg></a>';
+        }
+        if (in_array($work['event_id'], events::getManaged()) && $options['rel'] != 'preview') {
+            $actionLinks[] = '<a class="btn btn-warning" href="' . NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . $work['id'] . '" title="Edit work"><svg width="1em" height="1em"><use href="#icon-gear-fill"></use></svg></a>';
+        }
     }
     if (count($actionLinks) > 0) {
         echo '<div class="mb-3 d-flex gap-1">' . implode('', $actionLinks) . '</div>';
@@ -170,9 +190,10 @@ function display_work_media(array $work = array(), array $options = array()) {
 }
 
 // Generate links row
-function prepareWorkLinks($langMain, $work, $linksProps, $rel): array {
+function prepareWorkLinks($langMain, $work, $linksProps, $rel, array $options = []): array {
     $linksHTML = [];
     $navHTML = [];
+    $protectedMedia = !empty($options['protected_media']);
 
     $videos = works_video::forWork((int)$work['id']);
     $cover = !empty($work['screenshot']) ? $work['screenshot'] : null;
@@ -182,7 +203,7 @@ function prepareWorkLinks($langMain, $work, $linksProps, $rel): array {
         if ($videos && $coverId && isset($f['id']) && (int)$f['id'] === $coverId) {
             continue;
         }
-        $iframe = '<div class="img-container mb-3"><img src="' . cache_media($f, IMAGE_WIDTH) . '" alt="" /></div>';
+        $iframe = '<div class="img-container mb-3"><img src="' . work_media_url($f, IMAGE_WIDTH, 0, $protectedMedia) . '" alt="" /></div>';
         $navHTML[] = '<li class="nav-item"><a class="nav-link" data-role="work-iframe-toggle" data-iframe="' . htmlspecialchars($iframe) . '" href="' . $f['url'] . '">' . ucfirst($f['filename']) . '</a></li>';
     }
 
@@ -199,7 +220,7 @@ function prepareWorkLinks($langMain, $work, $linksProps, $rel): array {
             $url = '/work_video?id=' . (int)$video['id'];
             $poster = '';
             if ($number === 1 && $cover) {
-                $posterUrl = cache_media($cover, IMAGE_WIDTH);
+                $posterUrl = work_media_url($cover, IMAGE_WIDTH, 0, $protectedMedia);
                 $poster = ' poster="' . htmlspecialchars($posterUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
             }
             $player = '<video controls preload="none" width="640" class="mw-100 mb-3"' . $poster . ' src="' . $url . '" aria-label="' . $title . '"></video>';
@@ -234,11 +255,11 @@ function prepareWorkLinks($langMain, $work, $linksProps, $rel): array {
         $linksHTML[] = '<div class="item"><a href="' . $work['release_link']['url'] . '"><span class="icon" style="background-position: ' . $linksProps['download']['bg_pos'] . ';"></span>' . $langMain['download'] . ' ' . strtoupper(pathinfo($work['release_link']['url'], PATHINFO_EXTENSION)) . ' (' . $work['release_link']['filesize_str'] . ')' . '</a></div>';
     } else if (($rel == 'voting' || $rel == 'preview') && !empty($work['voting_files'])) {
         foreach ($work['voting_files'] as $f) {
-            $linksHTML[] = '<div class="item"><a href="' . cache_media($f) . '"><span class="icon" style="background-position: ' . $linksProps['download']['bg_pos'] . ';"></span>' . $langMain['download'] . ' ' . strtoupper($f['extension']) . ' (' . $f['filesize_str'] . ')' . '</a></div>';
+            $linksHTML[] = '<div class="item"><a href="' . work_media_url($f, 0, 0, $protectedMedia) . '"><span class="icon" style="background-position: ' . $linksProps['download']['bg_pos'] . ';"></span>' . $langMain['download'] . ' ' . strtoupper($f['extension']) . ' (' . $f['filesize_str'] . ')' . '</a></div>';
         }
     } else if ($rel == 'release' && !empty($work['release_files'])) {
         foreach ($work['release_files'] as $f) {
-            $linksHTML[] = '<div class="item"><a href="' . cache_media($f) . '"><span class="icon" style="background-position: ' . $linksProps['download']['bg_pos'] . ';"></span>' . $langMain['download'] . ' ' . strtoupper($f['extension']) . ' (' . $f['filesize_str'] . ')' . '</a></div>';
+            $linksHTML[] = '<div class="item"><a href="' . work_media_url($f, 0, 0, $protectedMedia) . '"><span class="icon" style="background-position: ' . $linksProps['download']['bg_pos'] . ';"></span>' . $langMain['download'] . ' ' . strtoupper($f['extension']) . ' (' . $f['filesize_str'] . ')' . '</a></div>';
         }
     }
 

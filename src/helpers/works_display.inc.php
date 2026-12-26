@@ -19,6 +19,11 @@ function works_can_vote(array $work): bool {
     return !empty($work['status_info']['voting']);
 }
 
+/** Can the work be shown in the voting page and competition preview? */
+function works_is_voting_previewable(array $work): bool {
+    return works_can_vote($work) || works_is_out_of_compo($work);
+}
+
 /** Publication windows for competition pages and lightweight work listings. */
 function works_public_window(int $from, int $to, int $now): array {
     return [
@@ -40,6 +45,100 @@ function work_is_public(array $work, array $competition): bool {
         return !empty($work['status_info']['release']);
     }
     return !empty($competition['voting_status']['available']) && (works_can_vote($work) || works_is_out_of_compo($work));
+}
+
+/** Returns voting score options from event settings or the default language list. */
+function works_voting_options(array $event): array {
+    $langMain = NFW::i()->getLang('main');
+    $votingOptions = $langMain['voting votes'];
+    if (!empty($event['options'])) {
+        $votingOptions = [];
+        foreach ($event['options'] as $v) {
+            $votingOptions[$v['value']] = $v['label_' . NFW::i()->user['language']] ?: $v['value'];
+        }
+    }
+    return $votingOptions;
+}
+
+/**
+ * Renders the voting list shared by the public competition page and admin preview.
+ *
+ * @return array{worksBlock:string,votingWorks:array}
+ */
+function works_voting_section(array $event, array $compo, array $options = []): array {
+    NFW::i()->registerFunction('display_work_media');
+    $preview = !empty($options['preview']);
+    $workID = !empty($options['work_id']) ? array_map('intval', (array)$options['work_id']) : null;
+    $single = !empty($options['single']);
+    $votingOptions = works_voting_options($event);
+
+    $CWorks = new works();
+    $votingFilter = [
+        'voting_only' => true,
+        'competition_id' => $compo['id'],
+    ];
+    if ($workID) {
+        $votingFilter['work_id'] = $workID;
+    }
+    if ($preview) {
+        $votingFilter['allow_hidden'] = true;
+    }
+    $votingWorks = $CWorks->getRecords(array(
+        'load_attachments' => true,
+        'load_attachments_icons' => false,
+        'filter' => $votingFilter,
+        'ORDER BY' => 'w.position',
+        'skip_pagination' => true,
+    ));
+
+    $outFilter = [
+        'statuses' => [WORKS_STATUS_OUT_OF_COMPO],
+        'competition_id' => $compo['id'],
+    ];
+    if ($workID) {
+        $outFilter['work_id'] = $workID;
+    }
+    if ($preview) {
+        $outFilter['allow_hidden'] = true;
+    }
+    $outOfCompoWorks = $CWorks->getRecords(array(
+        'load_attachments' => true,
+        'load_attachments_icons' => false,
+        'filter' => $outFilter,
+        'ORDER BY' => 'w.position',
+        'skip_pagination' => true,
+    ));
+
+    $votingWorks = is_array($votingWorks) ? $votingWorks : [];
+    $outOfCompoWorks = is_array($outOfCompoWorks) ? $outOfCompoWorks : [];
+    works_video::preload(array_column(array_merge($votingWorks, $outOfCompoWorks), 'id'));
+
+    $worksBlock = '';
+    foreach (works_voting_display_items($votingWorks, $outOfCompoWorks) as $item) {
+        $work = $item['work'];
+        if ($item['display_position'] !== null) {
+            $work['position'] = $item['display_position'];
+        }
+        $displayOptions = [
+            'rel' => 'voting',
+            'single' => $single,
+            'vote_options' => $item['out_of_compo'] ? [] : $votingOptions,
+            'voting_system' => $event['voting_system'] ?? 'avg',
+            'out_of_compo' => $item['out_of_compo'],
+        ];
+        if ($preview) {
+            $work['main_link'] = NFW::i()->absolute_path . '/admin/works?action=update&record_id=' . (int)$work['id'];
+            $displayOptions['hide_actions'] = true;
+            $displayOptions['link_target'] = '_blank';
+            $displayOptions['protected_media'] = true;
+        }
+        $worksBlock .= display_work_media($work, $displayOptions);
+    }
+
+    return [
+        'worksBlock' => $worksBlock,
+        'votingWorks' => $votingWorks,
+    ];
 }
 
 /**

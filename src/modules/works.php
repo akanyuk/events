@@ -654,6 +654,37 @@ class works extends active_record {
         ]);
     }
 
+    function actionAdminCompetitionPreview() {
+        require_once SRC_ROOT . '/helpers/works_display.inc.php';
+        $competitionID = filter_var($_GET['competition_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$competitionID) {
+            NFWX::i()->jsonError(400, 'Competition not found');
+        }
+        $CCompetitions = new competitions($competitionID);
+        if (!$CCompetitions->record['id']) {
+            NFWX::i()->jsonError(400, 'Competition not found');
+        }
+        $eventID = (int)$CCompetitions->record['event_id'];
+        if (!NFW::i()->checkPermissions('check_manage_event', $eventID)) {
+            NFWX::i()->jsonError(403, 'Access denied');
+        }
+        $CEvents = new events($eventID);
+        if (!$CEvents->record['id']) {
+            NFWX::i()->jsonError(400, 'Event not found');
+        }
+
+        NFW::i()->registerFunction('display_work_media');
+        $section = works_voting_section($CEvents->record, $CCompetitions->record, ['preview' => true]);
+        $html = NFWX::i()->renderPage(NFW::i()->fetch(
+            SRC_ROOT . '/templates/works/admin/competition_preview.tpl',
+            [
+                'competition' => $CCompetitions->record,
+                'worksBlock' => $section['worksBlock'],
+            ]
+        ));
+        NFWX::i()->jsonSuccess(['content' => $html]);
+    }
+
     function actionAdminPreview() {
         if (!$this->load($_GET['record_id']) || !$this->loadEditorOptions($this->record['event_id'])) {
             NFWX::i()->jsonError(400, $this->last_msg);

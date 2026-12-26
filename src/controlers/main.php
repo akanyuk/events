@@ -224,65 +224,16 @@ function renderWorksBlock(array $event, array $compo, $workID = 0): array {
         }
         return [$worksBlock, ""];
     } elseif ($compo['voting_status']['available'] && ($compo['voting_works'] || $workID)) {
-        $langMain = NFW::i()->getLang('main');
-        $votingOptions = $langMain['voting votes'];
-        if (!empty($event['options'])) {
-            $votingOptions = [];
-            foreach ($event['options'] as $v) {
-                $votingOptions[$v['value']] = $v['label_' . NFW::i()->user['language']] ? $v['label_' . NFW::i()->user['language']] : $v['value'];
-            }
-        }
-
-        $filter = [
-            'voting_only' => true,
-            'competition_id' => $compo['id'],
+        $section = works_voting_section($event, $compo, [
             'work_id' => $workID ? [$workID] : null,
-        ];
-        $votingWorks = $CWorks->getRecords(array(
-            'load_attachments' => true,
-            'load_attachments_icons' => false,
-            'filter' => $filter,
-            'ORDER BY' => 'w.position',
-            'skip_pagination' => true,
-        ));
-
-        $outOfCompoWorks = $CWorks->getRecords(array(
-            'load_attachments' => true,
-            'load_attachments_icons' => false,
-            'filter' => [
-                'statuses' => [WORKS_STATUS_OUT_OF_COMPO],
-                'competition_id' => $compo['id'],
-                'work_id' => $workID ? [$workID] : null,
-            ],
-            'ORDER BY' => 'w.position',
-            'skip_pagination' => true,
-        ));
-
-        $votingWorks = is_array($votingWorks) ? $votingWorks : [];
-        $outOfCompoWorks = is_array($outOfCompoWorks) ? $outOfCompoWorks : [];
-        works_video::preload(array_column(array_merge($votingWorks, $outOfCompoWorks), 'id'));
-
-        foreach (works_voting_display_items($votingWorks, $outOfCompoWorks) as $item) {
-            $work = $item['work'];
-            if ($item['display_position'] !== null) {
-                $work['position'] = $item['display_position'];
-            }
-
-            $worksBlock .= display_work_media($work, [
-                'rel' => 'voting',
-                'single' => (bool)$workID,
-                'vote_options' => $item['out_of_compo'] ? [] : $votingOptions,
-                'voting_system' => $event['voting_system'],
-                'out_of_compo' => $item['out_of_compo'],
-            ]);
-        }
-
+            'single' => (bool)$workID,
+        ]);
         $votingBlock = NFW::i()->fetch(NFW::i()->findTemplatePath('competitions/main/_voting.tpl'), [
             'eventID' => $event['id'],
-            'works' => $votingWorks,
+            'works' => $section['votingWorks'],
         ]);
 
-        return [$worksBlock, $votingBlock];
+        return [$section['worksBlock'], $votingBlock];
     }
 
     return ["", ""];

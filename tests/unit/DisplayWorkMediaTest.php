@@ -82,12 +82,59 @@ class DisplayWorkMediaTest extends TestCase
         );
     }
 
+    public function testCompetitionPreviewLinkAndHiddenActions(): void
+    {
+        $work = $this->work([
+            'id' => 42,
+            'posted_by' => 1,
+            'main_link' => 'https://events.local/admin/works?action=update&record_id=42',
+        ]);
+        $html = display_work_media($work, [
+            'rel' => 'voting',
+            'single' => false,
+            'hide_actions' => true,
+            'link_target' => '_blank',
+            'out_of_compo' => false,
+        ]);
+
+        $this->assertStringContainsString(
+            '<a href="https://events.local/admin/works?action=update&amp;record_id=42#title" target="_blank" rel="noopener">',
+            $html
+        );
+        $this->assertStringNotContainsString('#comments', $html);
+        $this->assertStringNotContainsString('btn-warning', $html);
+    }
+
+    public function testProtectedPreviewMediaUrls(): void
+    {
+        $file = [
+            'id' => 77,
+            'secure_storage' => 1,
+            'url' => 'https://events.local/media/_protected/works/77/pic.png',
+            'tmb_prefix' => 'https://events.local/media/_protected/works/77/_tmb',
+            'mime_type' => 'image/png',
+            'filename' => 'pic',
+            'basename' => 'pic.png',
+            'extension' => 'png',
+            'filesize_str' => '1 KB',
+        ];
+        $html = display_work_media(
+            $this->work(['image_files' => [$file], 'voting_files' => [$file]]),
+            ['rel' => 'voting', 'single' => false, 'hide_actions' => true, 'protected_media' => true]
+        );
+
+        $this->assertStringContainsString('https://events.local/media/_protected/works/77/_tmb640', $html);
+        $this->assertStringContainsString('https://events.local/media/_protected/works/77/pic.png', $html);
+        $this->assertStringNotContainsString('/cache/', $html);
+    }
+
     public function testOutOfCompoWiring(): void
     {
         $this->assertSourceContains('src/controlers/main.php', 'works_display.inc.php');
-        $this->assertSourceContains('src/controlers/main.php', 'WORKS_STATUS_OUT_OF_COMPO');
-        $this->assertSourceContains('src/controlers/main.php', 'works_voting_display_items');
+        $this->assertSourceContains('src/controlers/main.php', 'works_voting_section');
         $this->assertSourceContains('src/controlers/main.php', 'works_release_display_items');
+        $this->assertSourceContains('src/helpers/works_display.inc.php', 'WORKS_STATUS_OUT_OF_COMPO');
+        $this->assertSourceContains('src/helpers/works_display.inc.php', 'works_voting_display_items');
         $this->assertSourceContains('src/functions/display_work_media.php', 'out_of_compo');
         $this->assertSourceContains('src/functions/display_work_media.php', 'work out of compo');
         $this->assertSourceContains('src/modules/vote.php', 'works_can_vote');

@@ -59,11 +59,25 @@
 }
 
 @media (max-width: 767px) {
+    #works-preview-dialog {
+        padding: 0 !important;
+    }
+
     #works-preview-dialog .modal-dialog {
-        width: calc(100% - 16px);
-        height: calc(100vh - 16px);
-        height: calc(100dvh - 16px);
-        margin: 8px auto;
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+    }
+
+    #works-preview-dialog .modal-content {
+        border: 0;
+        box-shadow: none;
+    }
+
+    #works-preview-dialog .modal-body {
+        padding: 8px;
     }
 
     #works-preview-dialog .wa-preview-state {

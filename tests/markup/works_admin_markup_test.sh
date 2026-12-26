@@ -43,6 +43,18 @@ if grep -q 'wa-ratio\|wa-ratio-word' "$LIST" "$CSS" "$ROOT/src/resources/works-a
 fi
 grep -q 'wa-transition-urgent' "$LIST" "$CSS" || { echo 'not ok - urgent transition highlight missing'; exit 1; }
 grep -q 'data-preview=' "$LIST" && grep -q 'wa-thumb-overlay' "$LIST" "$CSS" || { echo 'not ok - preview thumbnail trigger or overlay missing'; exit 1; }
+grep -q 'data-competition-preview=' "$LIST" && grep -q 'class="wa-preview"' "$LIST" && grep -q 'fa-eye' "$LIST" && grep -q '>Preview<' "$LIST" || { echo 'not ok - competition preview button missing'; exit 1; }
+grep -q 'class="wa-sort pull-right" aria-label="Sort"' "$LIST" || { echo 'not ok - sort button needs accessible label for mobile icons'; exit 1; }
+python3 - "$LIST" <<'PYCODE' || exit 1
+import sys
+s = open(sys.argv[1]).read()
+if s.index('data-competition-preview=') > s.index('class="wa-sort'):
+    raise SystemExit('not ok - competition preview button must appear before Sort')
+PYCODE
+grep -q 'wa-preview' "$CSS" && grep -q 'wa-btn-label' "$CSS" || { echo 'not ok - competition preview button styles missing'; exit 1; }
+test -f "$ROOT/src/templates/works/admin/competition_preview.tpl" || { echo 'not ok - competition preview template missing'; exit 1; }
+grep -q 'Votes are not saved' "$ROOT/src/templates/works/admin/competition_preview.tpl" && grep -q 'worksBlock' "$ROOT/src/templates/works/admin/competition_preview.tpl" || { echo 'not ok - competition preview template incomplete'; exit 1; }
+grep -q 'data-competition-preview' "$ROOT/src/resources/works-admin/list.js" && grep -q 'competitionPreviewUrl' "$ROOT/src/resources/works-admin/list.js" "$ADMIN" || { echo 'not ok - competition preview launcher missing'; exit 1; }
 test -f "$MODAL" && test -f "$PREVIEW_CSS" && test -f "$PREVIEW_JS" || { echo 'not ok - shared preview component missing'; exit 1; }
 grep -q '_preview_modal.tpl' "$LIST" && grep -q '_preview_modal.tpl' "$UPDATE" || { echo 'not ok - shared preview modal must be included by list and card'; exit 1; }
 if grep -q 'id="works-preview-dialog"' "$LIST" "$UPDATE"; then
@@ -51,6 +63,7 @@ if grep -q 'id="works-preview-dialog"' "$LIST" "$UPDATE"; then
 fi
 grep -q 'works-preview-dialog' "$MODAL" && grep -q 'wa-preview-state' "$MODAL" && grep -q 'wa-preview-message' "$MODAL" && grep -q 'wa-preview-retry' "$MODAL" && grep -q 'Loading preview…' "$MODAL" || { echo 'not ok - shared preview modal markup incomplete'; exit 1; }
 grep -q '#works-preview-dialog' "$PREVIEW_CSS" && grep -q 'works-preview-dialog' "$PREVIEW_JS" || { echo 'not ok - preview styles or behavior missing'; exit 1; }
+grep -q 'width: 100%;' "$PREVIEW_CSS" && grep -q 'height: 100dvh;' "$PREVIEW_CSS" && grep -q 'margin: 0;' "$PREVIEW_CSS" && grep -q 'padding: 8px;' "$PREVIEW_CSS" && grep -q 'border: 0;' "$PREVIEW_CSS" && grep -q 'box-shadow: none;' "$PREVIEW_CSS" || { echo 'not ok - mobile preview styles missing'; exit 1; }
 if grep -q '#works-preview-dialog' "$CSS" "$ROOT/src/resources/admin/events-admin.css"; then
     echo 'not ok - preview styles must live in works-preview/preview.css'
     exit 1
@@ -85,4 +98,5 @@ fi
 php -l "$ADMIN" >/dev/null
 php -l "$UPDATE" >/dev/null
 php -l "$MODAL" >/dev/null
+php -l "$ROOT/src/templates/works/admin/competition_preview.tpl" >/dev/null
 echo 'ok - works admin markup present'

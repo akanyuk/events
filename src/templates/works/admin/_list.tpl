@@ -65,7 +65,11 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
             if ($work['status_info']['voting'] && $work['status_info']['release']) $verified++;
         }
         $problems = 0;
-        foreach ($group['works'] as $work) if ($work['review']['problem']) $problems++;
+        $canPreview = false;
+        foreach ($group['works'] as $work) {
+            if ($work['review']['problem']) $problems++;
+            if (works_is_voting_previewable($work)) $canPreview = true;
+        }
         $competition = $group['works'][0];
         $typeLabel = (string)($competition['works_type'] ?? '');
         $typeLabel = $typeLabels[$typeLabel] ?? $typeLabel;
@@ -80,8 +84,14 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
                         <span class="wa-problems"><span class="fas fa-exclamation-triangle" aria-hidden="true"></span><?php echo $problems ?> <span class="hidden-xs"><?php echo $problems === 1 ? 'problem' : 'problems' ?></span></span>
                     <?php endif; ?>
                 </div>
+                <?php if ($canPreview): ?>
+                    <button type="button" class="wa-preview" data-competition-preview="<?php echo (int)$competitionId ?>" title="Preview competition" aria-label="Preview competition">
+                        <span class="fas fa-eye" aria-hidden="true"></span>
+                        <span class="wa-btn-label">Preview</span>
+                    </button>
+                <?php endif; ?>
                 <?php if ($verified > 1): ?>
-                    <button type="button" class="wa-sort pull-right"><span class="fas fa-sort" aria-hidden="true"></span> Sort</button>
+                    <button type="button" class="wa-sort pull-right" aria-label="Sort"><span class="fas fa-sort" aria-hidden="true"></span> <span class="wa-btn-label">Sort</span></button>
                 <?php endif; ?>
             </div>
             <?php foreach ($group['works'] as $work):

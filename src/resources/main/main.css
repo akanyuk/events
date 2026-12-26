@@ -157,8 +157,8 @@ h2.index-head {
     max-width: 100%;
 }
 
-.work-container {
-    margin-bottom: 6rem !important;
+.work-container + .work-container {
+    margin-top: 6rem;
 }
 
 .work-container .badge-place {
@@ -225,6 +225,10 @@ audio {
         width: 100%;
         height: 256px;
     }
+}
+
+.work-container .btn-group {
+    flex-wrap: wrap;
 }
 
 .work-container .btn-vote {

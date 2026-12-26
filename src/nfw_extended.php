@@ -274,6 +274,14 @@ class NFWX extends NFW {
             return isset($_GET['event_id']) && in_array($_GET['event_id'], $managed_events);
         }
 
+        if ($module == 'works' && $action === 'competition_preview') {
+            if (!isset($_GET['competition_id'])) {
+                return false;
+            }
+            $Competition = new competitions($_GET['competition_id']);
+            return !empty($Competition->record['id']) && in_array($Competition->record['event_id'], $managed_events);
+        }
+
         if ($module == 'works' && in_array($action, ['update', 'delete', 'preview', 'update_work', 'update_status', 'update_links', 'my_status'])) {
             if (!isset($_GET['record_id'])) {
                 return false;
