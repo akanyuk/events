@@ -78,6 +78,19 @@ if (!empty(NFW::i()->breadcrumb)) {
             color: #777;
         }
 
+        .admin-navbar-label {
+            margin: 0 6px;
+            font-size: 14px;
+        }
+
+        .admin-navbar-username {
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
         .container-admin-main {
             padding-top: 20px;
             padding-bottom: 20px;
@@ -152,14 +165,13 @@ if (!empty(NFW::i()->breadcrumb)) {
 
         <div class="hidden-xs hidden-sm">
             <div class="navbar-right">
-                <a class="navbar-brand" href="/admin">
-                    <span class="fas fa-cog"></span>
-                    <?php echo $adminActivityCnt > 0 ? '<span id="head-activity-badge" class="label label-info">'.$adminActivityCnt.'</span>' : ''?>
+                <a class="navbar-brand" href="/admin" title="Control panel">
+                    <span class="fas fa-cog"></span><span class="visible-lg-inline admin-navbar-label">Control panel</span><?php echo $adminActivityCnt > 0 ? '<span id="head-activity-badge" class="label label-info">'.$adminActivityCnt.'</span>' : ''?>
                 </a>
                 <a class="navbar-brand"
                    title="<?php echo NFW::i()->lang['LoggedAs'] . ' ' . htmlspecialchars(NFW::i()->user['username']) ?>"
-                   href="<?php echo NFW::i()->base_path ?>admin/profile"><span class="fas fa-user"></span></a>
-                <a class="navbar-brand" href="/" title="Main page"><span class="fas fa-home"></span></a>
+                   href="<?php echo NFW::i()->base_path ?>admin/profile"><span class="fas fa-user"></span><span class="visible-lg-inline-block admin-navbar-label admin-navbar-username"><?php echo htmlspecialchars(NFW::i()->user['username']) ?></span></a>
+                <a class="navbar-brand" href="/" title="Main page"><span class="fas fa-home"></span><span class="visible-lg-inline admin-navbar-label">Main page</span></a>
             </div>
         </div>
     </div>
