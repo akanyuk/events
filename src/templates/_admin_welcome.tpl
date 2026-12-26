@@ -309,9 +309,8 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     }
 </style>
 <?php if (!empty($eventOptions)): ?>
-    <div class="form-group admin-current-event">
-        <label for="admin-current-event">Current event</label>
-        <select id="admin-current-event" class="form-control">
+    <div class="form-group admin-current-event"<?php echo count($eventOptions) === 1 ? ' style="display: none;"' : '' ?>>
+        <select id="admin-current-event" class="form-control" aria-label="Current event">
             <?php foreach ($eventOptions as $event): ?>
                 <option value="<?php echo $event['id'] ?>"<?php echo $event['id'] == $defaultEventID ? ' selected' : '' ?>><?php echo htmlspecialchars($event['title']) ?></option>
             <?php endforeach; ?>

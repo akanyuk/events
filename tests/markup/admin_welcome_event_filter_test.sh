@@ -6,6 +6,11 @@ UPD="$ROOT/src/templates/works/admin/update.tpl"
 MOD="$ROOT/src/modules/works_activity.php"
 
 grep -q 'id="admin-current-event"' "$TPL" || { echo 'not ok - current event select missing'; exit 1; }
+grep -q 'count(\$eventOptions) === 1 ? '"'"' style="display: none;"'"'"' : '"'"''"'"'' "$TPL" || { echo 'not ok - single event control must be hidden'; exit 1; }
+if grep -q '>Current event</label>' "$TPL"; then
+    echo 'not ok - Current event label must be removed'
+    exit 1
+fi
 grep -q 'id="mark-event-read"' "$TPL" || { echo 'not ok - mark event read button missing'; exit 1; }
 grep -q 'action=mark_event_read' "$TPL" || { echo 'not ok - mark event read action missing'; exit 1; }
 grep -q 'admin.currentEvent' "$TPL" || { echo 'not ok - event filter storage key missing'; exit 1; }
