@@ -64,14 +64,11 @@ class AdminWorksListTest extends TestCase
         }
     }
 
-    public function testPreviewMediaDetection(): void
+    public function testPreviewAlwaysRendersContent(): void
     {
-        $this->assertFalse(admin_work_has_preview_media(['external_html' => '  ', 'links' => []]));
-        $this->assertTrue(admin_work_has_preview_media(['screenshot' => ['id' => 1]]));
-        $this->assertTrue(admin_work_has_preview_media(['media_info' => [['id' => 2]]]));
-        $this->assertTrue(admin_work_has_preview_media(['links' => [['url' => 'https://example.org', 'title' => 'Site']]]));
-        $this->assertTrue(admin_work_has_preview_media(['external_html' => '<p>Demo</p>']));
-        $this->assertTrue(admin_work_has_preview_media(['release_link' => ['url' => '/files/test.zip']]));
+        $this->assertSourceNotContains('src/modules/works.php', 'admin_work_has_preview_media');
+        $this->assertSourceNotContains('src/modules/works.php', "'empty' => true");
+        $this->assertSourceContains('src/modules/works.php', "templates/works/admin/preview.tpl");
     }
 
     public function testNearestStatusChangeCountdown(): void

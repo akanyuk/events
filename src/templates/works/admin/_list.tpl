@@ -184,14 +184,4 @@ $eventUrl = NFW::i()->base_path . 'admin/events?action=update&record_id=' . (int
         </button>
     </div>
 </div>
-<div id="works-preview-dialog" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-body">
-                <div class="wa-preview-state" role="status">Loading preview…</div>
-                <iframe class="preview" title="Work preview" hidden></iframe>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-            </div>
-        </div>
-    </div>
-</div>
+<?php require __DIR__ . '/_preview_modal.tpl'; ?>

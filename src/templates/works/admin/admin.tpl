@@ -9,6 +9,7 @@ NFW::i()->assign('page_title', $event['title'] . ' / works');
 NFW::i()->registerResource('jquery.activeForm');
 NFW::i()->registerResource('jquery.ui.interactions');
 NFW::i()->registerResource('bootstrap3.typeahead');
+NFW::i()->registerResource('works-preview');
 NFW::i()->registerResource('works-admin');
 $config = [
     'noteUrl' => $Module->formatURL('my_status') . '&record_id=',

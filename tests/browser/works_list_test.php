@@ -40,13 +40,16 @@ foreach ([1 => 1, 2 => 3, 3 => 2, 4 => 1] as $id => $status) {
 }
 $vendor = dirname(SRC_ROOT) . '/vendor/akanyuk/nfw/resources';
 $assets = SRC_ROOT . '/resources/works-admin';
+$previewAssets = SRC_ROOT . '/resources/works-preview';
 ob_start(); ?>
 <!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="file://<?= $vendor ?>/bootstrap/bootstrap.css">
 <link rel="stylesheet" href="file://<?= $assets ?>/list.css">
+<link rel="stylesheet" href="file://<?= $previewAssets ?>/preview.css">
 <script src="file://<?= $vendor ?>/jquery/jquery-1.12.4.js"></script>
 <script src="file://<?= $vendor ?>/bootstrap/bootstrap.js"></script>
 <?php require SRC_ROOT . '/templates/works/admin/_list.tpl'; ?>
+<?php foreach (glob($previewAssets . '/*.js') as $js): ?><script src="file://<?= $js ?>"></script><?php endforeach; ?>
 <?php foreach (glob($assets . '/*.js') as $js): ?><script src="file://<?= $js ?>"></script><?php endforeach; ?>
 <script>
 const root = document.querySelector('#event-works');
@@ -55,12 +58,27 @@ const pick = key => root.querySelector('[data-filter="'+key+'"]').click();
 const ids = () => [...root.querySelectorAll('.wa-row')].filter(e => !e.hidden && e.closest('.wa-group').hidden === false).map(e => e.dataset.id).join(',');
 const until = async (test, message) => { const end = Date.now() + 2500; while (Date.now() < end) { if (test()) return; await new Promise(r => setTimeout(r, 20)); } check(false, message); };
 let calls=[];
+let previewAttempts = {};
+let pendingPreview = null;
 window.fetch = (url, opts) => {
     calls.push([url, opts]);
     if (String(url).startsWith('preview?id=')) {
         const id = decodeURIComponent(String(url).split('id=')[1]);
-        if (id === '3') return Promise.resolve({ok: false, status: 500, json: () => Promise.resolve({})});
-        return Promise.resolve({ok: true, json: () => Promise.resolve(id === '1' ? {empty: true} : {content: '<p>preview ' + id + '</p>'})});
+        previewAttempts[id] = (previewAttempts[id] || 0) + 1;
+        if (id === '3' && previewAttempts[id] === 1) {
+            return Promise.resolve({ok: false, status: 400, json: () => Promise.resolve({errors: {general: 'Access denied'}})});
+        }
+        if (id === '4' && previewAttempts[id] === 1) {
+            return Promise.reject(new TypeError('network down'));
+        }
+        if (id === '2' && pendingPreview) {
+            return new Promise((resolve, reject) => {
+                pendingPreview.signal = opts.signal;
+                pendingPreview.resolve = resolve;
+                if (opts.signal) opts.signal.addEventListener('abort', () => { pendingPreview.aborted = true; });
+            });
+        }
+        return Promise.resolve({ok: true, json: () => Promise.resolve({content: '<p>preview ' + id + '</p>'})});
     }
     return Promise.resolve({ok: true, json: () => Promise.resolve({unread: 0})});
 };
@@ -127,24 +145,55 @@ window.UpdateHeaderUnread = function () {};
         root.querySelector('.wa-tab[data-filter="issues"]').getAttribute('aria-pressed')==='1', 'competition clear keeps active tab');
     pick('all'); check(ids()==='1,2,3,4','all competitions after clear');
     const previewModal = document.querySelector('#works-preview-dialog');
+    const previewDialog = previewModal.querySelector('.modal-dialog');
     const previewIframe = previewModal.querySelector('iframe.preview');
     const previewState = previewModal.querySelector('.wa-preview-state');
+    const previewMessage = previewState.querySelector('.wa-preview-message');
+    const previewRetry = previewState.querySelector('.wa-preview-retry');
     const thumbs = root.querySelectorAll('.wa-thumb[data-preview]');
     check(thumbs.length === 4 && [...thumbs].every(t => t.tagName === 'BUTTON' &&
         t.querySelector('.wa-thumb-overlay') && t.getAttribute('aria-label').startsWith('Preview: ')), 'preview thumbnails');
+    check(!previewModal.querySelector('.modal-header') && previewMessage && previewRetry && previewRetry.hidden, 'shared preview markup');
     let before = calls.length;
     root.querySelector('.wa-row[data-id="2"] .wa-thumb').click();
     check(calls.length === before + 1 && calls[before][0] === 'preview?id=2' &&
-        calls[before][1].method === 'POST', 'preview request');
+        calls[before][1].method === 'POST' && previewMessage.textContent === 'Loading preview…', 'preview request and loading');
     await until(()=>previewIframe.srcdoc === '<p>preview 2</p>' && !previewIframe.hidden && previewState.hidden &&
         getComputedStyle(previewState).display === 'none' && getComputedStyle(previewIframe).display !== 'none',
-        'preview content shown: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, hidden: previewIframe.hidden, state: previewState.textContent, stateHidden: previewState.hidden}));
+        'preview content shown: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, hidden: previewIframe.hidden, state: previewMessage.textContent, stateHidden: previewState.hidden}));
+    check(previewModal.getAttribute('aria-hidden') !== 'true', 'open preview is not hidden from assistive technology');
+    await until(()=>previewModal.classList.contains('in') && getComputedStyle(previewModal).display !== 'none', 'preview modal shown');
+    check(parseFloat(getComputedStyle(previewModal.querySelector('.modal-body')).paddingLeft) > 0, 'preview content keeps left padding');
+    const previewHeight = previewDialog.getBoundingClientRect().height;
+    const previewWidth = previewDialog.getBoundingClientRect().width;
+    check(previewHeight > innerHeight * 0.75 && previewHeight <= innerHeight && previewWidth <= 900, 'preview fixed viewport size: ' + JSON.stringify({previewHeight, previewWidth, innerHeight, innerWidth}));
     root.querySelector('.wa-row[data-id="1"] .wa-thumb').click();
-    await until(()=>previewState.textContent === 'No media to preview' && !previewState.hidden && previewIframe.hidden &&
-        getComputedStyle(previewState).display !== 'none' && getComputedStyle(previewIframe).display === 'none', 'empty preview message');
+    await until(()=>previewIframe.srcdoc === '<p>preview 1</p>' && !previewIframe.hidden && previewState.hidden, 'preview without media shows content');
     root.querySelector('.wa-row[data-id="3"] .wa-thumb').click();
-    await until(()=>previewState.textContent === 'Could not load preview' && !previewState.hidden && previewIframe.hidden &&
-        getComputedStyle(previewState).display !== 'none' && getComputedStyle(previewIframe).display === 'none', 'preview error message');
+    await until(()=>previewMessage.textContent === 'Access denied' && !previewState.hidden && previewIframe.hidden &&
+        !previewRetry.hidden && getComputedStyle(previewState).display !== 'none' && getComputedStyle(previewIframe).display === 'none',
+        'preview server error message');
+    check(Math.abs(previewDialog.getBoundingClientRect().height - previewHeight) < 1, 'preview height stable on error');
+    previewRetry.focus();
+    previewRetry.click();
+    await until(()=>previewIframe.srcdoc === '<p>preview 3</p>' && !previewIframe.hidden && previewState.hidden && previewRetry.hidden,
+        'preview retry succeeds: ' + JSON.stringify({srcdoc: previewIframe.srcdoc, state: previewMessage.textContent, retryHidden: previewRetry.hidden}));
+    check(document.activeElement === previewModal, 'preview focus returns to modal after retry');
+    root.querySelector('.wa-row[data-id="4"] .wa-thumb').click();
+    await until(()=>previewMessage.textContent === 'Could not load preview' && !previewState.hidden && !previewRetry.hidden,
+        'preview network error message');
+    previewRetry.click();
+    await until(()=>previewIframe.srcdoc === '<p>preview 4</p>' && !previewIframe.hidden && previewState.hidden, 'preview network retry succeeds');
+    pendingPreview = {};
+    root.querySelector('.wa-row[data-id="2"] .wa-thumb').click();
+    await until(()=>pendingPreview.signal, 'pending preview request');
+    check(previewMessage.textContent === 'Loading preview…', 'reopen shows loading state');
+    previewModal.querySelector('.close').click();
+    await until(()=>previewIframe.hidden && !previewIframe.hasAttribute('srcdoc') && getComputedStyle(previewModal).display === 'none', 'preview closed and cleaned');
+    check(pendingPreview.signal.aborted === true, 'preview request aborted on close');
+    pendingPreview.resolve({ok: true, json: () => Promise.resolve({content: '<p>late</p>'})});
+    await new Promise(r => setTimeout(r, 50));
+    check(previewIframe.hidden && !previewIframe.hasAttribute('srcdoc'), 'late preview response ignored');
     document.body.dataset.result='passed';
 })().catch(err=>document.body.dataset.result=err.message);
 </script>

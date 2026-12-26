@@ -85,22 +85,6 @@ section {
 	padding-bottom: 1px;
 }
 
-/* work preview */
-
 .modal-backdrop.in {
 	opacity: .9;
-}
-
-#works-preview-dialog .modal-dialog {
-	height: 100%;
-	margin: 0 auto;
-}
-
-#works-preview-dialog .modal-content {
-	border-radius: 0;
-}
-
-#works-preview-dialog iframe.preview {
-	width: 100%;
-	border: none;
 }

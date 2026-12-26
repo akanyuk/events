@@ -5,6 +5,10 @@ ADMIN="$ROOT/src/templates/works/admin/admin.tpl"
 LIST="$ROOT/src/templates/works/admin/_list.tpl"
 CSS="$ROOT/src/resources/works-admin/list.css"
 UPDATE="$ROOT/src/templates/works/admin/update.tpl"
+PREVIEW="$ROOT/src/resources/works-preview"
+PREVIEW_CSS="$PREVIEW/preview.css"
+PREVIEW_JS="$PREVIEW/preview.js"
+MODAL="$ROOT/src/templates/works/admin/_preview_modal.tpl"
 
 grep -q 'wa-group' "$LIST" && grep -q 'platform-format' "$LIST" && grep -q 'video-indicators' "$LIST" || { echo 'not ok - shared group columns missing'; exit 1; }
 grep -q 'grid-template-columns' "$CSS" || { echo 'not ok - shared column grid missing'; exit 1; }
@@ -39,8 +43,25 @@ if grep -q 'wa-ratio\|wa-ratio-word' "$LIST" "$CSS" "$ROOT/src/resources/works-a
 fi
 grep -q 'wa-transition-urgent' "$LIST" "$CSS" || { echo 'not ok - urgent transition highlight missing'; exit 1; }
 grep -q 'data-preview=' "$LIST" && grep -q 'wa-thumb-overlay' "$LIST" "$CSS" || { echo 'not ok - preview thumbnail trigger or overlay missing'; exit 1; }
-grep -q 'works-preview-dialog' "$LIST" "$CSS" && grep -q 'wa-preview-state' "$LIST" "$CSS" || { echo 'not ok - preview modal missing'; exit 1; }
-grep -q 'previewUrl' "$ROOT/src/templates/works/admin/admin.tpl" && grep -q "Loading preview…" "$LIST" || { echo 'not ok - preview URL or loading state missing'; exit 1; }
+test -f "$MODAL" && test -f "$PREVIEW_CSS" && test -f "$PREVIEW_JS" || { echo 'not ok - shared preview component missing'; exit 1; }
+grep -q '_preview_modal.tpl' "$LIST" && grep -q '_preview_modal.tpl' "$UPDATE" || { echo 'not ok - shared preview modal must be included by list and card'; exit 1; }
+if grep -q 'id="works-preview-dialog"' "$LIST" "$UPDATE"; then
+    echo 'not ok - preview modal markup must live only in _preview_modal.tpl'
+    exit 1
+fi
+grep -q 'works-preview-dialog' "$MODAL" && grep -q 'wa-preview-state' "$MODAL" && grep -q 'wa-preview-message' "$MODAL" && grep -q 'wa-preview-retry' "$MODAL" && grep -q 'Loading preview…' "$MODAL" || { echo 'not ok - shared preview modal markup incomplete'; exit 1; }
+grep -q '#works-preview-dialog' "$PREVIEW_CSS" && grep -q 'works-preview-dialog' "$PREVIEW_JS" || { echo 'not ok - preview styles or behavior missing'; exit 1; }
+if grep -q '#works-preview-dialog' "$CSS" "$ROOT/src/resources/admin/events-admin.css"; then
+    echo 'not ok - preview styles must live in works-preview/preview.css'
+    exit 1
+fi
+grep -q "registerResource('works-preview')" "$ROOT/src/templates/works/admin/admin.tpl" && grep -q "registerResource('works-preview')" "$UPDATE" || { echo 'not ok - works-preview resource not registered in list and card'; exit 1; }
+grep -q 'previewUrl' "$ROOT/src/templates/works/admin/admin.tpl" && grep -q 'initWorkPreview' "$ROOT/src/resources/works-admin/list.js" && grep -q 'initWorkPreview' "$UPDATE" || { echo 'not ok - preview URL or shared initializer missing'; exit 1; }
+grep -q 'wa-preview-retry' "$PREVIEW_JS" && grep -q 'Could not load preview' "$PREVIEW_JS" && grep -q 'AbortController' "$PREVIEW_JS" || { echo 'not ok - preview retry, error or abort behavior missing'; exit 1; }
+if grep -q 'admin_work_has_preview_media' "$ROOT/src/modules/works.php" || grep -q "'empty' => true" "$ROOT/src/modules/works.php"; then
+    echo 'not ok - preview must render content even without media'
+    exit 1
+fi
 if grep -q 'wa-dialog\|wa-note-view\|wa-note-delete\|Add personal note\|Edit personal note\|<textarea' "$LIST"; then
     echo 'not ok - personal notes must use confirm and must not be added or edited'
     exit 1
@@ -63,4 +84,5 @@ if grep -q 'collapseLinksHelp' "$UPDATE"; then
 fi
 php -l "$ADMIN" >/dev/null
 php -l "$UPDATE" >/dev/null
+php -l "$MODAL" >/dev/null
 echo 'ok - works admin markup present'

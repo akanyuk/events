@@ -124,11 +124,6 @@
 #event-works .wa-report { border: 1px solid #bcdbec; background: #eff8fe; border-radius: 6px; padding: 9px 12px; margin-bottom: 9px; }
 #event-works .wa-report ul { margin: 6px 0 0; padding-left: 18px; max-height: 190px; overflow: auto; }
 
-#works-preview-dialog [hidden] { display: none !important; }
-#works-preview-dialog .modal-body { position: relative; }
-#works-preview-dialog .wa-preview-state { min-height: 45vh; display: flex; align-items: center; justify-content: center; padding: 24px; color: #526579; font-size: 16px; text-align: center; }
-#works-preview-dialog .close { position: absolute; top: 8px; right: 14px; z-index: 2; float: none; opacity: .8; padding: 4px 8px; }
-
 
 @media (min-width: 768px) and (max-width: 1199px) {
     #event-works .wa-columns, #event-works .wa-row { grid-template-columns: 21px 40px minmax(0, 1.35fr) minmax(0, .9fr) 132px minmax(72px, .78fr) 90px; column-gap: 6px; }

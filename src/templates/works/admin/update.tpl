@@ -25,6 +25,7 @@ NFW::i()->registerResource('jquery.activeForm');
 NFW::i()->registerResource('jquery.jgrowl');
 NFW::i()->registerResource('bootstrap3.typeahead');
 NFW::i()->registerResource('jquery.ui.interactions');
+NFW::i()->registerResource('works-preview');
 
 NFW::i()->assign('page_title', $Module->record['title'] . ' / edit');
 
@@ -319,36 +320,13 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
         $('[data-role="status-change-buttons"][class~="active"]').trigger('click');
 
         // Preview
-        const previewModal = $('div[id="works-preview-dialog"]');
-        previewModal.modal({'show': false});
-
-        previewModal.on('shown.bs.modal', function () {
-            previewModal.find('iframe').css("height", previewModal.height() - 40);
-        });
-
-        previewModal.on('hide.bs.modal', function () {
-            previewModal.find('iframe').attr("srcdoc", ""); // For stopping audio
-        });
-
+        const workPreview = initWorkPreview();
         $(document).on('click', 'button[id="works-preview"]', function (e) {
             e.preventDefault();
-            $.ajax(
+            if (!workPreview) return;
+            workPreview.open(
                 '<?php echo $Module->formatURL('preview') . '&record_id=' . $Module->record['id']?>',
-                {
-                    method: "post",
-                    data: wuF.serialize() + '&' + $('form[id="works-update-links"]').serialize(),
-                    dataType: "json",
-                    success: function (response) {
-                        previewModal.find('iframe').attr("srcdoc", response.content);
-                        previewModal.modal('show');
-                    },
-                    error: function (response) {
-                        if (response['responseJSON']['errors']['general'] === undefined) {
-                            return
-                        }
-                        alert(response['responseJSON']['errors']['general']);
-                    }
-                }
+                new URLSearchParams(wuF.serialize() + '&' + $('form[id="works-update-links"]').serialize())
             );
         });
 
@@ -607,16 +585,7 @@ echo '<div style="display: none;">' . NFW::i()->fetch(NFW::i()->findTemplatePath
     }
 </script>
 
-<div id="works-preview-dialog" class="modal fade">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-body">
-                <iframe class="preview"></iframe>
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-            </div>
-        </div>
-    </div>
-</div>
+<?php require __DIR__ . '/_preview_modal.tpl'; ?>
 
 <div id="links-record-template" style="display: none;">
     <div id="record" class="record" data-rel="insert">

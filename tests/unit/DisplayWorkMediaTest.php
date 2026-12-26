@@ -35,6 +35,16 @@ class DisplayWorkMediaTest extends TestCase
         $this->bootstrapFixtures();
     }
 
+    public function testPreviewWithoutMediaRendersWorkInfo(): void
+    {
+        $html = display_work_media(
+            $this->work(['id' => 99, 'title' => 'No media', 'author' => 'Author']),
+            ['rel' => 'preview']
+        );
+
+        $this->assertStringContainsString("<h2>No media by\xC2\xA0Author</h2>", $html);
+    }
+
     public function testAuthorNoteIsEscapedAndKeepsLineBreaks(): void
     {
         $html = display_work_media(

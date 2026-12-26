@@ -685,11 +685,6 @@ class works extends active_record {
                     $this->record['links'][] = array('url' => $url, 'title' => $_POST['links']['title'][$pos]);
                 }
             }
-        } else {
-            require_once SRC_ROOT . '/helpers/admin_works_list.inc.php';
-            if (!admin_work_has_preview_media($this->record)) {
-                NFWX::i()->jsonSuccess(['empty' => true]);
-            }
         }
 
         NFW::i()->registerFunction("display_work_media");
