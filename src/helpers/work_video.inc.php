@@ -67,20 +67,64 @@ function work_video_format(array $probe, string $docType = ''): bool {
     return work_video_extension($probe, $docType) !== '';
 }
 
-function work_video_probe(string $path): string {
-    if (!is_callable('exec')) throw new RuntimeException('probe');
-    $header = @file_get_contents($path, false, null, 0, 256);
-    if (!is_string($header)) throw new RuntimeException('probe');
-    $docType = work_video_ebml_doctype($header);
-    $demuxer = $docType !== '' ? '-f matroska' : '-f mov -enable_drefs 0';
-    $cmd = 'timeout -k 2 15 ffprobe -v error -protocol_whitelist file ' . $demuxer . ' '
-        . '-show_entries format=format_name:format_tags=major_brand:stream=codec_type,codec_name:stream_disposition=attached_pic '
-        . '-of json ' . escapeshellarg($path) . ' 2>/dev/null';
-    exec($cmd, $output, $status);
-    if (in_array($status, [125, 126, 127], true)) throw new RuntimeException('probe');
-    $extension = $status === 0 ? work_video_extension(json_decode(implode("\n", $output), true) ?: [], $docType) : '';
-    if ($extension === '') throw new RuntimeException('format');
-    return $extension;
+/** Only a complete probe result can justify rejecting an upload as unsupported. */
+function work_video_probe(string $path, int $workID, int $filesize): string {
+    $start = hrtime(true);
+    $status = null;
+    $container = null;
+    $codecs = [];
+    $reason = 'exec_unavailable';
+    try {
+        if (!is_callable('exec')) throw new RuntimeException('probe');
+        $reason = 'read_error';
+        $header = @file_get_contents($path, false, null, 0, 256);
+        if (!is_string($header) || $header === '') throw new RuntimeException('probe');
+        $docType = work_video_ebml_doctype($header);
+        $demuxer = $docType !== '' ? '-f matroska' : '-f mov -enable_drefs 0';
+        $cmd = 'timeout -k 2 15 ffprobe -v error -protocol_whitelist file ' . $demuxer . ' '
+            . '-show_entries format=format_name:format_tags=major_brand:stream=codec_type,codec_name:stream_disposition=attached_pic '
+            . '-of json ' . escapeshellarg($path) . ' 2>/dev/null';
+        $reason = 'process_error';
+        exec($cmd, $output, $status);
+        if ($status === 124) $reason = 'timeout';
+        if ($status !== 0) throw new RuntimeException('probe');
+
+        $reason = 'invalid_output';
+        $probe = json_decode(implode("\n", $output), true);
+        $name = $probe['format']['format_name'] ?? null;
+        $brand = $probe['format']['tags']['major_brand'] ?? '';
+        $streams = $probe['streams'] ?? null;
+        if (!is_string($name) || !preg_match('/^[a-z0-9_,]{1,80}$/D', $name)
+            || !is_string($brand) || !is_array($streams) || array_values($streams) !== $streams) {
+            throw new RuntimeException('probe');
+        }
+        $container = $name;
+        foreach ($streams as $stream) {
+            $type = $stream['codec_type'] ?? null;
+            if (!is_string($type) || $type === '') throw new RuntimeException('probe');
+            if ($type !== 'video' && $type !== 'audio') continue;
+            $cover = $stream['disposition']['attached_pic'] ?? 0;
+            if (!in_array($cover, [0, 1], true)) throw new RuntimeException('probe');
+            if ($type === 'video' && $cover) continue;
+            $codec = $stream['codec_name'] ?? null;
+            if (!is_string($codec) || !preg_match('/^[a-z0-9_]{1,40}$/D', $codec)) {
+                throw new RuntimeException('probe');
+            }
+            $codecs[$codec] = $codec;
+        }
+        $extension = work_video_extension($probe, $docType);
+        $reason = $extension === '' ? 'unsupported_format' : 'ok';
+        if ($extension === '') throw new RuntimeException('format');
+        return $extension;
+    } finally {
+        // Never log the input path, raw metadata or stderr: they can contain upload tokens.
+        error_log('work_video_probe ' . json_encode([
+            'work_id' => $workID, 'bytes' => $filesize,
+            'duration_ms' => (int)((hrtime(true) - $start) / 1000000),
+            'exit' => $status, 'reason' => $reason, 'container' => $container,
+            'codecs' => array_values($codecs),
+        ]));
+    }
 }
 
 /** Temporary data is private to one work, uploader and random upload token. */

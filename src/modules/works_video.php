@@ -153,7 +153,7 @@ class works_video {
     private static function commit(int $workID, int $userID, string $token, string $sourcePath,
         string $filename, string $title, int $filesize): void {
         self::checkSize($workID, $filesize);
-        $extension = work_video_probe($sourcePath);
+        $extension = work_video_probe($sourcePath, $workID, $filesize);
         $createdAt = time();
         $path = self::ROOT . '/' . work_video_relative_path($token, $createdAt, $extension);
         $dir = dirname($path);

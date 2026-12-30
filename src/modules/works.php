@@ -13,7 +13,7 @@ class works extends active_record {
         'forbidden' => 'You cannot edit videos for this work.',
         'missing' => 'Video not found.',
         'storage' => 'Video storage error. Please try again later.',
-        'probe' => 'Video verification is unavailable. Please contact the administrator.',
+        'probe' => 'Could not verify the video. Please try again or contact the administrator.',
         'filename' => 'Choose an .mp4 or .webm file with a name of up to 255 characters without emoji.',
         'busy' => 'Other uploads are in progress for this work. Please try again later.',
         'replace' => 'Cancel your unfinished uploads for this work, including uploads in other tabs, and start this one?',

@@ -19,6 +19,63 @@ class WorkVideoTest extends TestCase
         }
     }
 
+    /** @dataProvider probeCases */
+    public function testProbeOutcome(int $exit, string $output, string $expected, string $reason): void
+    {
+        $dir = $this->tmpDir();
+        $file = $dir . '/private-token.part';
+        file_put_contents($file, 'video');
+        file_put_contents($dir . '/ffprobe', "#!/bin/sh\necho private-token >&2\necho "
+            . escapeshellarg($output) . "\nexit $exit\n");
+        chmod($dir . '/ffprobe', 0700);
+        $path = getenv('PATH');
+        $log = ini_set('error_log', $dir . '/log');
+        putenv("PATH=$dir:$path");
+        try {
+            try {
+                $actual = work_video_probe($file, 42, 5);
+            } catch (RuntimeException $error) {
+                $actual = $error->getMessage();
+            }
+            $this->assertSame($expected, $actual);
+            $this->assertFileExists($dir . '/log');
+            $line = file_get_contents($dir . '/log');
+            $this->assertStringNotContainsString('private-token', $line);
+            $this->assertStringNotContainsString($dir, $line);
+            $data = json_decode(substr($line, strpos($line, '{')), true);
+            $this->assertSame(42, $data['work_id']);
+            $this->assertSame(5, $data['bytes']);
+            $this->assertSame($exit, $data['exit']);
+            $this->assertSame($reason, $data['reason']);
+            $this->assertGreaterThanOrEqual(0, $data['duration_ms']);
+            if ($expected === 'mp4') {
+                $this->assertSame('mov,mp4', $data['container']);
+                $this->assertSame(['h264', 'aac'], $data['codecs']);
+            }
+        } finally {
+            putenv("PATH=$path");
+            ini_set('error_log', $log);
+        }
+    }
+
+    public function probeCases(): array
+    {
+        $mp4 = '{"format":{"format_name":"mov,mp4","tags":{"major_brand":"isom"}},'
+            . '"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"audio","codec_name":"aac"}]}';
+        return [
+            'timeout' => [124, '', 'probe', 'timeout'],
+            'unreadable' => [1, $mp4, 'probe', 'process_error'],
+            'killed' => [137, '', 'probe', 'process_error'],
+            'broken JSON' => [0, '{', 'probe', 'invalid_output'],
+            'missing metadata' => [0, '{}', 'probe', 'invalid_output'],
+            'bad stream' => [0, str_replace('"aac"', '[]', $mp4), 'probe', 'invalid_output'],
+            'unsupported' => [0, str_replace('h264', 'hevc', $mp4), 'format', 'unsupported_format'],
+            'valid' => [0, $mp4, 'mp4', 'ok'],
+            'unknown cover codec' => [0, str_replace('"streams":[', '"streams":['
+                . '{"codec_type":"video","disposition":{"attached_pic":1}},', $mp4), 'mp4', 'ok'],
+        ];
+    }
+
     public function testHelperExists(): void
     {
         $this->assertFileExists($this->srcPath('helpers/work_video.inc.php'));
