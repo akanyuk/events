@@ -3,6 +3,10 @@
  * @desc English language file for main template
  */
 $lang_main = array(
+    'slides grant' => 'Allow read access to this event’s data and files for 14 days? Saved materials will be available offline.',
+    'slides allow' => 'Allow access',
+    'slides switch' => 'Switch events account',
+    'slides denied' => 'Event not found or you do not have permission to manage it.',
     'days suffix' => array('day', 'days', 'days'),
     'hours suffix' => array('hour', 'hours', 'hours'),
     'minutes suffix' => array('minute', 'minutes', 'minutes'),

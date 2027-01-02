@@ -119,6 +119,9 @@ function sceneid_sso_return_url(): string {
 
     $returnUrl = $_SESSION['sso_return_url'];
     unset($_SESSION['sso_return_url']);
+    if ($returnUrl === '/slides_sso' && isset($_SESSION['slides_request'])) {
+        return '/slides_sso';
+    }
 
     require_once SRC_ROOT . '/helpers/chat_sso.inc.php';
 

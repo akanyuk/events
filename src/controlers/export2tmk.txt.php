@@ -4,12 +4,14 @@ const COMPO_MODE_IMAGES = 2;    // internal show images (jpg, png)
 //const COMPO_MODE_AUDIO = 3;     // internal show audio (mp3/ogg)
 const COMPO_MODE_VIDEO = 4;     // internal show video (mp4)
 
-$CEvents = new events($_GET['event_id'] ?? false);
+// Only slides_api defines this after checking a grant and current operator rights.
+$slidesExport = defined('SLIDES_EXPORT_EVENT_ID');
+$CEvents = new events($slidesExport ? SLIDES_EXPORT_EVENT_ID : ($_GET['event_id'] ?? false));
 if (!$CEvents->record['id']) {
     NFW::i()->stop(404);
 }
 
-if (!in_array($CEvents->record['id'], events::getManaged())) {
+if (!$slidesExport && !in_array($CEvents->record['id'], events::getManaged())) {
     NFW::i()->stop(404);
 }
 
@@ -148,7 +150,7 @@ foreach ($compos as $compo_index => $c) {
 
 ob_start();
 
-if (isset($_GET['ResponseType']) && $_GET['ResponseType'] == 'json') {
+if ($slidesExport || (isset($_GET['ResponseType']) && $_GET['ResponseType'] == 'json')) {
     NFWX::i()->jsonSuccess([
         'event' => $event,
         'compos' => $compos,

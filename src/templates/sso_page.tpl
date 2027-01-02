@@ -4,7 +4,7 @@
  * @var bool $isBlocked
  */
 $langUsers = NFW::i()->getLang('users');
-$sceneIdUrl = NFW::i()->base_path . 'sso?action=sceneid&return_to=' . urlencode($returnUrl);
+$sceneIdUrl = $sceneIdUrl ?? (NFW::i()->base_path . 'sso?action=sceneid&return_to=' . urlencode($returnUrl));
 ?>
 <div class="row justify-content-center">
     <div class="col-12 col-md-6 col-lg-5">

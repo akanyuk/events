@@ -3,6 +3,10 @@
  * @desc Russian language file for main template
  */
 $lang_main = array(
+    'slides grant' => 'Разрешить чтение данных и файлов этого события на 14 дней? Сохранённые материалы будут доступны без интернета.',
+    'slides allow' => 'Разрешить доступ',
+    'slides switch' => 'Сменить аккаунт events',
+    'slides denied' => 'Событие не найдено или у вас нет прав на управление им.',
     'days suffix' => array('день', 'дня', 'дней'),
     'hours suffix' => array('час', 'часа', 'часов'),
     'minutes suffix' => array('минута', 'минуты', 'минут'),
